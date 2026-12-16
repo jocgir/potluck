@@ -73,7 +73,9 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 
 | Fichier | Rôle |
 |---|---|
-| `public/index.html` | Toute l'interface (une seule page) |
+| `public/index.html` | La page (HTML seulement : structure et dialogues) |
+| `public/style.css` | Les styles |
+| `public/app.js` | Le code de l'interface |
 | `functions/api/[[path]].js` | L'API, exécutée par Cloudflare Pages Functions |
 | `schema.sql` | Les tables de la base D1 |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |

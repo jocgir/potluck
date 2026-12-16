@@ -292,6 +292,9 @@ const catLabel = c => c ? `${c.emoji ? c.emoji + ' ' : ''}${c.name}` : 'Sans cat
 const evOf = id => S.st.events.find(e => e.id === id);
 // Enfant sans courriel ni accès à lui : ses parents s'occupent de tout (pour lui donner un accès plus tard, ajouter son courriel avec ✏️).
 const viaParents = p => p.parents?.length && !p.email && !p.linked && !p.lastSeen && !p.linkPending && !p.invited;
+// Login status of an active member, as shown in the "Connexion" column: in, out (not yet) or parents (children who don't log in).
+const loginStatus = p => p.lastSeen && (p.linked || p.email) ? 'in' : viaParents(p) ? 'parents' : 'out';
+let memberFilter = 'all';
 const dishTitle = d => d.fancy || d.real_name || 'Plat mystère';
 // Pour les plats d'avant : d'abord ce que c'était, puis son nom pompeux en petit.
 const plainTitle = d => d.real_name || d.fancy || 'Plat mystère';
@@ -1269,9 +1272,16 @@ function viewAdmin() {
           <div class="spread"><h2>Membres</h2><button class="btn sm" id="addMember">＋ Inviter quelqu'un</button></div>
           ${(() => { const n = notYet().length; return st.group.canMail && n ? `<button class="btn ghost sm" id="inviteAll" style="margin-top:8px">✉️ Inviter tous ceux qui ne sont pas encore venus (${n})</button>` : ''; })()}
           <p class="small muted" style="margin:6px 0 10px">Seuls les membres actifs voient ce groupe. Avec 🔗, copie le lien personnel d'un membre et envoie-le-lui comme tu veux (texto, Messenger…) : il le connecte sans courriel.${st.group.canMail ? ' Avec ✉️, l\'invitation part par courriel.' : ''}</p>
+          ${(() => {
+            const n = k => members.filter(p => loginStatus(p) === k).length;
+            const opts = [['all', 'Tous', members.length], ['in', 'Connectés', n('in')], ['out', 'Pas encore', n('out')], ['parents', 'Via leurs parents', n('parents')]]
+              .filter(([k, , c]) => k === 'all' || k === 'in' || c);
+            if (!opts.some(o => o[0] === memberFilter)) memberFilter = 'all';
+            return `<div class="catPick" id="memberFilter" style="margin-bottom:10px">${opts.map(([k, l, c]) => `<label><input type="radio" name="memberFilter" value="${k}"${memberFilter === k ? ' checked' : ''}><span>${l} (${c})</span></label>`).join('')}</div>`;
+          })()}
           <div style="overflow-x:auto"><table class="t">
             <thead><tr><th>Nom</th><th>Connexion</th><th></th></tr></thead>
-            <tbody>${members.map(p => `<tr>
+            <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
               <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? '<span class="pill gold">organisateur</span>' : ''}
                 <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}</div></td>
               <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `✅ ${ago(p.lastSeen)}` : p.linkPending ? '🔗 lien pas encore ouvert' : p.invited ? `✉️ invité ${ago(p.invited)}` : viaParents(p) ? '<span class="muted">via ses parents</span>' : '<span class="muted">pas encore invité</span>'}</td>
@@ -1385,6 +1395,11 @@ function viewAdmin() {
   mailOut('remind', 'rappel', 'le rappel', '📬');
   if (admin) {
   $('#addMember').onclick = () => openMember(null);
+  // Filtering hides rows in place, so unsaved edits elsewhere on the page are kept.
+  $$('input[name=memberFilter]').forEach(i => i.onchange = () => {
+    memberFilter = i.value;
+    $$('tr[data-login]').forEach(tr => tr.hidden = memberFilter !== 'all' && tr.dataset.login !== memberFilter);
+  });
   $$('[data-member]').forEach(b => b.onclick = () => openMember(M(b.dataset.member)));
   $$('[data-link]').forEach(b => b.onclick = () => memberLink(M(b.dataset.link)));
   if ($('#inviteAll')) $('#inviteAll').onclick = async () => {

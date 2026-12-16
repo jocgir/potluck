@@ -9,12 +9,13 @@ INSERT INTO members (id,group_id,name,email,is_admin,active,in_memory,created) V
   ('carl','G','Carl Cyr','carl@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
   ('dina','G','Dina Dion','dina@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
   ('kid','G','Kim Brun',NULL,0,1,0,'2020-01-01T00:00:00.000Z'),
+  ('eve','G','Ève Ennis','eve@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
   ('former','G','Julie Forget',NULL,0,0,0,'2020-01-01T00:00:00.000Z'),
   ('memory','G','Mona Mémoire',NULL,0,0,1,'2020-01-01T00:00:00.000Z');
 
 INSERT INTO guardians (child_id,parent_id) VALUES ('kid','bob');
 
--- Family A: Alice, Bob, Kim. Family C: Carl. Dina is in no family.
+-- Family A: Alice, Bob, Kim. Family C: Carl. Dina and Ève are in no family; Ève never logs in.
 INSERT INTO families (id,group_id,name,pos) VALUES ('famA','G','Famille A',0),('famC','G','Famille C',1);
 INSERT INTO member_families (member_id,family_id) VALUES ('admin','famA'),('bob','famA'),('kid','famA'),('carl','famC');
 

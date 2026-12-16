@@ -126,3 +126,13 @@ test('an in-memory member is never invited to an upcoming meal', async () => {
   await inviteNext({ all: false, families: [], add: ['memory', 'carl'], remove: [] });
   assert.ok(!(await state(ADMIN, 'next')).guests.includes('memory'));
 });
+
+test('organizers see who has logged in: lastSeen is set only after a first login', async () => {
+  await state('bob@example.test', 'next'); // opening the group counts as being seen
+  const members = (await state(ADMIN, 'next')).members;
+  const byId = id => members.find(p => p.id === id);
+  assert.ok(byId('bob').lastSeen, 'Bob logged in');
+  assert.equal(byId('eve').lastSeen ?? null, null, 'Ève never logged in');
+  assert.equal(byId('eve').email, 'eve@example.test', 'organizers see her email, to invite her');
+  assert.equal((await state('bob@example.test', 'next')).members.find(p => p.id === 'eve').lastSeen, undefined, 'only organizers see login status');
+});

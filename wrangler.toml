@@ -1,0 +1,11 @@
+name = "potluck"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "public"
+
+[vars]
+MAIL_FROM = "Potluck <potluck@descaps.ca>"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "potluck"
+database_id = "80ca7582-4bbf-4bfb-aeae-23c49aa0ec5b"

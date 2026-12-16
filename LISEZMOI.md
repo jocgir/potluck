@@ -1,0 +1,124 @@
+# Potluck : le repas où chacun apporte sa part
+
+https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca
+
+N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
+
+- **Le menu** : le menu du repas, groupé par catégorie, avec les noms pompeux en vedette. On peut révéler les vrais noms, réagir (❤️ J'adore, 🤤 J'ai hâte, 😍 Coup de cœur, 🤔 Pas certain, 🙅 Pas pour moi), imprimer ou passer en **mode télé**. Chaque plat peut avoir un **lien vers sa recette** (📖 Recette, ouvert dans un nouvel onglet) ; le cuisinier l'ajoute ou le corrige aussi sur ses plats des repas passés (✏️ dans « Repas passés »). Les deux n'affichent que le menu stylisé, ajusté au nombre de pages (ou d'écrans) choisi : la taille du texte s'adapte pour que tout entre. À l'impression, on choisit aussi portrait ou paysage (format lettre) ; en mode télé, plusieurs écrans défilent toutes les 20 secondes. L'impression offre aussi des **étiquettes** : une carte par plat (nom pompeux, vrai nom, cuisinier, particularités), 4, 6, 10, 18 ou 24 par page, avec pointillés pour découper, simples ou à plier en chevalet (sauf les 24, trop petites).
+- **J'apporte** : proposer un plat (catégorie, vrai nom, nom pompeux, note, particularités comme végé ou sans noix). L'app avertit si ça ressemble à un plat déjà proposé, montre ce qui est déjà dans la catégorie et signale les catégories vides. Le bouton 🎲 *Inspire-moi* invente un nom pompeux selon le thème. *Mes classiques* refait en un clic un plat apporté à un autre repas du groupe.
+- **Qui apporte quoi** : les plats par personne et la liste de ceux qui n'ont encore rien proposé.
+- **Repas passés** : les autres repas du groupe, avec une recherche.
+- **Organiser** (organisateurs seulement) : les membres et leurs invitations, le repas (titre, date, lieu, thème, mot aux invités, verrouillage), un nouveau repas, le nom du groupe et les catégories de plats.
+
+Les thèmes : Élégant, Noël, Automne et érable, Été et BBQ, Printemps et Pâques, Halloween, Fête.
+
+La page se met à jour toute seule toutes les 20 secondes.
+
+## Deux adresses, une seule app
+
+`menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Pour essayer cet habillage en local, ajoutez `?habillage=noel` à l'adresse (`?habillage=` pour l'enlever).
+
+La connexion est propre à chaque adresse : il faut se connecter une fois sur chacune.
+
+## Notre groupe « Famille »
+
+Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/historique.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser** pour qu'ils puissent se connecter.
+
+## Connexion
+
+Il n'y a pas de mot de passe, et seuls les membres d'un groupe y entrent. Deux façons de se connecter, au choix de l'organisateur :
+
+- **Lien personnel** (toujours offert, aucune configuration) : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. L'organisateur le lui envoie comme il veut (texto, Messenger, courriel). Le lien connecte l'appareil et ne sert qu'une fois ; on peut en recréer un au besoin, ce qui annule l'ancien.
+- **Code par courriel** (si le groupe envoie des courriels, voir plus bas) : on entre son courriel et on reçoit un code à 6 chiffres valide 10 minutes.
+
+L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes. Une personne voit tous les groupes dont elle est membre, par lien ou par courriel.
+
+- Les codes et les jetons de session ne sont jamais gardés en clair : la base ne contient que leur empreinte SHA-256.
+- Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP. La clé de l'app est en plus limitée à 90 courriels par jour (le palier gratuit de Resend est de 100).
+- Le jeton de session est dans un témoin `HttpOnly`, `Secure` et `SameSite=Lax`. L'API n'accepte que du JSON, ce qui bloque les formulaires d'autres sites.
+- Chaque requête vérifie que la personne est un membre actif du groupe demandé, et que le plat, le repas, la catégorie ou le membre visé appartient bien à ce groupe.
+- Retirer quelqu'un d'un groupe lui en retire l'accès. Ses plats passés restent dans l'historique.
+- Un membre sans courriel (un enfant, par exemple) ne peut pas se connecter, mais un organisateur peut apporter des plats pour lui.
+
+## Familles, invités et présences
+
+- **Familles** (Organiser → Familles) : des sous-ensembles du groupe, par exemple dans une famille recomposée. Une personne peut faire partie de plusieurs familles.
+- **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certaines familles, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les familles ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
+- **Thème** : une liste déroulante ; on ne voit que le thème choisi.
+- **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
+- **Avis sur les plats** : une légende au-dessus du menu explique les réactions ; dans « Mes plats », le cuisinier voit les avis reçus et un conseil sur la quantité. « 📬 Rappel : venez voir le menu » (Organiser → Ce repas) envoie un courriel invitant à donner son avis, et à répondre ou proposer un plat si ce n'est pas fait.
+- **Repas passés** : même verrouillés, chacun peut modifier ses plats (✏️ dans « J'apporte ») pour préciser ce que c'était ; on ne peut ni en ajouter ni en retirer.
+- **Repas confidentiel** (case dans Ce repas) : seuls ses invités (et leurs parents), ses organisateurs et ceux du groupe le voient. Sinon, tout le groupe voit le repas, mais seuls les invités peuvent y apporter un plat.
+- **Présences** : chaque invité répond Présent / Peut-être / Absent sur le menu ; un parent répond pour ses enfants. L'encadré des allergies ne compte que ceux qui ne sont pas absents.
+- **Créer un repas** : tout membre adulte qui se connecte (pas les enfants, qui ont un parent responsable). Son auteur en devient l'organisateur et peut nommer des co-organisateurs (Ce repas → Organisateurs de ce repas). Les organisateurs d'un repas le modifient, choisissent ses invités, gèrent les plats et présences de chacun, l'annoncent ou le suppriment. Les organisateurs du groupe gardent tous les droits.
+- **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
+- **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
+- **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
+
+## Courriels (facultatif) : chaque groupe a sa propre config Resend
+
+Les codes de connexion et les invitations partent par [Resend](https://resend.com), **avec la configuration du groupe** : ainsi, chaque groupe a son propre quota et personne n'est limité par les autres.
+
+- **Créer un groupe** propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; le code de confirmation part avec cette config, ce qui prouve qu'elle fonctionne).
+- **Organiser → Courriels** : un organisateur change l'adresse ou la clé. La nouvelle config n'est enregistrée qu'après l'envoi réussi d'un courriel test.
+- Les clés sont chiffrées dans la base (AES-GCM, avec le secret `CONFIG_KEY`) et ne sont jamais renvoyées au navigateur.
+- Le code de connexion d'une personne part avec la config d'un de ses groupes, en priorité un groupe qui a sa propre clé.
+- **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Le groupe « Famille » l'est d'office ; pour un autre de nos groupes :
+  ```bash
+  scripts/courriels-potluck.sh <identifiant-du-groupe> on
+  ```
+  Un tel groupe peut quand même utiliser sa propre clé, qui a priorité.
+
+## Structure
+
+| Fichier | Rôle |
+|---|---|
+| `public/index.html` | Toute l'interface (une seule page) |
+| `functions/api/[[path]].js` | L'API, exécutée par Cloudflare Pages Functions |
+| `schema.sql` | Les tables de la base D1 |
+| `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
+| `scripts/historique.json` | Les menus copiés du chiffrier Google Sheets |
+| `scripts/seed.mjs` | Génère `seed.sql` à partir de `historique.json` (`npm run seed`) |
+| `scripts/lien-organisateur.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
+| `scripts/courriels-potluck.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
+| `wrangler.toml` | La configuration Cloudflare |
+
+## Essayer en local
+
+```bash
+npm install
+npm run db:local
+scripts/lien-organisateur.sh "Alex" --local   # affiche un lien pour entrer comme organisateur
+npm run dev
+```
+
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simule` comme clé Resend.
+
+## Mettre en ligne
+
+C'est déjà fait. Pour référence, voici les étapes de la première fois :
+
+1. `npx wrangler d1 create potluck`, puis copier le `database_id` dans `wrangler.toml`.
+2. `npm run db:remote` : crée les tables et importe le groupe « Famille ».
+3. `npx wrangler pages project create potluck --production-branch main`
+4. Secrets :
+   ```bash
+   npx wrangler pages secret put CONFIG_KEY --project-name potluck   # chiffre les clés des groupes : ne jamais la changer
+   npx wrangler pages secret put PEPPER --project-name potluck
+   npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # notre clé, pour nos groupes
+   ```
+5. `npm run deploy`
+6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
+7. `scripts/lien-organisateur.sh "Alex"` nomme organisateur le membre « Alex » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
+
+**Pour une mise à jour**, refaites seulement l'étape 5 : `npm run deploy`.
+
+### Notre clé Resend (pour nos groupes)
+
+1. Créez un compte gratuit sur https://resend.com.
+2. **Domains → Add domain → `descaps.ca`**, puis ajoutez les enregistrements DNS affichés dans Cloudflare. Resend peut aussi les ajouter lui-même avec son bouton Cloudflare.
+3. **API Keys → Create API key** (permission *Sending access*), puis enregistrez-la avec la commande de l'étape 4. Ne la collez nulle part ailleurs.
+
+L'adresse d'envoi de nos groupes est réglée par `MAIL_FROM` dans `wrangler.toml` (`potluck@descaps.ca`). Le nom affiché devient « Menu de Noël » pour les courriels partis de menu-noel.descaps.ca.
+
+Si `CONFIG_KEY` est perdue ou changée, les clés déjà enregistrées par les groupes deviennent illisibles : leurs organisateurs devront les entrer de nouveau dans **Organiser → Courriels**.

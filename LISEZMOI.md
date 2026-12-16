@@ -120,7 +120,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # notre clé, pour nos groupes
    ```
-5. `npm run deploy`
+5. `npm run deploy` : construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
 7. `scripts/lien-organisateur.sh "Alex"` nomme organisateur le membre « Alex » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
 

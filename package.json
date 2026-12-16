@@ -8,7 +8,8 @@
     "dev": "wrangler pages dev public --port 8790",
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc -p .",
-    "deploy": "wrangler pages deploy public --project-name potluck --branch main --commit-dirty=true"
+    "build": "node scripts/build.mjs",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name potluck --branch main --commit-dirty=true"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261214.1",

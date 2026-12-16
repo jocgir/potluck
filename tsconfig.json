@@ -1,0 +1,18 @@
+{
+  // Type-checks the API (Cloudflare Pages Functions). The UI gets its own config when it moves to TypeScript (#4, step 4).
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["functions/**/*", "shared/**/*"]
+}

@@ -100,9 +100,12 @@ Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.d
 
 ```bash
 npm test
+npm run typecheck
 ```
 
 Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec `schema.sql` et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
+
+`npm run typecheck` vérifie les types TypeScript (`tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
 ## Mettre en ligne
 

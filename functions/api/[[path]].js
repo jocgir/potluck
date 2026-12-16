@@ -19,6 +19,8 @@
 //   DEV=1           en local seulement : les courriels des groupes platform_mail et la
 //                   clé « simule » ne partent pas ; le code est renvoyé à l'écran
 
+import { parseAud, normalizeAudience, fixedList, today, isPast, isInvited, isGuest, inPastList, dependsOnFamilies, audienceText } from '../../shared/audience.ts';
+
 const DAY = 86400000;
 const SESSION_DAYS = 180;
 const CODE_MINUTES = 10;
@@ -584,15 +586,11 @@ async function needActFor(env, ctx, memberId, ev) {
   if (!(await isGuardian(env, ctx.m.id, memberId))) fail(403, 'Tu peux seulement gérer tes plats et ceux des enfants dont tu es responsable');
 }
 // ---------- invités d'un repas ----------
-// audience : NULL = tout le groupe ; sinon { all, families: [], add: [], remove: [] }.
-const parseAud = s => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+// The rules (parseAud, isInvited, isGuest, inPastList, audienceText…) live in shared/audience.ts.
 function cleanAudience(a) {
-  if (!a || typeof a !== 'object') return null;
-  const ids = x => [...new Set((Array.isArray(x) ? x : []).map(String))].slice(0, 300);
-  const r = { all: !!a.all, families: ids(a.families), add: ids(a.add), remove: ids(a.remove) };
-  if (r.all && !r.remove.length) return null;
-  if (!r.all && !r.families.length && !r.add.length) fail(400, 'Choisis au moins une famille ou une personne à inviter');
-  return JSON.stringify(r);
+  const r = normalizeAudience(a);
+  if (r === 'empty') fail(400, 'Choisis au moins une famille ou une personne à inviter');
+  return r && JSON.stringify(r);
 }
 async function familyMap(env, groupId) {
   const rows = (await env.DB.prepare('SELECT mf.member_id, mf.family_id FROM member_families mf JOIN families f ON f.id=mf.family_id WHERE f.group_id=?').bind(groupId).all()).results;
@@ -600,40 +598,18 @@ async function familyMap(env, groupId) {
   for (const r of rows) (map[r.member_id] ||= []).push(r.family_id);
   return map;
 }
-// « Famille Tremblay », « Famille Gagnon + 2 personnes » ; null = tout le groupe.
-function audienceText(a, families) {
-  if (!a) return null;
-  if (!a.all && !a.families.length) return `${a.add.length} personne${a.add.length > 1 ? 's' : ''}`;
-  const names = a.all ? ['Tout le groupe'] : a.families.map(id => families.find(f => f.id === id)?.name).filter(Boolean);
-  const plus = a.add.length, minus = a.remove.length;
-  return (names.join(' et ') || 'Quelques personnes') + (plus ? ` + ${plus} personne${plus > 1 ? 's' : ''}` : '') + (minus ? ` (sauf ${minus})` : '');
-}
-const isPast = ev => !!ev.date && ev.date < new Date().toISOString().slice(0, 10);
-// Un ancien membre (pas « en mémoire ») peut être ajouté nommément à un repas.
-function isGuest(ev, p, fam) {
-  if (p.active) return isInvited(ev, p.id, fam);
-  const a = parseAud(ev.audience);
-  return !p.in_memory && !!a && a.add.includes(p.id);
-}
-// Sur la liste d'un repas passé : nommément (même un ancien membre ou un membre en mémoire), ou par sa famille.
-function inPastList(ev, p, fam) {
-  const a = parseAud(ev.audience);
-  if (a && a.add.includes(p.id)) return true;
-  return !!p.active && !p.in_memory && isInvited(ev, p.id, fam);
-}
 // Avant de changer les familles ou les membres, on fige la liste des repas passés qui en dépendent :
 // un bébé ou un nouveau conjoint ne doit pas apparaître dans les repas d'avant son arrivée.
 async function freezePast(env, ctx) {
-  const today = new Date().toISOString().slice(0, 10);
-  const evs = (await env.DB.prepare('SELECT id, audience FROM events WHERE group_id=? AND date IS NOT NULL AND date < ?').bind(ctx.g.id, today).all()).results
-    .filter(e => { const a = parseAud(e.audience); return !a || a.all || a.families.length; });
+  const evs = (await env.DB.prepare('SELECT id, audience FROM events WHERE group_id=? AND date IS NOT NULL AND date < ?').bind(ctx.g.id, today()).all()).results
+    .filter(dependsOnFamilies);
   if (!evs.length) return;
   const members = (await env.DB.prepare('SELECT id, active, in_memory FROM members WHERE group_id=?').bind(ctx.g.id).all()).results;
   const fam = await familyMap(env, ctx.g.id);
   const stmts = [];
   for (const e of evs) {
     const ids = members.filter(p => inPastList(e, p, fam)).map(p => p.id);
-    if (ids.length) stmts.push(env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(JSON.stringify({ all: false, families: [], add: ids, remove: [] }), e.id));
+    if (ids.length) stmts.push(env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(JSON.stringify(fixedList(ids)), e.id));
   }
   if (stmts.length) await env.DB.batch(stmts);
 }
@@ -658,19 +634,13 @@ async function setPresents(env, ctx, eventId, body) {
   const on = new Set(ids), t = now();
   const cooks = (await env.DB.prepare('SELECT DISTINCT member_id FROM dishes WHERE event_id=?').bind(ev.id).all()).results.map(r => r.member_id);
   const said = (await env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all()).results;
-  const stmts = [env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(JSON.stringify({ all: false, families: [], add: ids, remove: [] }), ev.id)];
+  const stmts = [env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(JSON.stringify(fixedList(ids)), ev.id)];
   for (const r of said) if (!on.has(r.member_id) || r.status !== 'oui')
     stmts.push(env.DB.prepare('DELETE FROM attendance WHERE event_id=? AND member_id=?').bind(ev.id, r.member_id));
   for (const id of cooks) if (!on.has(id))
     stmts.push(env.DB.prepare("INSERT INTO attendance (event_id,member_id,status,updated) VALUES (?,?,'non',?)").bind(ev.id, id, t));
   await env.DB.batch(stmts);
   return json({ ok: true });
-}
-function isInvited(ev, memberId, fam) {
-  const a = parseAud(ev.audience);
-  if (!a) return true;
-  if (a.remove.includes(memberId)) return false;
-  return a.all || a.add.includes(memberId) || (fam[memberId] || []).some(f => a.families.includes(f));
 }
 // Invité à ce repas : moi ou un de mes enfants.
 async function invitedFilter(env, ctx, fam) {

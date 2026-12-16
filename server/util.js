@@ -1,0 +1,58 @@
+// Constants and small helpers: responses, errors, ids, cookies, validation.
+
+export const DAY = 86400000;
+export const SESSION_DAYS = 180;
+export const CODE_MINUTES = 10;
+export const COOKIE = 'pl_session';
+export const EMOJIS = ['❤️', '🤤', '😍', '🤔', '🙅'];
+// 🤔 et 🙅 ne vont pas avec ❤️ 🤤 😍 : en choisir un retire les autres de l'autre camp.
+export const DOUBTS = ['🤔', '🙅'];
+export const TAGS = ['vege', 'sans-gluten', 'sans-noix', 'sans-lactose', 'epice', 'alcool'];
+export const THEMES = ['neutre', 'noel', 'automne', 'ete', 'printemps', 'halloween', 'fete'];
+export const LIMITS = { perEmailHour: 6, perIpHour: 15, perDay: 90 }; // perDay : clé de l'app seulement
+export const DEFAULT_CATEGORIES = [
+  ['Entrées', '🥗'], ['Plats principaux', '🍲'], ['Accompagnements', '🥔'], ['Salades', '🥬'],
+  ['Desserts', '🍰'], ['Boissons', '🥤'], ['Autres', '🧺']
+];
+export const now = () => new Date().toISOString();
+export const rid = (n = 12) => {
+  const b = crypto.getRandomValues(new Uint8Array(n));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+export const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
+});
+export class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+export const fail = (status, msg) => { throw new HttpError(status, msg); };
+export const clip = (s, n) => (s == null ? null : String(s).trim().slice(0, n)) || null;
+// Lien vers une recette : http(s) seulement ; « www.site.com/x » devient https://www.site.com/x.
+export function cleanUrl(s) {
+  s = clip(s, 600);
+  if (!s) return null;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
+  let u; try { u = new URL(s); } catch { fail(400, 'Le lien de la recette n\'est pas une adresse web valide'); }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) fail(400, 'Le lien de la recette doit être une adresse web (https://…)');
+  return u.href.slice(0, 600);
+}
+export const normEmail = e => String(e || '').trim().toLowerCase();
+export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+export const theme = t => THEMES.includes(t) ? t : 'neutre';
+export const validDate = d => d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+export async function sha256(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+export function sixDigits() {
+  const max = 4294967296 - (4294967296 % 1000000);
+  let x;
+  do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= max);
+  return String(x % 1000000).padStart(6, '0');
+}
+export function readCookie(req, name) {
+  for (const part of (req.headers.get('cookie') || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+export const sessionCookie = (token, maxAge) => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;

@@ -1,5 +1,5 @@
 {
-  // Type-checks the API (Cloudflare Pages Functions). The UI gets its own config when it moves to TypeScript (#4, step 4).
+  // Type-checks the API (Cloudflare Pages Functions and server/). The UI gets its own config when it moves to TypeScript (#4, step 4).
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -17,5 +17,5 @@
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["functions/**/*", "shared/**/*"]
+  "include": ["functions/**/*", "server/**/*", "shared/**/*"]
 }

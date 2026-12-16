@@ -94,6 +94,14 @@ npm run dev
 
 Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simule` comme clé Resend.
 
+## Tests
+
+```bash
+npm test
+```
+
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec `schema.sql` et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
+
 ## Mettre en ligne
 
 C'est déjà fait. Pour référence, voici les étapes de la première fois :

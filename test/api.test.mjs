@@ -1,0 +1,128 @@
+// API tests: start the app with wrangler on a throwaway local database (schema.sql + test/fixture.sql),
+// then use it the way the browser does. Run: npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const PORT = 8791 + Math.floor(Math.random() * 100);
+const BASE = `http://127.0.0.1:${PORT}`;
+const DIR = mkdtempSync(join(tmpdir(), 'potluck-test-'));
+const wrangler = (...args) => execFileSync('npx', ['wrangler', ...args], { stdio: 'pipe' });
+let server;
+
+before(async () => {
+  for (const file of ['schema.sql', 'test/fixture.sql'])
+    wrangler('d1', 'execute', 'potluck', '--local', '--persist-to', DIR, '--file', file);
+  server = spawn('npx', ['wrangler', 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', DIR,
+    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(BASE + '/')).ok) return; } catch {}
+    await new Promise(r => setTimeout(r, 250));
+  }
+  throw new Error('Test server did not start');
+});
+after(() => {
+  try { process.kill(-server.pid); } catch {}
+  rmSync(DIR, { recursive: true, force: true });
+});
+
+// One session (login cookie) per person, like a browser.
+const cookies = {};
+async function as(email) {
+  if (cookies[email]) return cookies[email];
+  const post = (path, body, cookie) => fetch(BASE + '/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const { devCode } = await (await post('auth/request', { email })).json();
+  assert.ok(devCode, `no login code for ${email}`);
+  const r = await post('auth/verify', { email, code: devCode });
+  assert.equal(r.status, 200);
+  return (cookies[email] = r.headers.get('set-cookie').split(';')[0]);
+}
+async function api(email, method, path, body) {
+  const r = await fetch(BASE + '/api/' + path, { method, headers: { 'content-type': 'application/json', cookie: await as(email) }, body: body && JSON.stringify(body) });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
+const ADMIN = 'alice@example.test';
+const state = async (email, ev) => (await api(email, 'GET', `groups/G/state?event=${ev}`)).body;
+// Who was there / who is coming: guests, minus those who answered "absent".
+const present = s => s.guests.filter(id => s.attendance[id] !== 'non').sort();
+// Save the upcoming meal with another guest list (everything else unchanged).
+async function inviteNext(audience) {
+  const ev = (await state(ADMIN, 'next')).event;
+  return api(ADMIN, 'PUT', 'groups/G/events/next', { title: ev.title, date: ev.date, theme: ev.theme, place: ev.place, note: ev.note, audience });
+}
+
+test('past meal: its list says who was there, plus anyone who brought a dish', async () => {
+  const s = await state(ADMIN, 'past');
+  assert.equal(s.past, true);
+  assert.deepEqual(present(s), ['admin', 'bob', 'carl', 'kid']);
+  assert.equal(s.attendance.bob, 'oui');
+});
+
+test('past meal: an in-memory member is not listed until added', async () => {
+  const s = await state(ADMIN, 'past');
+  assert.ok(!s.guests.includes('memory'));
+});
+
+test('adding someone to a family changes upcoming meals only, never past ones', async () => {
+  const fams = (await state(ADMIN, 'past')).families;
+  const famA = fams.find(f => f.id === 'famA');
+  const r = await api(ADMIN, 'PUT', 'groups/G/families', { families: fams.map(f => f.id === 'famA' ? { ...famA, members: [...famA.members, 'dina'] } : f) });
+  assert.equal(r.status, 200);
+  assert.deepEqual(present(await state(ADMIN, 'past')), ['admin', 'bob', 'carl', 'kid'], 'Dina must not appear in the past');
+  assert.ok((await state(ADMIN, 'next')).guests.includes('dina'), 'Dina is invited to the upcoming meal');
+});
+
+test('a new member never appears in past meals', async () => {
+  const r = await api(ADMIN, 'POST', 'groups/G/members', { name: 'Bébé Nouveau' });
+  assert.equal(r.status, 200);
+  const fams = (await state(ADMIN, 'next')).families;
+  await api(ADMIN, 'PUT', 'groups/G/families', { families: fams.map(f => f.id === 'famA' ? { ...f, members: [...f.members, r.body.id] } : f) });
+  assert.ok(!(await state(ADMIN, 'past')).guests.includes(r.body.id));
+  assert.ok((await state(ADMIN, 'next')).guests.includes(r.body.id));
+});
+
+test('past meal attendees: can add an in-memory member; unchecking a cook marks them absent', async () => {
+  const r = await api(ADMIN, 'PUT', 'groups/G/events/past/presents', { ids: ['admin', 'bob', 'kid', 'memory', 'former'] });
+  assert.equal(r.status, 200);
+  const s = await state(ADMIN, 'past');
+  assert.deepEqual(present(s), ['admin', 'bob', 'former', 'kid', 'memory']);
+  assert.equal(s.attendance.carl, 'non', 'Carl brought a dish: he stays, marked absent');
+  assert.ok(s.dishes.some(d => d.member_id === 'carl'), 'his dish stays on the menu');
+});
+
+test('attendees: past meals only, organizers only, never empty', async () => {
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/events/next/presents', { ids: ['admin'] })).status, 400);
+  assert.equal((await api('bob@example.test', 'PUT', 'groups/G/events/past/presents', { ids: ['bob'] })).status, 403);
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/events/past/presents', { ids: [] })).status, 400);
+});
+
+test('confidential past meal: visible to those who were there, not to others', async () => {
+  assert.notEqual((await state('dina@example.test', 'secret'))?.event?.id, 'secret', 'Dina cannot see it yet');
+  await api(ADMIN, 'PUT', 'groups/G/events/secret/presents', { ids: ['admin', 'dina'] });
+  assert.equal((await state('dina@example.test', 'secret')).event.id, 'secret', 'Dina was there: she can see it');
+  assert.notEqual((await state('carl@example.test', 'secret'))?.event?.id, 'secret', 'Carl was not there');
+});
+
+test('meal organizers: saved on their own, by organizers only', async () => {
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/events/next/owners', { owners: ['bob'] })).status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).event.owners, ['bob']);
+  assert.equal((await api('carl@example.test', 'PUT', 'groups/G/events/next/owners', { owners: ['carl'] })).status, 403);
+  // Bob now organizes this meal, so he can change its organizers.
+  assert.equal((await api('bob@example.test', 'PUT', 'groups/G/events/next/owners', { owners: ['bob', 'carl'] })).status, 200);
+});
+
+test('upcoming meal guests: "some people" keeps exactly that list', async () => {
+  const r = await inviteNext({ all: false, families: [], add: ['carl', 'former'], remove: [] });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).guests.sort(), ['carl', 'former']);
+  const vide = await inviteNext({ all: false, families: [], add: [], remove: [] });
+  assert.equal(vide.status, 400, 'an empty list is rejected');
+});
+
+test('an in-memory member is never invited to an upcoming meal', async () => {
+  await inviteNext({ all: false, families: [], add: ['memory', 'carl'], remove: [] });
+  assert.ok(!(await state(ADMIN, 'next')).guests.includes('memory'));
+});

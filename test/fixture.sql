@@ -1,0 +1,28 @@
+-- Fake data for the API tests (test/api.test.mjs). No real people.
+-- Group "Test": two families, a child, a former member, an in-memory member,
+-- a past meal (invited by family), a confidential past meal and an upcoming meal.
+INSERT INTO groups (id,name,created,platform_mail) VALUES ('G','Test','2020-01-01T00:00:00.000Z',1);
+
+INSERT INTO members (id,group_id,name,email,is_admin,active,in_memory,created) VALUES
+  ('admin','G','Alice Admin','alice@example.test',1,1,0,'2020-01-01T00:00:00.000Z'),
+  ('bob','G','Bob Brun','bob@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
+  ('carl','G','Carl Cyr','carl@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
+  ('dina','G','Dina Dion','dina@example.test',0,1,0,'2020-01-01T00:00:00.000Z'),
+  ('kid','G','Kim Brun',NULL,0,1,0,'2020-01-01T00:00:00.000Z'),
+  ('former','G','Julie Forget',NULL,0,0,0,'2020-01-01T00:00:00.000Z'),
+  ('memory','G','Mona Mémoire',NULL,0,0,1,'2020-01-01T00:00:00.000Z');
+
+INSERT INTO guardians (child_id,parent_id) VALUES ('kid','bob');
+
+-- Family A: Alice, Bob, Kim. Family C: Carl. Dina is in no family.
+INSERT INTO families (id,group_id,name,pos) VALUES ('famA','G','Famille A',0),('famC','G','Famille C',1);
+INSERT INTO member_families (member_id,family_id) VALUES ('admin','famA'),('bob','famA'),('kid','famA'),('carl','famC');
+
+INSERT INTO events (id,group_id,title,theme,date,locked,confidential,audience,created) VALUES
+  ('past','G','Souper passé','neutre','2021-12-24',1,0,'{"all":false,"families":["famA"],"add":[],"remove":[]}','2020-01-01T00:00:00.000Z'),
+  ('secret','G','Souper confidentiel','neutre','2022-06-01',1,1,'{"all":false,"families":[],"add":["admin"],"remove":[]}','2020-01-01T00:00:00.000Z'),
+  ('next','G','Souper à venir','neutre','2099-12-24',0,0,'{"all":false,"families":["famA"],"add":[],"remove":[]}','2020-01-01T00:00:00.000Z');
+
+-- Carl brought a dish to the past meal without being on its list (family A).
+INSERT INTO dishes (id,group_id,event_id,member_id,real_name,created) VALUES
+  ('d1','G','past','carl','Tarte','2021-12-20T00:00:00.000Z');

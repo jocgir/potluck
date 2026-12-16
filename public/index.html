@@ -461,9 +461,22 @@ const ago = iso => {
 };
 // ---------- familles et invités ----------
 const famName = id => S.st.families.find(f => f.id === id)?.name;
-const activeMembers = () => S.st.members.filter(p => p.active).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+// ---------- listes de personnes : une seule façon de les trier, de les cocher et de les afficher ----------
+const byName = (a, b) => a.name.localeCompare(b.name, 'fr');
+const activeMembers = () => S.st.members.filter(p => p.active).sort(byName);
+const formerMembers = () => S.st.members.filter(p => !p.active && !p.memory).sort(byName);
+// Une case à cocher par personne ; « others » (anciens membres…) vient ensuite, sous son intertitre.
+function personBoxes(name, people, on, others = [], othersTitle = '') {
+  const box = p => `<label><input type="checkbox" name="${name}" value="${h(p.id)}"${on.has(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`;
+  return people.map(box).join('')
+    + (others.length ? `<p class="small muted" style="flex-basis:100%;margin:10px 0 2px">${othersTitle}</p>${others.map(box).join('')}` : '');
+}
+// Les noms en pastilles, triés ; « empty » quand il n'y a personne.
+function namePills(people, empty) {
+  const list = people.filter(Boolean).sort(byName);
+  return list.length ? list.map(p => `<span class="pill" style="margin:3px 4px 3px 0">${h(p.name)}</span>`).join('') : `<span class="small muted">${empty}</span>`;
+}
 // Invités d'après une audience : null = tout le groupe.
-const formerMembers = () => S.st.members.filter(p => !p.active && !p.memory).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 function audienceSet(a) {
   const all = activeMembers();
   if (!a) return new Set(all.map(p => p.id));
@@ -510,10 +523,7 @@ function bindAudience(id, a) {
       : (set.size ? plural(set.size) : 'Coche au moins une personne');
   };
   const drawPeople = () => {
-    const box = p => `<label><input type="checkbox" name="${id}P" value="${h(p.id)}"${picked.has(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`;
-    const former = formerMembers();
-    $(`#${id}People`).innerHTML = activeMembers().map(box).join('')
-      + (former.length ? `<p class="small muted" style="flex-basis:100%;margin:10px 0 2px">Anciens membres (ils ne se connectent pas : un organisateur note leur réponse et leurs plats)</p>${former.map(box).join('')}` : '');
+    $(`#${id}People`).innerHTML = personBoxes(`${id}P`, activeMembers(), picked, formerMembers(), 'Anciens membres (ils ne se connectent pas : un organisateur note leur réponse et leurs plats)');
     $$(`input[name=${id}P]`).forEach(i => i.onchange = () => { i.checked ? picked.add(i.value) : picked.delete(i.value); count(); });
   };
   // Passer à « Certaines personnes » part de la liste qu'on avait : on n'a plus qu'à cocher ou décocher.
@@ -1558,7 +1568,7 @@ async function loadHistory() { try { S.hist = (await api(`groups/${S.gid}/histor
 function guestTable(guests, by) {
   const st = S.st, mine = myIds();
   const order = { oui: 0, 'peut-etre': 1, undefined: 2, non: 3 };
-  const rows = [...guests].sort((a, b) => order[st.attendance[a.id]] - order[st.attendance[b.id]] || a.name.localeCompare(b.name, 'fr'));
+  const rows = [...guests].sort((a, b) => order[st.attendance[a.id]] - order[st.attendance[b.id]] || byName(a, b));
   const count = k => guests.filter(p => st.attendance[p.id] === k).length;
   const none = guests.filter(p => !st.attendance[p.id]).length;
   const auto = new Set(st.implied || []);
@@ -1577,7 +1587,7 @@ function guestTable(guests, by) {
       ? `<button type="button" class="presBtn${k ? '' : ' empty'}" data-presmenu="${h(p.id)}" title="${h(tip)} : cliquer pour changer" aria-label="${h(p.name)} : ${h(tip)}">${e || '＋'}</button>`
       : `<span title="${h(tip)}">${e}</span>`;
   };
-  const others = st.past && boss() ? st.members.filter(p => !guests.some(g => g.id === p.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr')) : [];
+  const others = st.past && boss() ? st.members.filter(p => !guests.some(g => g.id === p.id)).sort(byName) : [];
   return `<section class="card" style="margin-bottom:16px">
     <div class="spread"><h3>${st.past ? 'Qui était là' : 'Invités et réponses'}</h3><span class="small">✅ ${count('oui')} · 🤔 ${count('peut-etre')} · ❌ ${count('non')} · ${none} sans réponse</span></div>
     <div style="overflow-x:auto;margin-top:8px"><table class="t guests">
@@ -1613,7 +1623,7 @@ function viewWho() {
   const st = S.st, by = new Map();
   for (const d of st.dishes) { if (!by.has(d.member_id)) by.set(d.member_id, []); by.get(d.member_id).push(d); }
   const cards = [...by.entries()].map(([k, list]) => ({ id: k, name: cookName(list[0]), list, me: k === st.me.id }))
-    .sort((a, b) => b.me - a.me || a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => b.me - a.me || byName(a, b));
   // Les invités de ce repas, sans ceux qui ont répondu « Absent ».
   const guests = st.guests.map(M).filter(Boolean);
   const absent = guests.filter(p => st.attendance[p.id] === 'non');
@@ -1679,7 +1689,6 @@ async function viewPast() {
 let catDraft = null;
 function viewAdmin() {
   const st = S.st, ev = st.event, admin = st.me.admin;
-  const byName = (a, b) => a.name.localeCompare(b.name, 'fr');
   const members = st.members.filter(p => p.active).sort(byName);
   const former = st.members.filter(p => !p.active).sort(byName);
   catDraft = st.categories.map(c => ({ ...c }));
@@ -1743,14 +1752,15 @@ function viewAdmin() {
               <span class="row" style="gap:6px"><button type="button" class="btn ghost sm" id="ePresEdit" title="Modifier les présents">✏️</button>
               <span id="ePresActs" class="row" style="gap:6px" hidden><button type="button" class="btn sm" id="ePresOk">✓ Enregistrer</button><button type="button" class="btn ghost sm" id="ePresCancel" title="Annuler">✕</button></span></span></div>
             <div id="ePresView" style="margin-top:6px"></div>
-            <div class="catPick" id="ePres" style="margin-top:6px" hidden>${presentChoices()}</div>`
+            <div class="catPick" id="ePres" style="margin-top:6px" hidden>${personBoxes('ePresP', activeMembers(), new Set(st.guests.filter(x => st.attendance[x] !== 'non')),
+              st.members.filter(p => !p.active).sort(byName), 'Anciens membres et membres en mémoire')}</div>`
             : `<label class="f">Invités</label>${audienceEditor('eAud', ev.audience)}`}
             <label class="chk"><input type="checkbox" id="eConf"${ev.confidential ? ' checked' : ''}> 🤫 Repas confidentiel : seuls les invités le voient (sinon, tout le groupe le voit, sans pouvoir y apporter de plat)</label>
             <div class="spread" style="margin-top:14px"><label class="f" style="margin:0" id="eOwnersTitle">Organisateurs de ce repas</label>
               <span class="row" style="gap:6px"><button type="button" class="btn ghost sm" id="eOwnersEdit" title="Modifier les organisateurs">✏️</button>
               <span id="eOwnersActs" class="row" style="gap:6px" hidden><button type="button" class="btn sm" id="eOwnersOk">✓ Enregistrer</button><button type="button" class="btn ghost sm" id="eOwnersCancel" title="Annuler">✕</button></span></span></div>
-            <div id="eOwnersView" style="margin-top:6px">${ownerPills(ev.owners)}</div>
-            <div class="catPick" id="eOwners" style="margin-top:6px" hidden>${ownerChoices(ev.owners)}</div>
+            <div id="eOwnersView" style="margin-top:6px"></div>
+            <div class="catPick" id="eOwners" style="margin-top:6px" hidden>${personBoxes('eOwner', st.members.filter(p => p.canOwn).sort(byName), new Set(ev.owners))}</div>
             <p class="small muted" style="margin:4px 0 0">Ils peuvent modifier ce repas, ses invités et les plats de chacun, et l'annoncer.${admin ? '' : ' Les organisateurs du groupe le peuvent aussi.'}</p>
             <label class="chk"><input type="checkbox" id="eLocked"${ev.locked ? ' checked' : ''}> Verrouiller le menu (seuls les organisateurs peuvent le modifier)</label>
             <div class="row" style="margin-top:16px"><button class="btn">Enregistrer</button>${st.group.canMail ? `<button type="button" class="btn ghost" id="announce">📣 Annoncer aux invités</button>${!st.past ? `<button type="button" class="btn ghost" id="remind" title="Courriel : le menu prend forme, venez donner votre avis sur les plats (et répondre ou proposer un plat si ce n'est pas fait)">📬 Rappel : venez voir le menu</button>` : ''}` : ''}${st.events.length > 1 ? `<button type="button" class="btn danger" id="delEvent">Supprimer ce repas</button>` : ''}</div>
@@ -1775,12 +1785,13 @@ function viewAdmin() {
   const reload = async (id = ev.id) => { await load(id); store.set('ev:' + S.gid, S.st.event.id); render(); };
   const readAud = st.past ? () => undefined : bindAudience('eAud', ev.audience);
   // Présents (repas passé) et organisateurs : comme les familles, ✏️ ouvre les cases, « ✓ Enregistrer » enregistre, ✕ annule.
-  if (st.past) {
-    const n = st.guests.filter(id => st.attendance[id] !== 'non');
-    $('#ePresTitle').textContent = `Présents (${n.length})`; $('#ePresView').innerHTML = presentPills(n);
-    editList('ePres', ids => api(`groups/${S.gid}/events/${ev.id}/presents`, { method: 'PUT', body: { ids } }), 'Présents enregistrés');
-  }
-  editList('eOwners', owners => api(`groups/${S.gid}/events/${ev.id}/owners`, { method: 'PUT', body: { owners } }), 'Organisateurs enregistrés');
+  if (st.past) editList('ePres', ids => api(`groups/${S.gid}/events/${ev.id}/presents`, { method: 'PUT', body: { ids } }), 'Présents enregistrés', () => {
+    const here = S.st.guests.filter(x => S.st.attendance[x] !== 'non');
+    $('#ePresTitle').textContent = `Présents (${here.length})`;
+    return namePills(here.map(M), 'Personne pour l\'instant');
+  });
+  editList('eOwners', owners => api(`groups/${S.gid}/events/${ev.id}/owners`, { method: 'PUT', body: { owners } }), 'Organisateurs enregistrés',
+    () => namePills(S.st.event.owners.map(M), 'Aucun : les organisateurs du groupe s\'en occupent.'));
   if (admin) {
   drawCats();
   bindMail();
@@ -1865,7 +1876,7 @@ function viewAdmin() {
 }
 // Une liste de noms (présents, organisateurs) : ✏️ ouvre les cases à cocher ; « ✓ Enregistrer » (seulement s'il
 // y a un changement) l'enregistre tout de suite, sans toucher au reste du formulaire ; ✕ annule.
-function editList(id, save, msg) {
+function editList(id, save, msg, view) {
   const inputs = () => $$(`#${id} input[type=checkbox]`), read = () => inputs().filter(i => i.checked).map(i => i.value);
   const start = new Set(read()), key = () => read().sort().join();
   const open = on => { $(`#${id}`).hidden = !on; $(`#${id}View`).hidden = on; $(`#${id}Edit`).hidden = on; $(`#${id}Acts`).hidden = !on; };
@@ -1873,39 +1884,15 @@ function editList(id, save, msg) {
   $(`#${id}Edit`).onclick = () => { open(true); dirty(); };
   $(`#${id}Cancel`).onclick = () => { inputs().forEach(i => i.checked = start.has(i.value)); open(false); };
   inputs().forEach(i => i.onchange = dirty);
+  $(`#${id}View`).innerHTML = view();
   $(`#${id}Ok`).onclick = async () => {
     try {
       await save(read()); await load(S.st.event.id);
       // On garde ce qui est en cours dans le formulaire : on redessine seulement cette liste.
-      const st = S.st;
-      if (id === 'ePres') { const n = st.guests.filter(x => st.attendance[x] !== 'non'); $('#ePresTitle').textContent = `Présents (${n.length})`; $('#ePresView').innerHTML = presentPills(n); }
-      else $(`#${id}View`).innerHTML = ownerPills(st.event.owners);
+      $(`#${id}View`).innerHTML = view();
       start.clear(); read().forEach(x => start.add(x)); open(false); toast(msg);
     } catch (e) { fail(e); }
   };
-}
-// Présents d'un repas passé : leurs noms ; ✏️ ouvre les cases (membres, anciens membres et membres en mémoire).
-function presentPills(ids) {
-  const list = ids.map(M).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  return list.length ? list.map(p => `<span class="pill" style="margin:3px 4px 3px 0">${h(p.name)}</span>`).join('')
-    : '<span class="small muted">Personne pour l\'instant</span>';
-}
-function presentChoices() {
-  const st = S.st, here = new Set(st.guests.filter(id => st.attendance[id] !== 'non'));
-  const box = p => `<label><input type="checkbox" name="ePresP" value="${h(p.id)}"${here.has(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`;
-  const others = st.members.filter(p => !p.active).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  return activeMembers().map(box).join('')
-    + (others.length ? `<p class="small muted" style="flex-basis:100%;margin:10px 0 2px">Anciens membres et membres en mémoire</p>${others.map(box).join('')}` : '');
-}
-// Organisateurs d'un repas : leurs noms ; ✏️ ouvre les cases à cocher (adultes qui se connectent).
-function ownerPills(owners) {
-  const list = (owners || []).map(M).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  return list.length ? list.map(p => `<span class="pill" style="margin:3px 4px 3px 0">${h(p.name)}</span>`).join('')
-    : '<span class="small muted">Aucun : les organisateurs du groupe s\'en occupent.</span>';
-}
-function ownerChoices(owners) {
-  return S.st.members.filter(p => p.canOwn).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-    .map(p => `<label><input type="checkbox" name="eOwner" value="${h(p.id)}"${(owners || []).includes(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`).join('');
 }
 // Nouveau repas : depuis Organiser, le sélecteur de repas ou l'accueil. Propose la suite logique
 // (« Réveillon 2026 » → « Réveillon 2027 », même thème) ; l'auteur en devient l'organisateur.
@@ -1940,13 +1927,13 @@ function drawFams() {
       <div class="row" style="gap:6px"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="Ex. : Famille Gagnon" style="flex:1">
         <button type="button" class="btn sm" id="famOk">✓ Enregistrer</button>
         <button type="button" class="btn ghost sm" id="famCancel" title="Annuler">✕</button></div>
-      <div class="catPick" style="margin-top:6px">${people.map(p => `<label><input type="checkbox" data-fam value="${h(p.id)}"${f.members.includes(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`).join('')}</div>
+      <div class="catPick" style="margin-top:6px">${personBoxes('famP', people, new Set(f.members))}</div>
       <div class="spread" style="margin-top:6px"><span class="small muted" id="famCount">${count(f)} membre(s)</span>
         ${f.id ? '<button type="button" class="link small" id="famDel" style="color:var(--acc)">🗑️ Supprimer cette famille</button>' : ''}</div></div>`
     : `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
       <div class="spread"><b>${h(f.name || 'Sans nom')} <span class="small muted">(${count(f)})</span></b>
         <button type="button" class="btn ghost sm" data-famedit="${i}" title="Modifier cette famille">✏️</button></div>
-      <div style="margin-top:6px">${f.members.map(M).filter(p => p?.active).sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(p => `<span class="pill" style="margin:3px 4px 3px 0">${h(p.name)}</span>`).join('') || '<span class="small muted">Personne pour l\'instant</span>'}</div></div>`).join('')
+      <div style="margin-top:6px">${namePills(f.members.map(M).filter(p => p?.active), 'Personne pour l\'instant')}</div></div>`).join('')
     : `<p class="muted" style="margin-top:10px">Aucune famille : les repas sont pour tout le groupe.</p>`;
   const f = famDraft[famOpen];
   $$('#famList [data-famedit]').forEach(b => b.onclick = () => { famOpen = null; drawFams(); famOpen = +b.dataset.famedit; drawFams(); });
@@ -1957,7 +1944,7 @@ function drawFams() {
   const dirty = () => { $('#famOk').disabled = !f.name.trim() || (orig ? key(orig) === key(f) : false); };
   dirty();
   $('#famList input[data-k=name]').oninput = e => { f.name = e.target.value; dirty(); };
-  $$('#famList input[data-fam]').forEach(i => i.onchange = () => {
+  $$('#famList input[name=famP]').forEach(i => i.onchange = () => {
     f.members = i.checked ? [...new Set([...f.members, i.value])] : f.members.filter(x => x !== i.value);
     $('#famCount').textContent = `${count(f)} membre(s)`; dirty();
   });
@@ -2073,8 +2060,7 @@ function openMember(p) {
   const dietHere = !!p && !p.email && !p.linked;
   $('#pAvBox').hidden = !p; $('#pAv').innerHTML = p ? avatarEditor('pAvIn', p) : ''; if (p) bindAvatar('pAvIn', p);
   $('#pDietBox').hidden = !dietHere; $('#pDiet').innerHTML = dietHere ? dietEditor('pDietIn', p.diet) : '';
-  $('#pParents').innerHTML = dietHere ? S.st.members.filter(q => q.active && q.id !== p.id && (q.email || q.linked)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-    .map(q => `<label><input type="checkbox" name="pParent" value="${h(q.id)}"${p.parents.includes(q.id) ? ' checked' : ''}><span>${h(q.name)}</span></label>`).join('') : '';
+  $('#pParents').innerHTML = dietHere ? personBoxes('pParent', S.st.members.filter(q => q.active && q.id !== p.id && (q.email || q.linked)).sort(byName), new Set(p.parents)) : '';
   $('#pEmailHint').textContent = S.st.group.canMail
     ? 'Avec un courriel, la personne peut se connecter par code et recevoir l\'invitation par courriel. Sans courriel, envoie-lui son lien personnel (🔗).'
     : 'Facultatif : ce groupe n\'envoie pas de courriels. Tu enverras plutôt son lien personnel (🔗).';

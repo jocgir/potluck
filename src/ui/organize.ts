@@ -53,7 +53,7 @@ export function viewAdmin(): void {
             <thead><tr><th>Nom</th><th>Connexion</th><th></th></tr></thead>
             <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
               <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? '<span class="pill gold">organisateur</span>' : ''}
-                <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}${p.partner && M(p.partner) ? ` · 💞 ${h(M(p.partner)!.name.split(' ')[0])}` : ''}</div></td>
+                <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}</div>${p.partner && M(p.partner) ? `<div class="small muted">💞 ${h(M(p.partner)!.name.split(' ')[0])}</div>` : ''}</td>
               <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `✅ ${ago(p.lastSeen)}` : p.linkPending ? '🔗 lien pas encore ouvert' : p.invited ? `✉️ invité ${ago(p.invited)}` : viaParents(p) ? '<span class="muted">via ses parents</span>' : '<span class="muted">pas encore invité</span>'}</td>
               <td style="white-space:nowrap;text-align:right">
                 ${p.active && !viaParents(p) ? `<button class="btn ghost sm" data-link="${h(p.id)}" title="Lien personnel à lui envoyer">🔗</button>` : ''}

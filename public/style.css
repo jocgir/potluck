@@ -211,7 +211,10 @@ tr:hover .presBtn.empty,.presBtn.empty:focus-visible{opacity:.7}
 .presMenu button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:8px;font-weight:700;color:var(--ink);white-space:nowrap}
 .presMenu button:hover,.presMenu button.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .presMenu button[data-st=""]{color:var(--soft);font-weight:600;font-size:13px}
-table.guests .dslot{width:34px;padding-left:2px;padding-right:2px;text-align:center;font-size:18px;cursor:default}
+table.guests .dslot{width:46px;padding-left:2px;padding-right:2px;text-align:center;font-size:18px;cursor:default;white-space:nowrap}
+/* ×2, ×3 next to a dish icon; in the header, the meal's total under the icon. */
+table.guests .dslot .n{font-size:11px;font-weight:800;color:var(--soft);margin-left:1px;vertical-align:middle}
+table.guests th.dslot .n{display:block;margin:2px 0 0;font-size:10px}
 table.guests th.dslot{font-size:16px;opacity:.8}
 table.guests th.dslot.none{opacity:.3}
 .catRow{display:grid;grid-template-columns:auto 70px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px;border-radius:12px}

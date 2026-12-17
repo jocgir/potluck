@@ -1,10 +1,15 @@
 // Sessions and permissions: who is logged in, their membership, who may manage what.
-import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookie, sessionCookie } from './util.ts';
+import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
 import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
 
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
-  const token = readCookie(req, COOKIE);
-  if (!token) return null;
+  for (const token of readCookies(req, COOKIE)) {
+    const u = await userOf(env, token);
+    if (u) return u;
+  }
+  return null;
+}
+async function userOf(env: Env, token: string): Promise<User | null> {
   const hash = await sha256(token);
   const s = await env.DB.prepare('SELECT * FROM sessions WHERE hash=?').bind(hash).first<SessionRow>();
   if (!s) return null;

@@ -179,3 +179,20 @@ test('malformed requests get a 4xx, not a server error (#16)', async () => {
   assert.equal(r.status, 200);
   assert.equal((await state(ADMIN, r.body.id)).event.date, null, 'a date that is not a string is dropped');
 });
+
+test('another app of the domain sends people here to log in, and gets them back', async () => {
+  const back = encodeURIComponent('http://localhost:8788/');
+  const go = (q, cookie) => fetch(BASE + '/api/auth/partage?' + q, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  let r = await go('retour=' + back, await as(ADMIN));
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), 'http://localhost:8788/');
+  assert.equal(r.headers.get('set-cookie').split(';')[0], await as(ADMIN)); // the same session, set again
+  r = await go('retour=' + back + '&silencieux=1');
+  assert.equal(r.headers.get('location'), 'http://localhost:8788/?pl=0');
+  r = await go('retour=' + back);
+  assert.equal(r.headers.get('location'), '/?retour=' + back);
+  assert.equal((await go('retour=' + encodeURIComponent('https://evil.com/'), await as(ADMIN))).status, 400);
+  // A stale cookie before the good one (the old cookie of this site only) does not log anyone out.
+  const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=perime; ' + await as(ADMIN) } });
+  assert.equal(me.status, 200);
+});

@@ -4,6 +4,8 @@ pages_build_output_dir = "public"
 
 [vars]
 MAIL_FROM = "Potluck <potluck@descaps.ca>"
+# La session vaut pour tout le domaine : les autres apps (Pigeon) reconnaissent qui est connecté.
+COOKIE_DOMAIN = "descaps.ca"
 
 [[d1_databases]]
 binding = "DB"

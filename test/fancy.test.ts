@@ -1,36 +1,38 @@
 // Unit tests for the fancy-name generator (shared/fancy.ts). Run: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shorten, fancyName, fancyNames } from '../shared/fancy.ts';
+import { fancyName, fancyNames } from '../shared/fancy.ts';
 
 // A seeded random generator, so failures can be replayed.
 const seeded = (seed: number) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+// Words the images may share with a dish name ("cabane à sucre").
+const ALLOWED = new Set(['sucre']);
+const DISHES: [string, string][] = [
+  ['Sucre à la crème', 'Desserts'], ['Punch aux fruits sans alcool', 'Boissons'], ['Flan de carottes au cumin', 'Entrées'],
+  ["Ceviche aux crevettes, aux tomates et à l'avocat servie en verrine", 'Entrées'], ['Baozi aux crevettes et shiitake', 'Plats'],
+  ['Tourtière', 'Plats'], ['Salade de quinoa', 'Accompagnements'], ['Quelque chose de nouveau', 'Divers'], ['', 'Desserts']
+];
 
-test('shorten: keeps what the dish is, drops who it is for and the side notes', () => {
-  assert.equal(shorten('Sylvie: sucre à la crème, bouchées chocolat coconut'), 'sucre à la crème');
-  assert.equal(shorten("Ceviche aux crevettes, aux tomates et à l'avocat servie en verrine"), 'ceviche aux crevettes');
-  assert.equal(shorten("Baozi aux crevettes et shiitake, accompagnés d'huile de chili (optionelle)"), 'baozi aux crevettes et shiitake');
-  assert.equal(shorten('  Punch   aux fruits  '), 'punch aux fruits');
-});
-
-test('fancyName: mentions the dish, starts and ends with an emoji, no leftovers', () => {
+test('fancyName: hints at the dish without naming it, with emojis and no leftovers', () => {
   const rng = seeded(1);
-  for (let i = 0; i < 300; i++) {
-    const s = fancyName('Sucre à la crème', { category: { name: 'Desserts', emoji: '🍰' }, theme: 'noel', sparkle: ['🎄', '⭐'], rng });
-    assert.match(s, /sucre à la crème/i);
-    assert.ok(s.startsWith('🍰 ') && (s.endsWith(' 🎄') || s.endsWith(' ⭐')), s);
+  for (const [dish, cat] of DISHES) for (let i = 0; i < 150; i++) {
+    const s = fancyName(dish, { category: { name: cat, emoji: '🍽️' }, theme: 'noel', sparkle: ['🎄', '⭐'], themeTemplates: [x => `Valse de ${x} sous les aurores`], rng });
+    for (const w of dish.toLowerCase().split(/[^a-zà-ÿ]+/).filter(w => w.length > 4 && !ALLOWED.has(w))) assert.ok(!s.toLowerCase().includes(w), `"${w}" repeated in: ${s}`);
+    assert.ok(s.startsWith('🍽️ ') && (s.endsWith(' 🎄') || s.endsWith(' ⭐')), s);
     assert.doesNotMatch(s, /undefined|null|\s{2}| ,|\bde de |\bde le /, s);
   }
 });
 
-test('fancyName: without a dish name, falls back on the category', () => {
-  assert.match(fancyName('', { category: { name: 'Entrées' }, rng: seeded(2) }), /délice du rayon entrées/);
-  assert.match(fancyName('', { rng: seeded(3) }), /délice mystère/);
+test('fancyName: a drink "sans alcool" never promises ivresse', () => {
+  const rng = seeded(5);
+  for (let i = 0; i < 300; i++) assert.doesNotMatch(fancyName('Punch sans alcool', { rng }), /ivresse|modération/);
 });
 
-test('fancyName: elides "de" before a vowel', () => {
-  const rng = seeded(4);
-  for (let i = 0; i < 200; i++) assert.doesNotMatch(fancyName('Ananas grillé', { rng }), /\bde ananas/);
+test('fancyName: what the dish is shapes the words', () => {
+  const rng = seeded(7), many = (d: string) => Array.from({ length: 200 }, () => fancyName(d, { rng })).join(' ');
+  assert.match(many('Sucre à la crème'), /caramel|cabane|ambre/);
+  assert.match(many('Crevettes grillées'), /large|embruns|marée|pêche/);
+  assert.match(many('Punch aux fruits'), /Élixir|Nectar|Potion|Breuvage|Philtre/);
 });
 
 test('fancyNames: many different ideas, none shown twice', () => {

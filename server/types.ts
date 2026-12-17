@@ -13,6 +13,12 @@ export interface Env {
 }
 
 // ---------- D1 rows (one interface per table) ----------
+// The rows the browser also sees (events, categories, dishes) and the shared value types are in shared/api.ts.
+import type { Status, Diet, EventFields, Category, DishFields } from '../shared/api.ts';
+export type { Status, Diet };
+export type EventRow = EventFields;
+export type CategoryRow = Category;
+export type DishRow = DishFields;
 
 export interface GroupRow {
   id: string;
@@ -71,7 +77,6 @@ export interface FamilyRow {
   name: string;
   pos: number;
 }
-export type Status = 'oui' | 'non' | 'peut-etre';
 export interface AttendanceRow {
   event_id: string;
   member_id: string;
@@ -103,42 +108,6 @@ export interface DeviceLinkRow {
   hash: string;
   account_id: string;
   expires: number;
-}
-export interface EventRow {
-  id: string;
-  group_id: string;
-  title: string;
-  theme: string;
-  date: string | null;
-  place: string | null;
-  note: string | null;
-  locked: number;
-  audience: string | null;
-  confidential: number;
-  created: string;
-}
-export interface CategoryRow {
-  id: string;
-  group_id: string;
-  name: string;
-  emoji: string | null;
-  pos: number;
-}
-export interface DishRow {
-  id: string;
-  group_id: string;
-  event_id: string;
-  member_id: string;
-  category_id: string | null;
-  real_name: string | null;
-  fancy: string | null;
-  note: string | null;
-  tags: string | null;
-  url: string | null;
-  created: string;
-  updated: string | null;
-  created_by: string | null;
-  updated_by: string | null;
 }
 export interface ReactionRow {
   dish_id: string;
@@ -176,10 +145,6 @@ export interface ViewerCtx {
 // Bodies are untrusted JSON from the browser: every field may be missing or of another type.
 // These interfaces say what the UI sends; the handlers still check and clean every value.
 
-export interface Diet {
-  keys: string[];
-  extra: Partial<Record<'r' | 'a' | 'i', string[]>>;
-}
 export interface EmailBody {
   email?: string;
 }

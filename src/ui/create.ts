@@ -1,6 +1,6 @@
-// @ts-nocheck -- typed module by module in #4, step 5.
 // Creating a group.
 import { $, $$, h, store, toast } from './dom.ts';
+import type { CodeResponse, IdResponse, MeResponse } from '../../shared/api.ts';
 import { api, post } from './api.ts';
 import { applyTheme, SKIN, themePicker } from './themes.ts';
 import { S } from './state.ts';
@@ -18,7 +18,7 @@ export const RESEND_HELP = `
     </ol>
     <p class="muted" style="margin:6px 0 0">La clé est chiffrée et ne sert qu'à envoyer les codes de connexion et les invitations de ton groupe.</p>
   </details>`;
-export function viewCreate() {
+export function viewCreate(): void {
   S.gid = null; S.st = null;
   chromeHome();
   const myName = S.me?.groups[0]?.member_name || '';
@@ -70,44 +70,45 @@ export function viewCreate() {
     </div>`;
   themePicker($('#cThemes'), 'ctheme', SKIN.theme || 'neutre');
   applyTheme(SKIN.theme || 'neutre');
-  $('#cThemes select').onchange = e => applyTheme(e.target.value);
+  const theme = () => $<HTMLSelectElement>('#cThemes select').value;
+  $('#cThemes select').onchange = () => applyTheme(theme());
   $('#ccBack').onclick = () => { $('#createCode').hidden = true; $('#createForm').hidden = false; };
-  const mode = () => $('input[name=cmode]:checked').value;
-  $$('input[name=cmode]').forEach(i => i.onchange = () => {
+  const mode = () => $<HTMLInputElement>('input[name=cmode]:checked').value;
+  $$<HTMLInputElement>('input[name=cmode]').forEach(i => i.onchange = () => {
     const r = mode() === 'resend';
     $('#cResend').hidden = !r; $('#cEmailBox').hidden = !r;
-    ['#cKey', '#cFrom', '#cEmail'].forEach(id => $(id).required = r);
+    ['#cKey', '#cFrom', '#cEmail'].forEach(id => $<HTMLInputElement>(id).required = r);
     $('#cSubmit').textContent = r ? 'Recevoir mon code' : 'Créer le groupe';
   });
-  const done = async id => {
-    S.me = await api('me');
+  const done = async (id: string) => {
+    S.me = await api<MeResponse>('me');
     toast('Groupe créé 🎉 Ajoute maintenant les autres membres.');
     location.hash = `#/${id}/organiser`;
   };
   $('#createForm').onsubmit = async e => {
     e.preventDefault();
-    const b = e.submitter; if (b) b.disabled = true;
+    const b = e.submitter as HTMLButtonElement | null; if (b) b.disabled = true;
     if (mode() === 'liens') {
       try {
-        const r = await post('auth/create-group', { name: $('#cName').value, memberName: $('#cMe').value, title: $('#cTitle').value, date: $('#cDate').value, place: $('#cPlace').value, theme: $('#cThemes select').value });
+        const r = await post<IdResponse>('auth/create-group', { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme() });
         await done(r.id);
-      } catch (err) { toast(err.message, true); if (b) b.disabled = false; }
+      } catch (err) { toast((err as Error).message, true); if (b) b.disabled = false; }
       return;
     }
     try {
-      const r = await post('auth/create-request', { email: $('#cEmail').value, name: $('#cName').value, memberName: $('#cMe').value, title: $('#cTitle').value, date: $('#cDate').value, place: $('#cPlace').value, theme: $('#cThemes select').value, resendKey: $('#cKey').value, mailFrom: $('#cFrom').value });
-      $('#ccTo').textContent = $('#cEmail').value.trim();
+      const r = await post<CodeResponse>('auth/create-request', { email: $<HTMLInputElement>('#cEmail').value, name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme(), resendKey: $<HTMLInputElement>('#cKey').value, mailFrom: $<HTMLInputElement>('#cFrom').value });
+      $('#ccTo').textContent = $<HTMLInputElement>('#cEmail').value.trim();
       $('#ccDev').hidden = !r.devCode; $('#ccDev').textContent = r.devCode ? `Mode local : le code est ${r.devCode}` : '';
-      $('#createForm').hidden = true; $('#createCode').hidden = false; $('#ccCode').value = ''; $('#ccCode').focus();
-    } catch (err) { toast(err.message, true); } finally { if (b) b.disabled = false; }
+      $('#createForm').hidden = true; $('#createCode').hidden = false; $<HTMLInputElement>('#ccCode').value = ''; $('#ccCode').focus();
+    } catch (err) { toast((err as Error).message, true); } finally { if (b) b.disabled = false; }
   };
-  $('#ccCode').oninput = e => { if (e.target.value.replace(/\D/g, '').length === 6) $('#createCode').requestSubmit(); };
+  $('#ccCode').oninput = e => { if ((e.target as HTMLInputElement).value.replace(/\D/g, '').length === 6) $<HTMLFormElement>('#createCode').requestSubmit(); };
   $('#createCode').onsubmit = async e => {
     e.preventDefault();
     try {
-      const r = await post('auth/create-verify', { email: $('#cEmail').value, code: $('#ccCode').value });
-      setLoginEmail($('#cEmail').value.trim().toLowerCase()); store.set('email', loginEmail);
+      const r = await post<IdResponse>('auth/create-verify', { email: $<HTMLInputElement>('#cEmail').value, code: $<HTMLInputElement>('#ccCode').value });
+      setLoginEmail($<HTMLInputElement>('#cEmail').value.trim().toLowerCase()); store.set('email', loginEmail);
       await done(r.id);
-    } catch (err) { toast(err.message, true); $('#ccCode').select(); }
+    } catch (err) { toast((err as Error).message, true); $<HTMLInputElement>('#ccCode').select(); }
   };
 }

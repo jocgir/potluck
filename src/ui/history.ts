@@ -1,20 +1,19 @@
-// @ts-nocheck -- typed module by module in #4, step 5.
 // View: past meals.
 import { $, $$, h, store } from './dom.ts';
 import { fail } from './api.ts';
 import { catLabel, cookName, fancyLine, groupByCat, isMine, plainTitle, recipeLink, words } from './dishes.ts';
-import { go, load, loadHistory, locked, myIds, S } from './state.ts';
+import { cur, go, load, loadHistory, locked, myIds, S } from './state.ts';
 import { redo } from './bring.ts';
 
 // ---------- vue : repas passés ----------
 export let histQuery = '', histEvent = 'all';
-export async function viewPast() {
+export async function viewPast(): Promise<void> {
   $('#main').innerHTML = `<h1>Repas passés</h1><p class="muted">Chargement…</p>`;
   if (S.hist === null) await loadHistory(); else loadHistory();
   if (S.view !== 'passes') return;
-  const st = S.st;
+  const st = cur();
   const events = st.events.filter(e => e.id !== st.event.id);
-  const past = S.hist.filter(d => d.event_id !== st.event.id);
+  const past = S.hist!.filter(d => d.event_id !== st.event.id);
   if (!events.length || histEvent !== 'all' && !events.some(e => e.id === histEvent)) histEvent = 'all';
   $('#main').innerHTML = `
     <h1>Repas passés</h1>
@@ -40,14 +39,14 @@ export async function viewPast() {
         ${myIds().has(d.member_id) || st.me.admin ? `<button class="btn ghost sm" data-pedit="${h(d.id)}" title="Modifier ce plat (nom, recette…)">✏️</button>` : ''}
         ${!locked() ? `<button class="btn ghost sm" data-redo="${h(d.id)}" title="Proposer ce plat pour ${h(st.event.title)}">${isMine(d) ? '↻ Refaire' : '💡 M\'inspirer'}</button>` : ''}</li>`).join('')}</ul>`).join('');
     }).join('');
-    $$('[data-redo]').forEach(b => b.onclick = () => { const d = S.hist.find(x => x.id === b.dataset.redo); redo(d, isMine(d)); });
+    $$('[data-redo]').forEach(b => b.onclick = () => { const d = S.hist!.find(x => x.id === b.dataset.redo)!; redo(d, isMine(d)); });
     // Modifier un plat d'un repas passé : on ouvre ce repas-là, formulaire déjà rempli.
     $$('[data-pedit]').forEach(b => b.onclick = async () => {
-      const d = S.hist.find(x => x.id === b.dataset.pedit);
+      const d = S.hist!.find(x => x.id === b.dataset.pedit)!;
       try { await load(d.event_id); store.set('ev:' + S.gid, d.event_id); S.prefill = null; S.edit = d.id; S.hist = null; location.hash = go('apporter'); } catch (e) { fail(e); }
     });
   };
-  $('#hq').oninput = e => { histQuery = e.target.value; draw(); };
-  $$('#hy input').forEach(i => i.onchange = () => { histEvent = i.value; draw(); });
+  $('#hq').oninput = e => { histQuery = (e.target as HTMLInputElement).value; draw(); };
+  $$<HTMLInputElement>('#hy input').forEach(i => i.onchange = () => { histEvent = i.value; draw(); });
   draw();
 }

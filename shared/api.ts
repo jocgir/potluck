@@ -1,0 +1,228 @@
+// What the API sends to the browser: one set of types for both sides. The server's handlers are typed with
+// these responses (server/groups.ts), and the UI reads them (src/ui/). Request bodies are in server/types.ts.
+import type { Audience } from './audience.ts';
+
+export type Status = 'oui' | 'non' | 'peut-etre';
+export type DietSection = 'r' | 'a' | 'i';
+
+/** Dietary needs (members.diet, JSON): known keys like 'a:noix', plus free text per section. */
+export interface Diet {
+  keys: string[];
+  extra: Partial<Record<DietSection, string[]>>;
+}
+/** Anonymous summary of the guests' needs: how many have each key, and each free-text item. */
+export interface DietSummary {
+  counts: Record<string, number>;
+  extra: { c: string; label: string; n: number }[];
+}
+
+// ---------- rows the browser sees as they are in D1 (SQLite flags are 0/1) ----------
+
+export interface EventFields {
+  id: string;
+  group_id: string;
+  title: string;
+  theme: string;
+  date: string | null;
+  place: string | null;
+  note: string | null;
+  locked: number;
+  audience: string | null;
+  confidential: number;
+  created: string;
+}
+export interface Category {
+  id: string;
+  group_id: string;
+  name: string;
+  emoji: string | null;
+  pos: number;
+}
+export interface DishFields {
+  id: string;
+  group_id: string;
+  event_id: string;
+  member_id: string;
+  category_id: string | null;
+  real_name: string | null;
+  fancy: string | null;
+  note: string | null;
+  /** Comma-separated tags, e.g. 'vege,sans-noix'. */
+  tags: string | null;
+  url: string | null;
+  created: string;
+  updated: string | null;
+  created_by: string | null;
+  updated_by: string | null;
+}
+
+// ---------- GET /api/me ----------
+
+export interface EventSummary {
+  id: string;
+  title: string;
+  date: string | null;
+  theme: string;
+}
+export interface MyGroup {
+  id: string;
+  name: string;
+  member_id: string;
+  member_name: string;
+  is_admin: number;
+  members: number;
+  latest: EventSummary | null;
+  admin: boolean;
+}
+export interface MyMeal extends EventSummary {
+  group: string;
+  groupName: string;
+  owner: boolean;
+  status: Status | null;
+}
+export interface MeResponse {
+  email: string | null;
+  groups: MyGroup[];
+  meals: MyMeal[];
+}
+
+// ---------- GET /api/groups/:g/state ----------
+
+/** Someone I act for (a child I am responsible for, or my partner). */
+export interface PersonDiet {
+  id: string;
+  name: string;
+  diet: Diet | null;
+}
+export interface Reaction {
+  n: number;
+  mine: boolean;
+}
+export interface Dish extends DishFields {
+  /** emoji → count, and whether I gave it. */
+  reactions: Record<string, Reaction>;
+}
+export interface StateMember {
+  id: string;
+  /** With ' 🕊️' for a member in memory. */
+  name: string;
+  active: boolean;
+  avatar: string | null;
+  /** Photo version (for the browser cache), or null without a photo. */
+  photo: string | null;
+  canLogin: boolean;
+  memory: boolean;
+  parents: string[];
+  partner: string | null;
+  canOwn: boolean;
+  // Group organizers only:
+  email?: string | null;
+  admin?: boolean;
+  invited?: string | null;
+  lastSeen?: string | null;
+  linked?: boolean;
+  linkPending?: boolean;
+  used?: number;
+  /** Only for members who do not log in (organizers manage their needs). */
+  diet?: Diet | null;
+}
+export interface StateGroup {
+  id: string;
+  name: string;
+  /** Group organizers only. */
+  mail?: { own: boolean; from: string | null; platform: boolean };
+  canMail: boolean;
+}
+export interface StateMe {
+  id: string;
+  name: string;
+  email: string | null;
+  admin: boolean;
+  /** Organizer of the group or of this meal. */
+  manage: boolean;
+  canCreate: boolean;
+  diet: Diet | null;
+  children: PersonDiet[];
+  partner: PersonDiet | null;
+}
+export interface FamilyInfo {
+  id: string;
+  name: string;
+  members: string[];
+}
+/** The selected meal. Its audience is sent to those who manage it only. */
+export interface StateEvent extends Omit<EventFields, 'audience'> {
+  audience?: Audience | null;
+  forWho: string | null;
+  owners: string[];
+}
+/** A meal in the meal picker. */
+export interface EventListItem extends Omit<EventFields, 'audience'> {
+  audience?: undefined;
+  invited: boolean;
+  restricted: boolean;
+  mine: boolean;
+}
+export interface StateResponse {
+  group: StateGroup;
+  me: StateMe;
+  needs: DietSummary;
+  families: FamilyInfo[];
+  /** Member ids on the list: guests of an upcoming meal, or those who were at a past one. */
+  guests: string[];
+  attendance: Record<string, Status>;
+  /** Attendance deduced (a dish brought, or a past meal), not answered. */
+  implied: string[];
+  past: boolean;
+  account: { email: string | null };
+  event: StateEvent;
+  events: EventListItem[];
+  categories: Category[];
+  members: StateMember[];
+  dishes: Dish[];
+}
+
+// ---------- other responses ----------
+
+export type HistoryDish = Pick<DishFields, 'id' | 'event_id' | 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'note' | 'tags' | 'url'>;
+export interface HistoryResponse {
+  dishes: HistoryDish[];
+}
+export interface Ok {
+  ok: true;
+}
+export interface IdResponse {
+  id: string;
+}
+export interface SentResponse {
+  sent: string[];
+  failed: string[];
+}
+export interface TokenResponse {
+  token: string;
+}
+export interface DeviceLinkResponse extends TokenResponse {
+  minutes: number;
+}
+export interface CodeResponse {
+  ok: true;
+  /** Local development only (DEV=1): the code, shown on screen. */
+  devCode?: string;
+}
+export interface LinkLoginResponse {
+  group?: string;
+  ok?: true;
+}
+export interface AddMemberResponse {
+  id: string;
+  mailed: boolean;
+}
+export interface RemoveMemberResponse {
+  ok: true;
+  kept: boolean;
+}
+/** Every error: an HTTP status and a French message. `login` asks the browser to show the login screen (401). */
+export interface ErrorResponse {
+  error: string;
+  login?: boolean;
+}

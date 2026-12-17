@@ -1,9 +1,9 @@
-// @ts-nocheck -- typed module by module in #4, step 5.
 // Navigation: start, routes, header, rendering and polling.
 import { $, h, store, toast } from './dom.ts';
-import { api, fail, post } from './api.ts';
+import type { LinkLoginResponse, MeResponse } from '../../shared/api.ts';
+import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
-import { go, load, M, S, T } from './state.ts';
+import { cur, go, load, M, S, T, type View } from './state.ts';
 import { av } from './avatar.ts';
 import { loginError, showLogin } from './login.ts';
 import { viewHome } from './home.ts';
@@ -24,17 +24,18 @@ if (SKIN.theme) {
   $('#loginView p.muted').textContent = SKIN.tagline;
   $('#loginView svg').outerHTML = `<div style="font-size:64px;line-height:1">${SKIN.logo}</div>`;
 }
-export const VIEWS = ['menu', 'apporter', 'qui', 'passes', 'organiser'];
-export async function start(fresh) {
+export const VIEWS: View[] = ['menu', 'apporter', 'qui', 'passes', 'organiser'];
+/** Starts (or restarts after login): signs in a device link, then loads my groups and routes. */
+export async function start(fresh: boolean): Promise<void> {
   const [, kind, token] = location.hash.split('/');
   if ((kind === 'lien' || kind === 'appareil') && token) {
     try {
-      const r = await post(kind === 'lien' ? 'auth/link' : 'auth/device', { token });
+      const r = await post<LinkLoginResponse>(kind === 'lien' ? 'auth/link' : 'auth/device', { token });
       history.replaceState(null, '', location.pathname + location.search + (r.group ? `#/${r.group}` : '#/'));
       toast(kind === 'lien' ? 'Bienvenue ! Cet appareil est maintenant connecté 🎉' : 'Cet appareil est maintenant connecté 🎉');
     } catch (e) {
       history.replaceState(null, '', location.pathname + location.search + '#/');
-      showLogin(); loginError(e.message); return;
+      showLogin(); loginError((e as Error).message); return;
     }
     return start(false);
   }
@@ -44,63 +45,65 @@ export async function start(fresh) {
     $('#loginView').hidden = true; $('#appView').hidden = false;
     return viewCreate();
   }
-  try { S.me = await api('me'); } catch (e) { if (e.status !== 401) toast(e.message, true); return; }
+  let me: MeResponse;
+  try { S.me = me = await api<MeResponse>('me'); } catch (e) { const x = e as ApiError; if (x.status !== 401) toast(x.message, true); return; }
   $('#loginView').hidden = true; $('#appView').hidden = false;
   const [, g] = location.hash.split('/');
-  if (fresh && !g && S.me.groups.length === 1 && (S.me.meals || []).length <= 1) { location.hash = `#/${S.me.groups[0].id}`; return; }
+  if (fresh && !g && me.groups.length === 1 && (me.meals || []).length <= 1) { location.hash = `#/${me.groups[0].id}`; return; }
   route();
 }
 window.addEventListener('hashchange', route);
-export async function route() {
+export async function route(): Promise<void> {
   if (/^#\/(lien|appareil)\//.test(location.hash)) return start(false);
   if (location.hash.startsWith('#/nouveau')) { $('#loginView').hidden = true; $('#appView').hidden = false; return viewCreate(); }
   if (!S.me) return showLogin();
   const [, g, v, evId] = (location.hash || '#/').split('/');
   if (g && evId) { store.set('ev:' + g, decodeURIComponent(evId)); if (S.gid === g) S.st = null; history.replaceState(null, '', `#/${g}/${v || 'menu'}`); }
   stopPoll();
-  if (!g) { S.me = await api('me').catch(() => S.me); return viewHome(); }
+  if (!g) { S.me = await api<MeResponse>('me').catch(() => S.me); return viewHome(); }
   if (g === 'nouveau') return viewCreate();
-  S.view = VIEWS.includes(v) ? v : 'menu';
+  S.view = VIEWS.includes(v as View) ? v as View : 'menu';
   try {
     if (S.gid !== g) { S.gid = g; S.hist = null; S.edit = null; S.prefill = S.view === 'apporter' ? S.prefill : null; await load(store.get('ev:' + g, null)); }
     else if (!S.st) await load(store.get('ev:' + g, null));
-  } catch (e) {
+  } catch (err) {
+    const e = err as ApiError;
     S.gid = null; S.st = null;
     if (e.status === 401) return;
     applyTheme('neutre'); chromeHome();
     $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">← Mes groupes</a></p></div>`;
     return;
   }
-  if (S.view === 'organiser' && !S.st.me.manage) S.view = 'menu';
+  if (S.view === 'organiser' && !cur().me.manage) S.view = 'menu';
   render(true);
   startPoll();
 }
-export function chromeHome() {
+export function chromeHome(): void {
   $('#brand').innerHTML = `<span class="logo">${SKIN.logo}</span><span><b>${SKIN.name}</b><small>${h(S.me?.email || '')}</small></span>`;
-  $('#brand').href = '#/';
+  $<HTMLAnchorElement>('#brand').href = '#/';
   $('#eventSel').hidden = true; $('#groupsBtn').hidden = true;
   $('#meBtn').textContent = '👤 Moi'; $('#meBtn').hidden = !S.me;
   $('#tabs').className = 'tabs home'; $('#tabs').innerHTML = '';
   document.title = SKIN.name;
 }
-export function chrome() {
-  const st = S.st;
+export function chrome(): void {
+  const st = cur();
   applyTheme(st.event.theme);
   $('#brand').innerHTML = `<span class="logo">${T().icon}</span><span><b>${h(st.group.name)}</b><small>${SKIN.name}</small></span>`;
-  $('#brand').href = go('menu');
-  const sel = $('#eventSel'); sel.hidden = false;
+  $<HTMLAnchorElement>('#brand').href = go('menu');
+  const sel = $<HTMLSelectElement>('#eventSel'); sel.hidden = false;
   sel.innerHTML = st.events.map(e => `<option value="${h(e.id)}"${e.id === st.event.id ? ' selected' : ''}>${h(e.title)}${e.locked ? ' 🔒' : ''}${!e.invited ? ' (non invité)' : ''}</option>`).join('')
     + (st.me.canCreate ? '<option value="__new">＋ Nouveau repas…</option>' : '');
   $('#groupsBtn').hidden = false;
   $('#meBtn').innerHTML = (M(st.me.id) ? av(M(st.me.id), 24) : '👤 ') + h(M(st.me.id)?.name || st.me.name); $('#meBtn').hidden = false;
   $('#tabs').className = 'tabs';
-  $('#tabs').innerHTML = [['menu', '🍽️ Le menu'], ['apporter', '🎁 J\'apporte'], ['qui', '👪 Qui apporte quoi'], ['passes', '📜 Repas passés'], ...(st.me.admin ? [['organiser', '⚙️ Organiser']] : st.me.manage ? [['organiser', '⚙️ Ce repas']] : [])]
+  $('#tabs').innerHTML = ([['menu', '🍽️ Le menu'], ['apporter', '🎁 J\'apporte'], ['qui', '👪 Qui apporte quoi'], ['passes', '📜 Repas passés'], ...(st.me.admin ? [['organiser', '⚙️ Organiser']] : st.me.manage ? [['organiser', '⚙️ Ce repas']] : [])] as [View, string][])
     .map(([v, l]) => `<a href="${go(v)}" class="${v === S.view ? 'on' : ''}">${l}</a>`).join('');
   document.title = `${st.event.title} · ${st.group.name}`;
 }
 // Barre compacte : copie du sélecteur de repas et des onglets, visible une fois le bandeau défilé.
 (() => {
-  const sel = $('#eventSel'), mSel = $('#miniSel'), tabs = $('#tabs'), mTabs = $('#miniTabs');
+  const sel = $<HTMLSelectElement>('#eventSel'), mSel = $<HTMLSelectElement>('#miniSel'), tabs = $('#tabs'), mTabs = $('#miniTabs');
   const sync = () => {
     mSel.innerHTML = sel.innerHTML; mSel.value = sel.value; mSel.hidden = sel.hidden;
     mTabs.innerHTML = tabs.innerHTML;
@@ -118,26 +121,28 @@ export function chrome() {
   sync();
 })();
 $('#eventSel').onchange = async e => {
-  if (e.target.value === '__new') { e.target.value = S.st.event.id; return openNewEvent(); }
-  try { await load(e.target.value); store.set('ev:' + S.gid, S.st.event.id); S.edit = null; render(); } catch (err) { fail(err); }
+  const sel = e.target as HTMLSelectElement;
+  if (sel.value === '__new') { sel.value = cur().event.id; return openNewEvent(); }
+  try { await load(sel.value); store.set('ev:' + S.gid, cur().event.id); S.edit = null; render(); } catch (err) { fail(err); }
 };
-export function render(full) {
-  if (S.view === 'organiser' && !S.st.me.manage) S.view = 'menu';
+/** Draws the current view of the group; `full` also scrolls back to the top. */
+export function render(full = false): void {
+  if (S.view === 'organiser' && !cur().me.manage) S.view = 'menu';
   chrome();
   ({ menu: viewMenu, apporter: viewBring, qui: viewWho, passes: viewPast, organiser: viewAdmin })[S.view]();
   if (full) window.scrollTo(0, 0);
 }
 
 // Rafraîchit ce que les autres ont ajouté, sans déranger quelqu'un qui écrit.
-export let pollT;
-export function startPoll() { stopPoll(); pollT = setInterval(poll, 20000); }
-export function stopPoll() { clearInterval(pollT); }
-export async function poll() {
+export let pollT: ReturnType<typeof setInterval> | undefined;
+export function startPoll(): void { stopPoll(); pollT = setInterval(poll, 20000); }
+export function stopPoll(): void { clearInterval(pollT); }
+export async function poll(): Promise<void> {
   if (!S.st || document.hidden || $('dialog[open]') || S.view === 'organiser') return;
   try {
-    const before = JSON.stringify([S.st.dishes, S.st.event, S.st.events]);
-    await load(S.st.event.id);
-    if (JSON.stringify([S.st.dishes, S.st.event, S.st.events]) === before) return;
+    const before = JSON.stringify([cur().dishes, cur().event, cur().events]);
+    await load(cur().event.id);
+    if (JSON.stringify([cur().dishes, cur().event, cur().events]) === before) return;
     if (S.view === 'apporter') { chrome(); renderBringSide(); renderCatPick(); checkDupes(); }
     else if (!document.activeElement?.matches('input,textarea')) render();
   } catch {}

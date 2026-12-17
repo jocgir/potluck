@@ -171,3 +171,11 @@ test('partners: only organizers link them; then each acts for the other, until u
   assert.equal((await dish({ member_id: 'pia' })).status, 403);
   assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/pia', { partner: 'pia' })).status, 400, 'not with oneself');
 });
+
+test('malformed requests get a 4xx, not a server error (#16)', async () => {
+  assert.equal((await api(ADMIN, 'GET', 'groups')).status, 404, 'no group id');
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/dishes', { real_name: 'Tarte' })).status, 404, 'no event_id');
+  const r = await api(ADMIN, 'POST', 'groups/G/events', { title: 'Date en tableau', date: ['2026-12-24'] });
+  assert.equal(r.status, 200);
+  assert.equal((await state(ADMIN, r.body.id)).event.date, null, 'a date that is not a string is dropped');
+});

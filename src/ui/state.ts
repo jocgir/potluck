@@ -58,9 +58,13 @@ export const locked = (): boolean => !!cur().event.locked && !boss();
 export const canEdit = (d: OfMember): boolean => (isOurs(d) || boss()) && (!locked() || cur().past);
 export const T = (): Theme => THEMES[S.st?.event.theme as string] || THEMES.neutre;
 
-export async function load(eventId: string | null): Promise<void> {
-  S.st = await api<GroupState>(`groups/${S.gid}/state${eventId ? '?event=' + encodeURIComponent(eventId) : ''}`);
-  shortNames(S.st.members);
+/** Loads a group's state. Drops the answer if the user has meanwhile left for another group or page. */
+export async function load(eventId: string | null, stale: () => boolean = () => false): Promise<void> {
+  const gid = S.gid;
+  const st = await api<GroupState>(`groups/${gid}/state${eventId ? '?event=' + encodeURIComponent(eventId) : ''}`);
+  if (stale() || S.gid !== gid) return;
+  S.st = st;
+  shortNames(st.members);
 }
 // Partout, le prénom suffit ; si deux membres ont le même prénom : « Nadia B. », et le nom
 // complet seulement si l'initiale ne suffit pas. Le nom complet reste dans p.full.

@@ -87,10 +87,15 @@ export async function route(): Promise<void> {
   startPoll();
 }
 function firstMeal(g: string, msg: string): void {
-  $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><div class="card"><h2>${h(msg)}</h2>
-    <form id="firstMeal"><label>Titre du premier repas<input id="fmTitle" required maxlength="80" placeholder="Réveillon ${new Date().getFullYear()}"></label>
-    <label>Date<input type="date" id="fmDate"></label><p class="banner err" id="fmErr" hidden></p>
-    <button class="btn">Créer le repas</button></form></div><p><a href="#/">← Mes groupes</a></p></div>`;
+  $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><h1>${h(msg)}</h1>
+    <p class="muted">Ce groupe a été créé ailleurs (par exemple dans Pigeon). Crée son premier repas : tu pourras ensuite y inviter qui tu veux.</p>
+    <form class="card" id="firstMeal" style="margin-top:16px">
+      <label class="f" for="fmTitle" style="margin-top:0">Titre du premier repas</label>
+      <input type="text" id="fmTitle" required maxlength="80" placeholder="Ex. : Réveillon ${new Date().getFullYear()}">
+      <label class="f" for="fmDate">Date</label><input type="date" id="fmDate">
+      <p class="banner err" id="fmErr" hidden></p>
+      <button class="btn" style="margin-top:14px">Créer le repas</button></form>
+    <p><a href="#/">← Mes groupes</a></p></div>`;
   $('#firstMeal').onsubmit = async ev => {
     ev.preventDefault();
     try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }

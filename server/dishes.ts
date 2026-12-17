@@ -18,6 +18,7 @@ export function dishFields(body: DishBody) {
   return d;
 }
 export async function eventOf(env: Env, ctx: ViewerCtx, id: string | undefined, forEdit?: boolean): Promise<EventRow> {
+  if (!id) return fail(404, 'Ce repas n\'existe pas'); // D1 rejects an undefined binding
   const ev = await env.DB.prepare('SELECT * FROM events WHERE id=? AND group_id=?').bind(id, ctx.g.id).first<EventRow>();
   if (!ev) return fail(404, 'Ce repas n\'existe pas');
   if (!ctx.m.is_admin && ev.confidential && !(await visibleEvents(env, ctx, [ev], await familyMap(env, ctx.g.id))).length) fail(404, 'Ce repas n\'existe pas');

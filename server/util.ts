@@ -40,8 +40,7 @@ export function cleanUrl(raw: unknown): string | null {
 export const normEmail = (e: unknown): string => String(e || '').trim().toLowerCase();
 export const validEmail = (e: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
 export const theme = (t: unknown): string => typeof t === 'string' && THEMES.includes(t) ? t : 'neutre';
-// RegExp.test converts its argument to a string, so a non-string that prints as a date passes too (unchanged behaviour).
-export const validDate = (d: unknown): string | null => d && /^\d{4}-\d{2}-\d{2}$/.test(d as string) ? d as string : null;
+export const validDate = (d: unknown): string | null => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
 export async function sha256(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');

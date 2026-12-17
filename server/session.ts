@@ -41,7 +41,7 @@ export async function newAccount(env: Env): Promise<string> {
 }
 // Un membre appartient à un compte par son lien personnel (account_id) ou par son courriel confirmé.
 export const MINE = '(m.account_id=?1 OR (m.email IS NOT NULL AND m.email=?2))';
-export async function membership(env: Env, user: User, groupId: string | undefined): Promise<Ctx> {
+export async function membership(env: Env, user: User, groupId: string): Promise<Ctx> {
   const m = await env.DB.prepare(`SELECT m.* FROM members m WHERE m.group_id=?3 AND m.active=1 AND ${MINE} ORDER BY (m.account_id=?1) DESC LIMIT 1`)
     .bind(user.id, user.email, groupId).first<MemberRow>();
   if (!m) return fail(403, 'Tu ne fais pas partie de ce groupe. Demande une invitation à son organisateur.');

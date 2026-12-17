@@ -70,7 +70,7 @@ export async function onRequest({ request: req, env, params }: EventContext<Env,
       }
       if (a === 'auth' && b === 'device-link' && method === 'POST') return makeDeviceLink(env, user);
       if (a === 'me' && method === 'GET') { const groups = await myGroups(env, user); return json({ email: user.email, groups, meals: await myMeals(env, groups) }); }
-      if (a !== 'groups') fail(404, 'Route inconnue');
+      if (a !== 'groups' || !b) fail(404, 'Route inconnue');
 
       const ctx = await membership(env, user, b);
       if (!c && method === 'PUT') return renameGroup(env, ctx, body);

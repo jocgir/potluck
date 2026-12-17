@@ -257,7 +257,9 @@ body.tv{overflow:hidden}
 .pf .rn{font-size:.8em;color:var(--sec);font-weight:700}
 .pf .by{font-size:.8em;color:var(--soft)}.pf .by b{color:var(--ink)}
 .pf .by .av{width:1.3em!important;height:1.3em!important;font-size:.9em!important;vertical-align:-.3em}
-.pf .by .av.ini{font-size:.6em!important}
+/* Initials: a smaller letter, same circle. Width is in the element's own em, so it is scaled back up
+   (1.3 × .9 / .54 ≈ 2.17) to stay as big as a photo or emoji avatar. */
+.pf .by .av.ini{font-size:.54em!important;width:2.17em!important;height:2.17em!important}
 .pf .tags{margin-left:.4em}
 .pf .note{font-size:.78em;color:var(--soft);font-style:italic}
 .pick{display:flex;flex-wrap:wrap;gap:6px}

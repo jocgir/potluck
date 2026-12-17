@@ -136,3 +136,38 @@ test('organizers see who has logged in: lastSeen is set only after a first login
   assert.equal(byId('eve').email, 'eve@example.test', 'organizers see her email, to invite her');
   assert.equal((await state('bob@example.test', 'next')).members.find(p => p.id === 'eve').lastSeen, undefined, 'only organizers see login status');
 });
+
+test('partners: only organizers link them; then each acts for the other, until unlinked', async () => {
+  const DINA = 'dina@example.test';
+  await inviteNext({ all: false, families: [], add: ['dina', 'pia', 'eve'], remove: [] });
+  const dish = body => api(DINA, 'POST', 'groups/G/dishes', { event_id: 'next', real_name: 'Sucre à la crème', ...body });
+
+  // Not linked yet: Dina cannot act for Pia, and cannot link herself.
+  assert.equal((await dish({ member_id: 'pia' })).status, 403);
+  await api(DINA, 'PUT', 'groups/G/members/dina', { partner: 'pia' });
+  assert.equal((await state(ADMIN, 'next')).members.find(p => p.id === 'dina').partner, null, 'members cannot declare a partner');
+
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/dina', { partner: 'pia' })).status, 200);
+  const s = await state(DINA, 'next');
+  assert.equal(s.me.partner.id, 'pia');
+  assert.equal(s.members.find(p => p.id === 'pia').partner, 'dina', 'the link goes both ways');
+
+  // Dishes: add one for Pia, and move one of Dina's own to Pia.
+  assert.equal((await dish({ member_id: 'pia' })).status, 200);
+  const own = (await dish({ real_name: 'Bouchées' })).body.id;
+  assert.equal((await api(DINA, 'PUT', `groups/G/dishes/${own}`, { real_name: 'Bouchées', member_id: 'pia' })).status, 200);
+  assert.equal((await state(DINA, 'next')).dishes.find(d => d.id === own).member_id, 'pia');
+  // RSVP and dietary needs, even though Pia has an email of her own.
+  assert.equal((await api(DINA, 'PUT', 'groups/G/events/next/presence', { member_id: 'pia', status: 'oui' })).status, 200);
+  assert.equal((await state(DINA, 'next')).attendance.pia, 'oui');
+  assert.equal((await api(DINA, 'PUT', 'groups/G/members/pia', { diet: { keys: ['a:noix'] } })).status, 200);
+  assert.deepEqual((await state(DINA, 'next')).me.partner.diet.keys, ['a:noix']);
+  // Still nobody else.
+  assert.equal((await dish({ member_id: 'eve' })).status, 403);
+
+  // Linking Pia to someone else undoes her link with Dina.
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/pia', { partner: 'eve' })).status, 200);
+  assert.equal((await state(DINA, 'next')).me.partner, null);
+  assert.equal((await dish({ member_id: 'pia' })).status, 403);
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/pia', { partner: 'pia' })).status, 400, 'not with oneself');
+});

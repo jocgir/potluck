@@ -1,7 +1,7 @@
 // Dishes: adding, editing, removing and reacting to dishes.
 import { isPast, isGuest } from '../shared/audience.ts';
 import { EMOJIS, DOUBTS, TAGS, now, rid, json, fail, clip, cleanUrl } from './util.ts';
-import { eventOwners, manages } from './session.js';
+import { eventOwners, manages } from './session.ts';
 import { familyMap, visibleEvents, memberOf } from './guests.js';
 
 export function dishFields(body) {

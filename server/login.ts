@@ -1,13 +1,14 @@
 // Logging in: email codes, personal member links and device links.
 import { CODE_MINUTES, LIMITS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits } from './util.ts';
-import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle } from './mail.ts';
-import { newSession, accountByEmail, newAccount } from './session.js';
+import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle, type Sender } from './mail.ts';
+import { newSession, accountByEmail, newAccount } from './session.ts';
+import type { Env, User, GroupRow, LoginCodeRow, MemberRow, DeviceLinkRow, EmailBody, CodeBody, TokenBody } from './types.ts';
 
-export async function requestCode(env, req, body) {
+export async function requestCode(env: Env, req: Request, body: EmailBody): Promise<Response> {
   const email = normEmail(body.email);
   if (!validEmail(email)) fail(400, 'Ce courriel ne semble pas valide');
   const t = Date.now();
-  const prev = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
+  const prev = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first<LoginCodeRow>();
   let sent = 0, windowStart = t;
   if (prev && prev.window_start > t - 3600000) { sent = prev.sent; windowStart = prev.window_start; }
   if (prev && prev.last_sent > t - 30000) fail(429, 'Un code vient d\'être envoyé. Attends 30 secondes avant d\'en demander un autre.');
@@ -18,9 +19,9 @@ export async function requestCode(env, req, body) {
   // Le code part avec la config d'un des groupes de la personne (sa propre clé d'abord).
   const groups = (await env.DB.prepare(
     'SELECT g.* FROM members m JOIN groups g ON g.id=m.group_id WHERE m.email=? AND m.active=1 ORDER BY (g.mail_key IS NULL), g.created'
-  ).bind(email).all()).results;
+  ).bind(email).all<GroupRow>()).results;
   if (!groups.length) fail(403, 'Ce courriel ne fait partie d\'aucun groupe. Demande une invitation à un organisateur, ou crée ton propre groupe.');
-  let sender = null;
+  let sender: Sender | null = null;
   for (const g of groups) if ((sender = await senderOf(env, g, appName(req)))) break;
   if (!sender) fail(403, 'Tes groupes n\'ont pas encore d\'envoi de courriels configuré. Demande à un organisateur de l\'ajouter dans Organiser → Courriels.');
 
@@ -41,11 +42,11 @@ export async function requestCode(env, req, body) {
     `Ton code de connexion à ${app} : ${spaced}\nIl est valide ${CODE_MINUTES} minutes. Si tu n'as rien demandé, ignore ce courriel.`);
   return json({ ok: true, devCode: res.simulated ? code : undefined });
 }
-export async function verifyCode(env, req, body) {
+export async function verifyCode(env: Env, req: Request, body: CodeBody): Promise<Response> {
   const email = normEmail(body.email);
   const code = String(body.code || '').replace(/\D/g, '');
-  const row = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
-  if (!row || row.expires < Date.now()) fail(400, 'Ce code est expiré. Demandes-en un nouveau.');
+  const row = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first<LoginCodeRow>();
+  if (!row || row.expires < Date.now()) return fail(400, 'Ce code est expiré. Demandes-en un nouveau.');
   if (row.tries >= 5) fail(429, 'Trop d\'essais. Demande un nouveau code.');
   if (await sha256(`${email}:${code}:${env.PEPPER || ''}`) !== row.hash) {
     await env.DB.prepare('UPDATE login_codes SET tries=tries+1 WHERE email=?').bind(email).run();
@@ -57,19 +58,19 @@ export async function verifyCode(env, req, body) {
 }
 // Lien personnel d'un membre (transmis par l'organisateur) : connecte l'appareil, une seule fois.
 // Si l'appareil est déjà connecté, le membre est rattaché à ce compte.
-export async function useMemberLink(env, req, user, body) {
+export async function useMemberLink(env: Env, req: Request, user: User | null, body: TokenBody): Promise<Response> {
   const hash = await sha256('lien:' + String(body.token || ''));
-  const m = await env.DB.prepare('SELECT * FROM members WHERE link_hash=? AND active=1').bind(hash).first();
-  if (!m) fail(404, 'Ce lien a déjà servi ou a été remplacé. Demande un nouveau lien à ton organisateur.');
+  const m = await env.DB.prepare('SELECT * FROM members WHERE link_hash=? AND active=1').bind(hash).first<MemberRow>();
+  if (!m) return fail(404, 'Ce lien a déjà servi ou a été remplacé. Demande un nouveau lien à ton organisateur.');
   const accountId = user ? user.id : await newAccount(env);
   const stmts = [env.DB.prepare('UPDATE members SET account_id=?, link_hash=NULL, last_seen=? WHERE id=?').bind(accountId, now(), m.id)];
-  let cookie;
+  let cookie: string | undefined;
   if (!user) { const sess = await newSession(env, req, accountId); stmts.push(sess.stmt); cookie = sess.cookie; }
   await env.DB.batch(stmts);
   return json({ group: m.group_id }, 200, cookie ? { 'set-cookie': cookie } : {});
 }
 // « Connecter un autre appareil » : lien à usage unique, valide 15 minutes.
-export async function makeDeviceLink(env, user) {
+export async function makeDeviceLink(env: Env, user: User): Promise<Response> {
   const token = rid(18);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM device_links WHERE account_id=? OR expires<?').bind(user.id, Date.now()),
@@ -77,10 +78,10 @@ export async function makeDeviceLink(env, user) {
   ]);
   return json({ token, minutes: 15 });
 }
-export async function useDeviceLink(env, req, body) {
+export async function useDeviceLink(env: Env, req: Request, body: TokenBody): Promise<Response> {
   const hash = await sha256('appareil:' + String(body.token || ''));
-  const row = await env.DB.prepare('SELECT * FROM device_links WHERE hash=?').bind(hash).first();
-  if (!row || row.expires < Date.now()) fail(404, 'Ce lien a expiré ou a déjà servi. Crée-en un nouveau depuis ton autre appareil.');
+  const row = await env.DB.prepare('SELECT * FROM device_links WHERE hash=?').bind(hash).first<DeviceLinkRow>();
+  if (!row || row.expires < Date.now()) return fail(404, 'Ce lien a expiré ou a déjà servi. Crée-en un nouveau depuis ton autre appareil.');
   const sess = await newSession(env, req, row.account_id);
   await env.DB.batch([env.DB.prepare('DELETE FROM device_links WHERE hash=?').bind(hash), sess.stmt]);
   return json({ ok: true }, 200, { 'set-cookie': sess.cookie });

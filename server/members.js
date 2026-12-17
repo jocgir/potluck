@@ -2,7 +2,7 @@
 import { now, rid, json, fail, clip, normEmail, validEmail, sha256 } from './util.ts';
 import { cleanDiet } from './diet.ts';
 import { appName, esc, mailShell, senderOf, sendMail } from './mail.ts';
-import { needAdmin } from './session.js';
+import { needAdmin } from './session.ts';
 import { isGuardian } from './dishes.js';
 import { freezePast, memberOf } from './guests.js';
 

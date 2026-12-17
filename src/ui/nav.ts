@@ -53,20 +53,25 @@ export async function start(fresh: boolean): Promise<void> {
   route();
 }
 window.addEventListener('hashchange', route);
+// Each navigation gets a number; when an older one's network answer arrives late, it is ignored
+// (otherwise going quickly from home to a meal could show home again, or the wrong meal).
+let routeSeq = 0;
 export async function route(): Promise<void> {
+  const seq = ++routeSeq, stale = (): boolean => seq !== routeSeq;
   if (/^#\/(lien|appareil)\//.test(location.hash)) return start(false);
   if (location.hash.startsWith('#/nouveau')) { $('#loginView').hidden = true; $('#appView').hidden = false; return viewCreate(); }
   if (!S.me) return showLogin();
   const [, g, v, evId] = (location.hash || '#/').split('/');
   if (g && evId) { store.set('ev:' + g, decodeURIComponent(evId)); if (S.gid === g) S.st = null; history.replaceState(null, '', `#/${g}/${v || 'menu'}`); }
   stopPoll();
-  if (!g) { S.me = await api<MeResponse>('me').catch(() => S.me); return viewHome(); }
+  if (!g) { const me = await api<MeResponse>('me').catch(() => S.me); if (stale()) return; S.me = me; return viewHome(); }
   if (g === 'nouveau') return viewCreate();
   S.view = VIEWS.includes(v as View) ? v as View : 'menu';
   try {
-    if (S.gid !== g) { S.gid = g; S.hist = null; S.edit = null; S.prefill = S.view === 'apporter' ? S.prefill : null; await load(store.get('ev:' + g, null)); }
-    else if (!S.st) await load(store.get('ev:' + g, null));
+    if (S.gid !== g) { S.gid = g; S.st = null; S.hist = null; S.edit = null; S.prefill = S.view === 'apporter' ? S.prefill : null; await load(store.get('ev:' + g, null), stale); }
+    else if (!S.st) await load(store.get('ev:' + g, null), stale);
   } catch (err) {
+    if (stale()) return;
     const e = err as ApiError;
     S.gid = null; S.st = null;
     if (e.status === 401) return;
@@ -74,6 +79,7 @@ export async function route(): Promise<void> {
     $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">← Mes groupes</a></p></div>`;
     return;
   }
+  if (stale() || !S.st) return;
   if (S.view === 'organiser' && !cur().me.manage) S.view = 'menu';
   render(true);
   startPoll();

@@ -6,7 +6,7 @@ import { h } from './dom.ts';
 export type DishLike = Pick<DishFields, 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'tags' | 'url'> & Partial<Pick<DishFields, 'id' | 'created_by' | 'updated_by'>>;
 import { THEMES } from './themes.ts';
 import { fancyNames } from '../../shared/fancy.ts';
-import { cur, M, S } from './state.ts';
+import { cur, M } from './state.ts';
 
 export const TAGS: Record<string, [string, string]> = { vege: ['🌱', 'Végé'], 'sans-gluten': ['🌾', 'Sans gluten'], 'sans-noix': ['🥜', 'Sans noix'], 'sans-lactose': ['🥛', 'Sans lactose'], epice: ['🌶️', 'Épicé'], alcool: ['🍸', 'Contient de l\'alcool'] };
 export const REACTS: [string, string][] = [['❤️', 'J\'adore'], ['🤤', 'J\'ai hâte'], ['😍', 'Coup de cœur'], ['🤔', 'Pas certain'], ['🙅', 'Pas pour moi']];

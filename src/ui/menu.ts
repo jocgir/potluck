@@ -4,7 +4,7 @@ import { $, $$, fmtDate, h, store } from './dom.ts';
 import { api, fail } from './api.ts';
 import { presenceCard } from './presence.ts';
 import { needsCard } from './diet.ts';
-import { byOther, cookName, dishTitle, groupByCat, isMine, REACTS, recipeLink, tagIcons } from './dishes.ts';
+import { cookName, dishTitle, groupByCat, isMine, REACTS, recipeLink, tagIcons } from './dishes.ts';
 import { boss, go, invitedHere, load, locked, M, S, T } from './state.ts';
 import { av } from './avatar.ts';
 import { render } from './nav.ts';
@@ -20,7 +20,7 @@ export function dishHTML(d, reveal) {
   return `<div class="dish${isMine(d) ? ' mine' : ''}">
     <div class="fn">${h(dishTitle(d))}</div>
     ${reveal && d.real_name && d.fancy ? `<div class="rn">↳ ${h(d.real_name)}</div>` : ''}
-    <div class="byrow"><div class="by">par ${av(M(d.member_id), 20)}<b>${h(cookName(d))}</b>${byOther(d) ? ` <span class="muted noprint" style="font-style:italic">(${h(byOther(d))})</span>` : ''}${d.tags ? `<span class="tags">${tagIcons(d)}</span>` : ''}${recipeLink(d)}</div>
+    <div class="byrow"><div class="by">par ${av(M(d.member_id), 20)}<b>${h(cookName(d))}</b>${d.tags ? `<span class="tags">${tagIcons(d)}</span>` : ''}${recipeLink(d)}</div>
     <div class="reacts">${reacts}</div></div>
     ${d.note ? `<div class="note">${h(d.note)}</div>` : ''}
   </div>`;

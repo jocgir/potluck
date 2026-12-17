@@ -1,0 +1,87 @@
+// @ts-nocheck -- typed module by module in #4, step 5.
+// View: Qui apporte quoi.
+import { $, $$, colorOf, h, initial } from './dom.ts';
+import { api, fail } from './api.ts';
+import { byName } from './people.ts';
+import { STATUS } from './presence.ts';
+import { catLabel, catOf, cookName, dishTitle } from './dishes.ts';
+import { boss, go, load, locked, M, myIds, S } from './state.ts';
+import { av } from './avatar.ts';
+import { render } from './nav.ts';
+
+// ---------- vue : qui apporte quoi ----------
+// Tous les invités du repas : une icône de réponse, et une icône par catégorie de plats (alignées dans l'ordre des catégories).
+// Cliquer sur la réponse ouvre le choix (pour soi, ses enfants, ou tout le monde si on organise le repas).
+export function guestTable(guests, by) {
+  const st = S.st, mine = myIds();
+  const order = { oui: 0, 'peut-etre': 1, undefined: 2, non: 3 };
+  const rows = [...guests].sort((a, b) => order[st.attendance[a.id]] - order[st.attendance[b.id]] || byName(a, b));
+  const count = k => guests.filter(p => st.attendance[p.id] === k).length;
+  const none = guests.filter(p => !st.attendance[p.id]).length;
+  const auto = new Set(st.implied || []);
+  // Une colonne par catégorie (même vide), dans l'ordre des catégories.
+  const cols = [...st.categories];
+  if (st.dishes.some(d => !catOf(d.category_id))) cols.push({ id: null, emoji: '🍽️', name: 'Sans catégorie' });
+  const dishes = p => cols.map(c => {
+    const list = (by.get(p.id) || []).filter(d => (catOf(d.category_id) ? d.category_id : null) === c.id);
+    const tip = list.length ? `${catLabel(c.id ? c : null)} :\n${list.map(d => '• ' + (d.real_name || dishTitle(d))).join('\n')}` : '';
+    return `<td class="dslot" ${tip ? `title="${h(tip)}"` : ''}>${list.length ? h(c.emoji || '🍽️') : ''}</td>`;
+  }).join('');
+  const answer = p => {
+    const k = st.attendance[p.id], e = k ? STATUS[k][0] : '';
+    const tip = k ? STATUS[k][1] + (auto.has(p.id) ? ' (déduit de son plat)' : '') : 'Sans réponse';
+    return boss() || mine.has(p.id)
+      ? `<button type="button" class="presBtn${k ? '' : ' empty'}" data-presmenu="${h(p.id)}" title="${h(tip)} : cliquer pour changer" aria-label="${h(p.name)} : ${h(tip)}">${e || '＋'}</button>`
+      : `<span title="${h(tip)}">${e}</span>`;
+  };
+  const others = st.past && boss() ? st.members.filter(p => !guests.some(g => g.id === p.id)).sort(byName) : [];
+  return `<section class="card" style="margin-bottom:16px">
+    <div class="spread"><h3>${st.past ? 'Qui était là' : 'Invités et réponses'}</h3><span class="small">✅ ${count('oui')} · 🤔 ${count('peut-etre')} · ❌ ${count('non')} · ${none} sans réponse</span></div>
+    <div style="overflow-x:auto;margin-top:8px"><table class="t guests">
+      <tr><th>Invité</th><th style="text-align:center">Présence</th>${cols.map(c => `<th class="dslot${st.dishes.some(d => d.category_id === c.id) ? '' : ' none'}" title="${h(c.name)}${st.dishes.some(d => d.category_id === c.id) ? '' : ' : aucun plat pour l\'instant'}">${h(c.emoji || '🍽️')}</th>`).join('')}</tr>
+      ${rows.map(p => `<tr${st.attendance[p.id] === 'non' ? ' class="absent"' : ''}><td>${av(p)}${h(p.name)}${p.active || p.memory ? '' : ' <span class="pill">ancien membre</span>'}</td>
+        <td class="pres">${answer(p)}</td>${dishes(p)}</tr>`).join('')}
+    </table></div>
+    ${others.length ? `<div class="row" style="margin-top:12px;gap:6px"><select id="pastAdd"><option value="">Ajouter une personne présente…</option>${others.map(p => `<option value="${h(p.id)}">${h(p.name)}</option>`).join('')}</select></div>` : ''}
+    </section>`;
+}
+// Petit menu de réponse sous l'icône cliquée.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-presmenu]');
+  $$('.presMenu').forEach(m => m.remove());
+  if (!b) return;
+  const id = b.dataset.presmenu, cur = S.st.attendance[id];
+  const m = document.createElement('div');
+  m.className = 'presMenu';
+  m.innerHTML = Object.entries(STATUS).map(([k, [ic, l]]) => `<button type="button" data-pres="${h(id)}" data-st="${k}"${cur === k ? ' class="on"' : ''}>${ic} ${l}</button>`).join('')
+    + (cur && !(S.st.implied || []).includes(id) ? `<button type="button" data-pres="${h(id)}" data-st="">Effacer la réponse</button>` : '');
+  // Fixe (hors du tableau qui défile) : placé sous l'icône.
+  const r = b.getBoundingClientRect();
+  m.style.left = `${r.left + r.width / 2}px`; m.style.top = `${r.bottom + 2}px`;
+  document.body.append(m);
+  if (r.bottom + m.offsetHeight + 8 > innerHeight) m.style.top = `${r.top - m.offsetHeight - 2}px`; // pas de place dessous : au-dessus
+});
+addEventListener('scroll', () => $$('.presMenu').forEach(m => m.remove()), true);
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'pastAdd' || !e.target.value) return;
+  try { await api(`groups/${S.gid}/events/${S.st.event.id}/presence`, { method: 'PUT', body: { member_id: e.target.value, status: 'oui' } }); await load(S.st.event.id); render(); } catch (err) { fail(err); }
+});
+export function viewWho() {
+  const st = S.st, by = new Map();
+  for (const d of st.dishes) { if (!by.has(d.member_id)) by.set(d.member_id, []); by.get(d.member_id).push(d); }
+  const cards = [...by.entries()].map(([k, list]) => ({ id: k, name: cookName(list[0]), list, me: k === st.me.id }))
+    .sort((a, b) => b.me - a.me || byName(a, b));
+  // Les invités de ce repas, sans ceux qui ont répondu « Absent ».
+  const guests = st.guests.map(M).filter(Boolean);
+  const absent = guests.filter(p => st.attendance[p.id] === 'non');
+  const expected = guests.filter(p => st.attendance[p.id] !== 'non');
+  const waiting = expected.filter(p => !by.has(p.id));
+  $('#main').innerHTML = `
+    <div class="spread" style="margin-bottom:14px"><h1>Qui apporte quoi</h1><span class="pill sec">${st.past ? `${expected.length} présent${expected.length > 1 ? 's' : ''}` : `${expected.length - waiting.length} sur ${expected.length} ont un plat`}</span></div>
+    ${st.event.forWho ? `<p class="muted" style="margin:-6px 0 14px">👪 Repas pour : ${h(st.event.forWho)}</p>` : ''}
+    ${guestTable(guests, by)}
+    ${cards.length ? `<div class="people">${cards.map(c => `<section class="card person">
+      <h3>${M(c.id) ? av(M(c.id), 34) : `<span class="avatar" style="background:${colorOf(c.name)}">${h(initial(c.name))}</span>`}${h(c.name)}${c.me ? ' <span class="pill gold">moi</span>' : ''}</h3>
+      <ul>${c.list.map(d => `<li>${h(catOf(d.category_id)?.emoji || '•')} ${h(d.real_name || dishTitle(d))}</li>`).join('')}</ul>
+    </section>`).join('')}</div>` : `<div class="empty">Personne n'a encore rien proposé. ${locked() ? '' : `<a href="${go('apporter')}">Sois le premier !</a>`}</div>`}`;
+}

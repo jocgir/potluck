@@ -76,7 +76,7 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 |---|---|
 | `public/index.html` | La page (HTML seulement : structure et dialogues) |
 | `public/style.css` | Les styles |
-| `src/ui/main.ts` | Le code de l'interface (TypeScript). `npm run build:ui` l'assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
+| `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
 | `shared/audience.ts` | Les règles des invités : qui est invité à un repas, qui était à un repas passé (TypeScript, testées dans `test/audience.test.ts`) |

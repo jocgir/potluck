@@ -1,3 +1,4 @@
+// @ts-nocheck -- typed module by module in #4, step 5.
 'use strict';
 // ---------- outils ----------
 const $ = (s, el = document) => el.querySelector(s);

@@ -76,7 +76,7 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 |---|---|
 | `public/index.html` | La page (HTML seulement : structure et dialogues) |
 | `public/style.css` | Les styles |
-| `public/app.js` | Le code de l'interface |
+| `src/ui/main.ts` | Le code de l'interface (TypeScript). `npm run build:ui` l'assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
 | `shared/audience.ts` | Les règles des invités : qui est invité à un repas, qui était à un repas passé (TypeScript, testées dans `test/audience.test.ts`) |
@@ -99,6 +99,8 @@ npm run dev
 
 Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simule` comme clé Resend.
 
+`npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
+
 ## Tests
 
 ```bash
@@ -108,7 +110,7 @@ npm run typecheck
 
 Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec `schema.sql` et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
 
-`npm run typecheck` vérifie les types TypeScript (`tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
+`npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
 ## Mettre en ligne
 
@@ -123,7 +125,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # notre clé, pour nos groupes
    ```
-5. `npm run deploy` : construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
+5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
 7. `scripts/lien-organisateur.sh "Alex"` nomme organisateur le membre « Alex » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
 

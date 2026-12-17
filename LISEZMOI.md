@@ -141,3 +141,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
 L'adresse d'envoi de nos groupes est réglée par `MAIL_FROM` dans `wrangler.toml` (`potluck@descaps.ca`). Le nom affiché devient « Menu de Noël » pour les courriels partis de menu-noel.descaps.ca.
 
 Si `CONFIG_KEY` est perdue ou changée, les clés déjà enregistrées par les groupes deviennent illisibles : leurs organisateurs devront les entrer de nouveau dans **Organiser → Courriels**.
+
+## Une seule connexion pour les apps de descaps.ca
+
+Avec `COOKIE_DOMAIN = "descaps.ca"` (dans `wrangler.toml`), le témoin de session vaut pour tout le domaine : [Pigeon](https://github.com/jocgir/pigeon) reconnaît qui est connecté, sans nouvelle connexion. Sur pages.dev et en local, chaque site garde son propre témoin. Les navigateurs qui ont encore l'ancien témoin, propre à potluck.descaps.ca, reçoivent le nouveau à leur prochaine visite. Ils le reçoivent aussi tout de suite en passant par `/api/auth/partage?retour=…`, l'adresse où Pigeon envoie les gens se connecter.

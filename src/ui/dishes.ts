@@ -24,6 +24,7 @@ export function groupByCat(dishes) {
 }
 export const tagIcons = d => (d.tags || '').split(',').filter(t => TAGS[t]).map(t => `<span title="${h(TAGS[t][1])}">${TAGS[t][0]}</span>`).join('');
 // « ajouté par Sophie » : quand quelqu'un d'autre que la personne (ou ses parents, ou son conjoint) a touché à son plat.
+// Shown only in « Mes plats » (to the cook and those who act for them), never on the menu.
 export function byOther(d) {
   const other = x => x && x !== d.member_id && !(M(d.member_id)?.parents || []).includes(x) && M(d.member_id)?.partner !== x && M(x);
   if (other(d.created_by)) return `ajouté par ${M(d.created_by).name.split(' ')[0]}`;

@@ -1,9 +1,12 @@
-// Builds dist/ for deployment: a copy of public/ where index.html points to app.js and style.css
+// Builds dist/ for deployment: bundles the UI into public/app.js (scripts/build-ui.mjs), then makes a copy of public/ where index.html points to app.js and style.css
 // with a content hash (/app.js?v=…). index.html is never cached, so each deploy loads the new files
 // right away, whatever the domain's browser cache setting is.
 // Usage: node scripts/build.mjs (run by npm run deploy)
 import { cpSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { buildUi } from './build-ui.mjs';
+
+await buildUi();
 
 const src = new URL('../public/', import.meta.url);
 const out = new URL('../dist/', import.meta.url);

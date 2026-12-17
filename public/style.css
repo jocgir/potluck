@@ -212,11 +212,10 @@ tr:hover .presBtn.empty,.presBtn.empty:focus-visible{opacity:.7}
 .presMenu button:hover,.presMenu button.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .presMenu button[data-st=""]{color:var(--soft);font-weight:600;font-size:13px}
 table.guests .dslot{width:46px;padding-left:2px;padding-right:2px;text-align:center;font-size:18px;cursor:default;white-space:nowrap}
-/* Icons stay centred in their column: ×2, ×3 hang off the icon's lower right, outside its box.
-   In the header, the meal's total sits centred under the icon. */
+/* Icons stay centred in their column: ×N hangs off the icon's lower right, outside its box
+   (×2, ×3 in the cells; the meal's total, from ×0, in the header). */
 table.guests .dslot .ic{position:relative;display:inline-block;line-height:1}
 table.guests .dslot .n{position:absolute;left:100%;bottom:-3px;margin-left:1px;font-size:10px;font-weight:800;line-height:1;color:var(--soft)}
-table.guests th.dslot .tot{display:block;margin-top:3px;font-size:10px;font-weight:800;line-height:1}
 table.guests th.dslot{font-size:16px;opacity:.8}
 table.guests th.dslot.none{opacity:.3}
 .catRow{display:grid;grid-template-columns:auto 70px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px;border-radius:12px}

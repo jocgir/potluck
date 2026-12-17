@@ -1,25 +1,27 @@
 // Dietary needs: cleaning what members enter and summing them up for a meal.
-import { clip } from './util.js';
+import { clip } from './util.ts';
+import type { Diet, MemberRow } from './types.ts';
 
 // Besoins alimentaires : r = régime, a = allergie, i = intolérance (même liste que l'interface).
 export const DIET_KEYS = new Set(['r:vegetarien', 'r:vegane', 'r:pescetarien', 'r:sans-porc',
   'a:arachides', 'a:noix', 'a:fruits-de-mer', 'a:poisson', 'a:oeufs', 'a:lait', 'a:ble', 'a:soya', 'a:sesame', 'a:moutarde', 'a:sulfites',
   'i:lactose', 'i:gluten']);
 // extra : ce qui n'est pas dans la liste, par section (r, a, i), un aliment par élément.
-export function cleanDiet(d) {
-  const keys = [...new Set((Array.isArray(d?.keys) ? d.keys : []).filter(k => DIET_KEYS.has(k)))];
-  const extra = {};
-  for (const c of ['r', 'a', 'i']) {
-    const list = [...new Set((Array.isArray(d?.extra?.[c]) ? d.extra[c] : []).map(x => clip(x, 40)).filter(Boolean))].slice(0, 10);
+export function cleanDiet(raw: unknown): string | null {
+  const d = raw as { keys?: unknown; extra?: Record<string, unknown> } | null | undefined; // untrusted JSON
+  const keys = [...new Set((Array.isArray(d?.keys) ? d.keys : []).filter((k: string) => DIET_KEYS.has(k)))];
+  const extra: Diet['extra'] = {};
+  for (const c of ['r', 'a', 'i'] as const) {
+    const list = [...new Set((Array.isArray(d?.extra?.[c]) ? d.extra[c] as unknown[] : []).map(x => clip(x, 40)).filter((x): x is string => !!x))].slice(0, 10);
     if (list.length) extra[c] = list;
   }
   return keys.length || Object.keys(extra).length ? JSON.stringify({ keys, extra }) : null;
 }
-export const parseDiet = s => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+export const parseDiet = (s: string | null): Diet | null => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 // Résumé anonyme : combien de membres actifs ont chaque besoin, sans dire qui.
-export const foldKey = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/s$/, '').trim();
-export function dietSummary(members) {
-  const counts = {}, extra = {};
+export const foldKey = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/s$/, '').trim();
+export function dietSummary(members: Pick<MemberRow, 'active' | 'diet'>[]) {
+  const counts: Record<string, number> = {}, extra: Record<string, { c: string; label: string; n: number }> = {};
   for (const p of members) {
     if (!p.active) continue;
     const d = parseDiet(p.diet); if (!d) continue;

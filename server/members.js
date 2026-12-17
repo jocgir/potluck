@@ -1,7 +1,7 @@
 // Members: adding, editing, removing and inviting members.
-import { now, rid, json, fail, clip, normEmail, validEmail, sha256 } from './util.js';
-import { cleanDiet } from './diet.js';
-import { appName, esc, mailShell, senderOf, sendMail } from './mail.js';
+import { now, rid, json, fail, clip, normEmail, validEmail, sha256 } from './util.ts';
+import { cleanDiet } from './diet.ts';
+import { appName, esc, mailShell, senderOf, sendMail } from './mail.ts';
 import { needAdmin } from './session.js';
 import { isGuardian } from './dishes.js';
 import { freezePast, memberOf } from './guests.js';

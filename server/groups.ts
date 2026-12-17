@@ -5,6 +5,7 @@ import { parseDiet, dietSummary } from './diet.ts';
 import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
+import type { MyGroup, MyMeal, StateResponse, HistoryDish } from '../shared/api.ts';
 import type { Env, User, Ctx, ViewerCtx, EventRow, MemberRow, CategoryRow, DishRow, ReactionRow, FamilyRow, AttendanceRow, PendingGroupRow, PendingGroupPayload,
   CodeBody, NewGroupBody, CreateRequestBody } from './types.ts';
 
@@ -20,7 +21,7 @@ interface MyGroupRow {
 }
 type EventSummary = Pick<EventRow, 'id' | 'title' | 'date' | 'theme'>;
 
-export async function myGroups(env: Env, user: User) {
+export async function myGroups(env: Env, user: User): Promise<MyGroup[]> {
   const r = await env.DB.prepare(
     `SELECT g.id, g.name, m.id AS member_id, m.name AS member_name, m.is_admin,
        (SELECT COUNT(*) FROM members x WHERE x.group_id=g.id AND x.active=1) AS members,
@@ -42,7 +43,7 @@ export async function myGroups(env: Env, user: User) {
   return out;
 }
 // Mes repas : à venir (ou sans date, créés récemment), où je suis invité (moi ou un de mes enfants) ou organisateur.
-export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' | 'member_id'>[]) {
+export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' | 'member_id'>[]): Promise<MyMeal[]> {
   const today = new Date().toISOString().slice(0, 10), recent = new Date(Date.now() - 60 * 864e5).toISOString();
   const out = [];
   for (const x of groups) {
@@ -142,7 +143,7 @@ export async function createLinkGroup(env: Env, req: Request, user: User | null,
   await env.DB.batch(stmts);
   return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
 }
-export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
+export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Promise<StateResponse> {
   const { m, g } = ctx;
   const fam = await familyMap(env, g.id);
   const allEvents = (await env.DB.prepare('SELECT * FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(g.id).all<EventRow>()).results;
@@ -214,5 +215,6 @@ export async function history(env: Env, ctx: Ctx): Promise<Response> {
   ).bind(ctx.g.id).all<Pick<DishRow, 'id' | 'event_id' | 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'note' | 'tags' | 'url'>>();
   const evs = (await env.DB.prepare('SELECT id, audience, confidential FROM events WHERE group_id=?').bind(ctx.g.id).all<Pick<EventRow, 'id' | 'audience' | 'confidential'>>()).results;
   const ok = new Set((await visibleEvents(env, ctx, evs, await familyMap(env, ctx.g.id))).map(e => e.id));
-  return json({ dishes: r.results.filter(d => ok.has(d.event_id)) });
+  const dishes: HistoryDish[] = r.results.filter(d => ok.has(d.event_id));
+  return json({ dishes });
 }

@@ -1,22 +1,28 @@
-// @ts-nocheck -- typed module by module in #4, step 5.
-// Calls to the API: with the session (api) and without (post).
+// Calls to the API: with the session (api) and without (post). Response types are in shared/api.ts.
+import type { ErrorResponse, Ok } from '../../shared/api.ts';
 import { toast } from './dom.ts';
 import { showLogin } from './login.ts';
 
-export async function api(path, opts = {}) {
-  const init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
+/** An Error with the HTTP status of the failed call. */
+export type ApiError = Error & { status?: number };
+const apiError = (msg: string, status: number): ApiError => Object.assign(new Error(msg), { status });
+
+/** A call with the session cookie. A 401 that asks for login shows the login screen. */
+export async function api<T = Ok>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  const init: RequestInit & { method: string; headers: Record<string, string> } = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
   if (init.method !== 'GET') { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(opts.body || {}); }
   const r = await fetch('/api/' + path, init);
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && data.login) { showLogin(); const e = new Error(data.error); e.status = 401; throw e; }
-  if (!r.ok) { const e = new Error(data.error || 'Erreur'); e.status = r.status; throw e; }
-  return data;
+  if (r.status === 401 && (data as ErrorResponse).login) { showLogin(); throw apiError((data as ErrorResponse).error, 401); }
+  if (!r.ok) throw apiError((data as ErrorResponse).error || 'Erreur', r.status);
+  return data as T;
 }
-export const fail = e => { if (e.status !== 401) toast(e.message || 'Erreur', true); };
+/** Shows the error of a failed call (a 401 already shows the login screen). */
+export const fail = (e: unknown): void => { const x = e as ApiError; if (x.status !== 401) toast(x.message || 'Erreur', true); };
 // Appel sans session (création de groupe) : les erreurs restent sur la page.
-export async function post(path, body) {
+export async function post<T>(path: string, body: unknown): Promise<T> {
   const r = await fetch('/api/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Erreur');
-  return d;
+  if (!r.ok) throw new Error((d as ErrorResponse).error || 'Erreur');
+  return d as T;
 }

@@ -80,6 +80,7 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
 | `shared/audience.ts` | Les règles des invités : qui est invité à un repas, qui était à un repas passé (TypeScript, testées dans `test/audience.test.ts`) |
+| `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
 | `schema.sql` | Les tables de la base D1 |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
 | `scripts/historique.json` | Les menus copiés du chiffrier Google Sheets |

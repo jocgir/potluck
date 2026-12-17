@@ -1,6 +1,7 @@
 // Dietary needs: cleaning what members enter and summing them up for a meal.
 import { clip } from './util.ts';
 import type { Diet, MemberRow } from './types.ts';
+import type { DietSummary } from '../shared/api.ts';
 
 // Besoins alimentaires : r = régime, a = allergie, i = intolérance (même liste que l'interface).
 export const DIET_KEYS = new Set(['r:vegetarien', 'r:vegane', 'r:pescetarien', 'r:sans-porc',
@@ -20,7 +21,7 @@ export function cleanDiet(raw: unknown): string | null {
 export const parseDiet = (s: string | null): Diet | null => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 // Résumé anonyme : combien de membres actifs ont chaque besoin, sans dire qui.
 export const foldKey = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/s$/, '').trim();
-export function dietSummary(members: Pick<MemberRow, 'active' | 'diet'>[]) {
+export function dietSummary(members: Pick<MemberRow, 'active' | 'diet'>[]): DietSummary {
   const counts: Record<string, number> = {}, extra: Record<string, { c: string; label: string; n: number }> = {};
   for (const p of members) {
     if (!p.active) continue;

@@ -1,17 +1,17 @@
-// @ts-nocheck -- typed module by module in #4, step 5.
 // View: the menu.
+import type { Category, Dish } from '../../shared/api.ts';
 import { $, $$, fmtDate, h, store } from './dom.ts';
 import { api, fail } from './api.ts';
 import { presenceCard } from './presence.ts';
 import { needsCard } from './diet.ts';
 import { cookName, dishTitle, groupByCat, isMine, REACTS, recipeLink, tagIcons } from './dishes.ts';
-import { boss, go, invitedHere, load, locked, M, S, T } from './state.ts';
+import { boss, cur, go, invitedHere, load, locked, M, S, T } from './state.ts';
 import { av } from './avatar.ts';
 import { render } from './nav.ts';
 import { sheetsDialog } from './print.ts';
 
 // ---------- vue : le menu ----------
-export function dishHTML(d, reveal) {
+export function dishHTML(d: Dish, reveal: boolean): string {
   const r = d.reactions || {};
   const reacts = REACTS.map(([e, label]) => {
     const x = r[e] || { n: 0, mine: false };
@@ -25,8 +25,8 @@ export function dishHTML(d, reveal) {
     ${d.note ? `<div class="note">${h(d.note)}</div>` : ''}
   </div>`;
 }
-export function viewMenu() {
-  const st = S.st, ev = st.event, reveal = store.get('reveal', false);
+export function viewMenu(): void {
+  const st = cur(), ev = st.event, reveal = store.get('reveal', false);
   const groups = groupByCat(st.dishes);
   const cooks = new Set(st.dishes.map(d => d.member_id)).size;
   $('#main').innerHTML = `
@@ -38,7 +38,7 @@ export function viewMenu() {
       ${ev.forWho ? `<div style="margin-top:8px"><span class="pill sec">👪 ${h(ev.forWho)} · ${st.guests.length} invité${st.guests.length > 1 ? 's' : ''}</span></div>` : ''}
       ${ev.note ? `<p class="muted" style="max-width:600px;margin:10px auto 0;white-space:pre-line">${h(ev.note)}</p>` : ''}
     </div>
-    <div class="counts">${groups.filter(g => g.c).map(g => `<a href="#" data-jump="${h(g.c.id)}" class="pill ${g.list.length ? 'sec' : 'acc'}">${h(g.c.emoji || '')} ${h(g.c.name)} · ${g.list.length}</a>`).join('')}</div>
+    <div class="counts">${groups.filter((g): g is { c: Category; list: Dish[] } => !!g.c).map(g => `<a href="#" data-jump="${h(g.c.id)}" class="pill ${g.list.length ? 'sec' : 'acc'}">${h(g.c.emoji || '')} ${h(g.c.name)} · ${g.list.length}</a>`).join('')}</div>
     <div class="noprint stack" style="max-width:760px;margin:14px auto 0">${presenceCard()}${needsCard('menu')}</div>
     <div class="tools">
       ${!locked() && invitedHere() ? `<a class="btn sm" href="${go('apporter')}">🎁 J'apporte quelque chose</a>` : ''}
@@ -48,11 +48,11 @@ export function viewMenu() {
     </div>
     ${st.dishes.length ? `<p class="small muted noprint legend" style="text-align:center;margin:10px auto 0;max-width:680px">Donne ton avis sur les plats : ${REACTS.map(([e, l]) => `${e} ${l}`).join(' · ')}. Selon l'enthousiasme, chaque cuisinier peut ajuster ses quantités.</p>` : ''}
     <article class="menu">
-      <div class="menuHead" style="padding-top:0"><h1 class="mOnly">${h(ev.title)}</h1>${ev.date || ev.place ? `<div class="when mOnly">${h(fmtDate(ev.date))}${ev.date && ev.place ? ' · ' : ''}${h(ev.place || '')}</div>` : ''}${T().parade ? `<div class="parade" aria-hidden="true">${T().parade.map(e => `<span>${e}</span>`).join('')}</div>` : ''}<div class="orn">${T().icon} ${h(T().orn)} ${T().icon}</div></div>
+      <div class="menuHead" style="padding-top:0"><h1 class="mOnly">${h(ev.title)}</h1>${ev.date || ev.place ? `<div class="when mOnly">${h(fmtDate(ev.date))}${ev.date && ev.place ? ' · ' : ''}${h(ev.place || '')}</div>` : ''}${T().parade ? `<div class="parade" aria-hidden="true">${T().parade!.map(e => `<span>${e}</span>`).join('')}</div>` : ''}<div class="orn">${T().icon} ${h(T().orn)} ${T().icon}</div></div>
       ${groups.map(g => `<section class="sect" id="cat-${h(g.c ? g.c.id : 'x')}">
         <h2>${g.c?.emoji ? `<span class="e">${h(g.c.emoji)}</span>` : ''}${h(g.c ? g.c.name : 'Sans catégorie')}${g.c?.emoji ? `<span class="e">${h(g.c.emoji)}</span>` : ''}</h2>
         ${g.list.length ? g.list.map(d => dishHTML(d, reveal)).join('') :
-          `<div class="empty">Rien encore en ${h(g.c.name.toLowerCase())}.${!locked() ? ` <a class="btn sm ghost" style="margin-left:6px" href="${go('apporter')}" data-cat="${h(g.c.id)}">Je m'en occupe</a>` : ''}</div>`}
+          `<div class="empty">Rien encore en ${h(g.c!.name.toLowerCase())}.${!locked() ? ` <a class="btn sm ghost" style="margin-left:6px" href="${go('apporter')}" data-cat="${h(g.c!.id)}">Je m'en occupe</a>` : ''}</div>`}
       </section>`).join('')}
     </article>`;
   $('#revealBtn').onclick = () => { store.set('reveal', !reveal); viewMenu(); };

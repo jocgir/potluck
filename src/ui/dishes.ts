@@ -1,11 +1,12 @@
 // Dishes: tags, reactions, titles, categories, duplicates and fancy names.
 import type { Category, DishFields } from '../../shared/api.ts';
-import { cap, h, pick } from './dom.ts';
+import { h } from './dom.ts';
 
 /** What the dish helpers read: a dish of this meal, or one from the history. */
 export type DishLike = Pick<DishFields, 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'tags' | 'url'> & Partial<Pick<DishFields, 'id' | 'created_by' | 'updated_by'>>;
-import { de } from './themes.ts';
-import { cur, M, S, T } from './state.ts';
+import { THEMES } from './themes.ts';
+import { fancyNames } from '../../shared/fancy.ts';
+import { cur, M, S } from './state.ts';
 
 export const TAGS: Record<string, [string, string]> = { vege: ['🌱', 'Végé'], 'sans-gluten': ['🌾', 'Sans gluten'], 'sans-noix': ['🥜', 'Sans noix'], 'sans-lactose': ['🥛', 'Sans lactose'], epice: ['🌶️', 'Épicé'], alcool: ['🍸', 'Contient de l\'alcool'] };
 export const REACTS: [string, string][] = [['❤️', 'J\'adore'], ['🤤', 'J\'ai hâte'], ['😍', 'Coup de cœur'], ['🤔', 'Pas certain'], ['🙅', 'Pas pour moi']];
@@ -60,22 +61,10 @@ export function findDupes(real: string | null | undefined, fancy: string | null 
 }
 
 // ---------- nom pompeux ----------
-export const FANCY: ((x: string) => string)[] = [
-  x => `${cap(x)} qui se prenait pour des tapas`,
-  x => `Écrin ${de(x)} pour épicuriens raffinés`,
-  x => `Symphonie ${de(x)} en trois mouvements`,
-  x => `${cap(x)} façon grand-maman, version gala`,
-  x => `Petites folies ${de(x)} à partager sans modération`,
-  x => `${cap(x)}, édition limitée (sauf si vous en redemandez)`,
-  x => `${cap(x)} en habit de fête et nœud papillon`,
-  x => `Le grand retour tant attendu ${de(x)}`,
-  x => `${cap(x)} à la mode du chef (qui a regardé une vidéo)`,
-  x => `Ode gourmande : ${x} en majesté`,
-  x => `${cap(x)}, recette secrète jalousement gardée`,
-];
-export function inspire(real: string | null | undefined, catId: string | null | undefined): string {
-  const c = catOf(catId), t = T();
-  const x = (real || '').trim().replace(/\s+/g, ' ').toLowerCase() || (c ? `délice du rayon ${c.name.toLowerCase()}` : 'délice mystère');
-  const tpl = Math.random() < 0.4 && t.fancy.length ? pick(t.fancy) : pick(FANCY);
-  return `${c?.emoji || pick(t.sparkle)} ${tpl(x)} ${pick(t.sparkle)}`;
+// Three new suggestions per click, never one already shown (shared/fancy.ts).
+const shownFancy = new Set<string>();
+export function inspire(real: string | null | undefined, catId: string | null | undefined): string[] {
+  // The theme actually shown (menu-noel forces Noël whatever the meal's theme).
+  const key = document.body.dataset.theme && THEMES[document.body.dataset.theme] ? document.body.dataset.theme : 'neutre', t = THEMES[key];
+  return fancyNames(real || '', 3, shownFancy, { category: catOf(catId), theme: key, sparkle: t.sparkle, themeTemplates: t.fancy });
 }

@@ -1,5 +1,5 @@
 // Sessions and permissions: who is logged in, their membership, who may manage what.
-import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookie, sessionCookie } from './util.js';
+import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookie, sessionCookie } from './util.ts';
 
 export async function currentUser(env, req) {
   const token = readCookie(req, COOKIE);

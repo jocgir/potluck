@@ -1,8 +1,8 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
 import { parseAud, today, isPast, isInvited, isGuest, inPastList, audienceText } from '../shared/audience.ts';
-import { CODE_MINUTES, LIMITS, DEFAULT_CATEGORIES, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.js';
-import { parseDiet, dietSummary } from './diet.js';
-import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.js';
+import { CODE_MINUTES, LIMITS, DEFAULT_CATEGORIES, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
+import { parseDiet, dietSummary } from './diet.ts';
+import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.js';
 import { familyMap, invitedFilter, visibleEvents } from './guests.js';
 

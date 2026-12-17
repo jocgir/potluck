@@ -1,6 +1,6 @@
 // Logging in: email codes, personal member links and device links.
-import { CODE_MINUTES, LIMITS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits } from './util.js';
-import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle } from './mail.js';
+import { CODE_MINUTES, LIMITS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits } from './util.ts';
+import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle } from './mail.ts';
 import { newSession, accountByEmail, newAccount } from './session.js';
 
 export async function requestCode(env, req, body) {

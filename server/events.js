@@ -1,7 +1,7 @@
 // Meals and group settings: meals, families, attendance, announcements, categories, mail settings.
 import { isPast, isInvited, isGuest } from '../shared/audience.ts';
-import { now, rid, json, fail, clip, theme, validDate } from './util.js';
-import { appName, esc, mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail } from './mail.js';
+import { now, rid, json, fail, clip, theme, validDate } from './util.ts';
+import { appName, esc, mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail } from './mail.ts';
 import { needAdmin, isChild, canCreate, needManage, manages } from './session.js';
 import { eventOf, needActFor } from './dishes.js';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.js';

@@ -54,6 +54,7 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
 - **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
+- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et familles sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles (`commun/groupes/`). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
 - **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
@@ -79,7 +80,8 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
-| `shared/audience.ts` | Les règles des invités : qui est invité à un repas, qui était à un repas passé (TypeScript, testées dans `test/audience.test.ts`) |
+| `commun/groupes/` | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas. C'est une **copie** du dépôt `descaps-commun` : on ne la modifie pas ici, on modifie `descaps-commun` puis on recopie (`node ../descaps-commun/scripts/copier.mjs .`). `test/commun.test.ts` vérifie que la copie est à jour quand ce dépôt est à côté |
+| `shared/audience.ts` | Les règles des invités (dans `commun/groupes/audience.ts`), testées dans `test/audience.test.ts` |
 | `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
 | `schema.sql` | Les tables de la base D1 |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |

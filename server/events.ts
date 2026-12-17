@@ -6,6 +6,7 @@ import { needAdmin, isChild, canCreate, needManage, manages } from './session.ts
 import { eventOf, needActFor } from './dishes.ts';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
+import * as shared from '../commun/groupes/index.ts';
 import type { Env, Ctx, ViewerCtx, MemberRow, CountRow, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from './types.ts';
 
 // Co-organisateurs : membres actifs qui se connectent, pas des enfants.
@@ -58,26 +59,7 @@ export async function deleteEvent(env: Env, ctx: Ctx, id: string): Promise<Respo
   return json({ ok: true });
 }
 export async function saveFamilies(env: Env, ctx: Ctx, body: FamiliesBody): Promise<Response> {
-  needAdmin(ctx.m);
-  await freezePast(env, ctx);
-  const list = (Array.isArray(body.families) ? body.families : []).slice(0, 20);
-  const current = (await env.DB.prepare('SELECT id FROM families WHERE group_id=?').bind(ctx.g.id).all<{ id: string }>()).results.map(f => f.id);
-  const memberIds = new Set((await env.DB.prepare('SELECT id FROM members WHERE group_id=?').bind(ctx.g.id).all<{ id: string }>()).results.map(r => r.id));
-  const keep = new Set<string>(), stmts: D1PreparedStatement[] = [];
-  list.forEach((f, i) => {
-    const name = clip(f.name, 40);
-    if (!name) fail(400, 'Chaque famille doit avoir un nom');
-    const id = f.id && current.includes(f.id) ? f.id : rid(6);
-    keep.add(id);
-    stmts.push(env.DB.prepare('INSERT INTO families (id,group_id,name,pos) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, pos=excluded.pos').bind(id, ctx.g.id, name, i));
-    stmts.push(env.DB.prepare('DELETE FROM member_families WHERE family_id=?').bind(id));
-    for (const mid of new Set(Array.isArray(f.members) ? f.members : []))
-      if (memberIds.has(mid)) stmts.push(env.DB.prepare('INSERT INTO member_families (member_id,family_id) VALUES (?,?)').bind(mid, id));
-  });
-  for (const id of current) if (!keep.has(id)) stmts.push(
-    env.DB.prepare('DELETE FROM member_families WHERE family_id=?').bind(id),
-    env.DB.prepare('DELETE FROM families WHERE id=?').bind(id));
-  if (stmts.length) await env.DB.batch(stmts);
+  await shared.saveFamilies(env.DB, ctx, body.families);
   return json({ ok: true });
 }
 export const STATUSES: string[] = ['oui', 'non', 'peut-etre'];
@@ -172,10 +154,7 @@ export async function saveCategories(env: Env, ctx: Ctx, body: CategoriesBody): 
   return json({ ok: true });
 }
 export async function renameGroup(env: Env, ctx: Ctx, body: RenameBody): Promise<Response> {
-  needAdmin(ctx.m);
-  const name = clip(body.name, 80);
-  if (!name) fail(400, 'Il faut un nom');
-  await env.DB.prepare('UPDATE groups SET name=? WHERE id=?').bind(name, ctx.g.id).run();
+  await shared.renameGroup(env.DB, ctx, body.name);
   return json({ ok: true });
 }
 // Organiser → Courriels : enregistrer sa clé et son adresse, puis s'envoyer un courriel test.
@@ -200,6 +179,7 @@ export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody)
   return json({ ok: true });
 }
 export async function leaveGroup(env: Env, ctx: Ctx): Promise<Response> {
+  if (shared.isOwner(ctx.g, ctx.m)) fail(400, 'Tu es le propriétaire de ce groupe : tu ne peux pas le quitter.');
   if (ctx.m.is_admin && (await adminCount(env, ctx)) <= 1) fail(400, 'Tu es le seul organisateur : nomme quelqu\'un d\'autre avant de partir.');
   return removeMemberSelf(env, ctx);
 }

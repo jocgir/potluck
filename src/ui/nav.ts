@@ -76,6 +76,8 @@ export async function route(): Promise<void> {
     S.gid = null; S.st = null;
     if (e.status === 401) return;
     applyTheme('neutre'); chromeHome();
+    // Un groupe sans repas (créé ailleurs, ex. dans Pigeon) : on crée le premier repas ici.
+    if (e.status === 409) return firstMeal(g, e.message);
     $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">← Mes groupes</a></p></div>`;
     return;
   }
@@ -83,6 +85,17 @@ export async function route(): Promise<void> {
   if (S.view === 'organiser' && !cur().me.manage) S.view = 'menu';
   render(true);
   startPoll();
+}
+function firstMeal(g: string, msg: string): void {
+  $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><div class="card"><h2>${h(msg)}</h2>
+    <form id="firstMeal"><label>Titre du premier repas<input id="fmTitle" required maxlength="80" placeholder="Réveillon ${new Date().getFullYear()}"></label>
+    <label>Date<input type="date" id="fmDate"></label><p class="banner err" id="fmErr" hidden></p>
+    <button class="btn">Créer le repas</button></form></div><p><a href="#/">← Mes groupes</a></p></div>`;
+  $('#firstMeal').onsubmit = async ev => {
+    ev.preventDefault();
+    try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
+    catch (x) { const el = $('#fmErr'); el.textContent = (x as Error).message; el.hidden = false; }
+  };
 }
 export function chromeHome(): void {
   $('#brand').innerHTML = `<span class="logo">${SKIN.logo}</span><span><b>${SKIN.name}</b><small>${h(S.me?.email || '')}</small></span>`;

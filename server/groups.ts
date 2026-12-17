@@ -4,22 +4,36 @@ import { CODE_MINUTES, LIMITS, DEFAULT_CATEGORIES, now, rid, json, fail, clip, n
 import { parseDiet, dietSummary } from './diet.ts';
 import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
-import { familyMap, invitedFilter, visibleEvents } from './guests.js';
+import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
+import type { Env, User, Ctx, ViewerCtx, EventRow, MemberRow, CategoryRow, DishRow, ReactionRow, FamilyRow, AttendanceRow, PendingGroupRow, PendingGroupPayload,
+  CodeBody, NewGroupBody, CreateRequestBody } from './types.ts';
 
-export async function myGroups(env, user) {
+/** A row of myGroups' query: a group and my member in it. latest is JSON from json_object(). */
+interface MyGroupRow {
+  id: string;
+  name: string;
+  member_id: string;
+  member_name: string;
+  is_admin: number;
+  members: number;
+  latest: string | null;
+}
+type EventSummary = Pick<EventRow, 'id' | 'title' | 'date' | 'theme'>;
+
+export async function myGroups(env: Env, user: User) {
   const r = await env.DB.prepare(
     `SELECT g.id, g.name, m.id AS member_id, m.name AS member_name, m.is_admin,
        (SELECT COUNT(*) FROM members x WHERE x.group_id=g.id AND x.active=1) AS members,
        (SELECT json_object('id', e.id, 'title', e.title, 'date', e.date, 'theme', e.theme) FROM events e
          WHERE e.group_id=g.id ORDER BY COALESCE(e.date, e.created) DESC LIMIT 1) AS latest
      FROM members m JOIN groups g ON g.id=m.group_id WHERE m.active=1 AND ${MINE} GROUP BY g.id ORDER BY g.name COLLATE NOCASE`
-  ).bind(user.id, user.email).all();
+  ).bind(user.id, user.email).all<MyGroupRow>();
   const out = [];
   for (const x of r.results) {
-    let latest = x.latest ? JSON.parse(x.latest) : null;
+    let latest: EventSummary | null = x.latest ? JSON.parse(x.latest) : null;
     if (!x.is_admin) {
-      const evs = (await env.DB.prepare('SELECT id, title, date, theme, audience, confidential FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(x.id).all()).results;
-      const ctx = { m: { id: x.member_id, is_admin: 0 }, g: { id: x.id } };
+      const evs = (await env.DB.prepare('SELECT id, title, date, theme, audience, confidential FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(x.id).all<EventSummary & Pick<EventRow, 'audience' | 'confidential'>>()).results;
+      const ctx: ViewerCtx = { m: { id: x.member_id, is_admin: 0 }, g: { id: x.id } };
       const v = (await visibleEvents(env, ctx, evs, await familyMap(env, x.id)))[0];
       latest = v ? { id: v.id, title: v.title, date: v.date, theme: v.theme } : null;
     }
@@ -28,19 +42,19 @@ export async function myGroups(env, user) {
   return out;
 }
 // Mes repas : à venir (ou sans date, créés récemment), où je suis invité (moi ou un de mes enfants) ou organisateur.
-export async function myMeals(env, groups) {
+export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' | 'member_id'>[]) {
   const today = new Date().toISOString().slice(0, 10), recent = new Date(Date.now() - 60 * 864e5).toISOString();
   const out = [];
   for (const x of groups) {
     const evs = (await env.DB.prepare('SELECT id, title, date, theme, audience, confidential, created FROM events WHERE group_id=? AND (date >= ? OR (date IS NULL AND created >= ?)) ORDER BY COALESCE(date, created)')
-      .bind(x.id, today, recent).all()).results;
+      .bind(x.id, today, recent).all<EventSummary & Pick<EventRow, 'audience' | 'confidential' | 'created'>>()).results;
     if (!evs.length) continue;
-    const ctx = { m: { id: x.member_id, is_admin: 0 }, g: { id: x.id } };
+    const ctx: ViewerCtx = { m: { id: x.member_id, is_admin: 0 }, g: { id: x.id } };
     const fam = await familyMap(env, x.id), owned = await ownedIds(env, x.member_id);
     const invited = await invitedFilter(env, ctx, fam);
     const seen = new Set(evs.filter(invited).map(e => e.id));
     const att = Object.fromEntries((await env.DB.prepare(`SELECT event_id, status FROM attendance WHERE member_id=? AND event_id IN (${evs.map(() => '?').join(',')})`)
-      .bind(x.member_id, ...evs.map(e => e.id)).all()).results.map(r => [r.event_id, r.status]));
+      .bind(x.member_id, ...evs.map(e => e.id)).all<Pick<AttendanceRow, 'event_id' | 'status'>>()).results.map(r => [r.event_id, r.status]));
     for (const e of evs) if (seen.has(e.id) || owned.has(e.id))
       out.push({ group: x.id, groupName: x.name, id: e.id, title: e.title, date: e.date, theme: e.theme, owner: owned.has(e.id), status: att[e.id] || null });
   }
@@ -48,7 +62,7 @@ export async function myMeals(env, groups) {
 }
 // Étape 1 : le créateur donne son groupe, son courriel et SA config Resend ; on lui envoie
 // un code avec cette config, ce qui confirme à la fois son courriel et que la clé fonctionne.
-export async function createRequest(env, req, body) {
+export async function createRequest(env: Env, req: Request, body: CreateRequestBody): Promise<Response> {
   const email = normEmail(body.email);
   if (!validEmail(email)) fail(400, 'Ce courriel ne semble pas valide');
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
@@ -59,7 +73,7 @@ export async function createRequest(env, req, body) {
   const key = simulated ? 'simule' : checkResendKey(body.resendKey);
   const from = mailFrom(body.mailFrom, name);
   const t = Date.now();
-  const prev = await env.DB.prepare('SELECT last_sent FROM pending_groups WHERE email=?').bind(email).first();
+  const prev = await env.DB.prepare('SELECT last_sent FROM pending_groups WHERE email=?').bind(email).first<Pick<PendingGroupRow, 'last_sent'>>();
   if (prev && prev.last_sent > t - 30000) fail(429, 'Un code vient d\'être envoyé. Attends 30 secondes avant d\'en demander un autre.');
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'ip:' + ip, LIMITS.perIpHour, 3600000, 'Trop de codes demandés depuis cet appareil. Réessaie dans une heure.');
@@ -79,17 +93,17 @@ export async function createRequest(env, req, body) {
 }
 // Étape 2 : le bon code crée le groupe, son créateur (organisateur), son premier repas,
 // les catégories de départ, et connecte l'appareil.
-export async function createVerify(env, req, body) {
+export async function createVerify(env: Env, req: Request, body: CodeBody): Promise<Response> {
   const email = normEmail(body.email);
   const code = String(body.code || '').replace(/\D/g, '');
-  const row = await env.DB.prepare('SELECT * FROM pending_groups WHERE email=?').bind(email).first();
-  if (!row || row.expires < Date.now()) fail(400, 'Ce code est expiré. Recommence la création.');
+  const row = await env.DB.prepare('SELECT * FROM pending_groups WHERE email=?').bind(email).first<PendingGroupRow>();
+  if (!row || row.expires < Date.now()) return fail(400, 'Ce code est expiré. Recommence la création.');
   if (row.tries >= 5) fail(429, 'Trop d\'essais. Recommence la création.');
   if (await sha256(`create:${email}:${code}:${env.PEPPER || ''}`) !== row.hash) {
     await env.DB.prepare('UPDATE pending_groups SET tries=tries+1 WHERE email=?').bind(email).run();
     fail(400, 'Code incorrect. Vérifie et réessaie.');
   }
-  const p = JSON.parse(row.payload);
+  const p: PendingGroupPayload = JSON.parse(row.payload);
   const accountId = await accountByEmail(env, email);
   const sess = await newSession(env, req, accountId);
   const g = rid(9), m = rid(9), e = rid(9), t = now();
@@ -106,7 +120,7 @@ export async function createVerify(env, req, body) {
   return json({ id: g }, 200, { 'set-cookie': sess.cookie });
 }
 // Groupe sans courriels : créé tout de suite ; on y entre par les liens personnels.
-export async function createLinkGroup(env, req, user, body) {
+export async function createLinkGroup(env: Env, req: Request, user: User | null, body: NewGroupBody): Promise<Response> {
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
   if (!name) fail(400, 'Donne un nom à ton groupe');
   if (!memberName) fail(400, 'Indique ton nom');
@@ -123,26 +137,26 @@ export async function createLinkGroup(env, req, user, body) {
   ];
   DEFAULT_CATEGORIES.forEach(([n, em], i) =>
     stmts.push(env.DB.prepare('INSERT INTO categories (id,group_id,name,emoji,pos) VALUES (?,?,?,?,?)').bind(rid(6), g, n, em, i)));
-  let cookie;
+  let cookie: string | undefined;
   if (!user) { const sess = await newSession(env, req, accountId); stmts.push(sess.stmt); cookie = sess.cookie; }
   await env.DB.batch(stmts);
   return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
 }
-export async function loadState(env, ctx, eventId) {
+export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
   const { m, g } = ctx;
   const fam = await familyMap(env, g.id);
-  const allEvents = (await env.DB.prepare('SELECT * FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(g.id).all()).results;
+  const allEvents = (await env.DB.prepare('SELECT * FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(g.id).all<EventRow>()).results;
   const events = await visibleEvents(env, ctx, allEvents, fam);
   if (!events.length) fail(404, 'Aucun repas de ce groupe ne t\'est destiné pour l\'instant.');
   const ev = events.find(e => e.id === eventId) || events[0];
   const [cats, members, dishes, reacts, guards, fams, att] = await Promise.all([
-    env.DB.prepare('SELECT * FROM categories WHERE group_id=? ORDER BY pos, name').bind(g.id).all(),
-    env.DB.prepare('SELECT m.*, (SELECT COUNT(*) FROM dishes d WHERE d.member_id=m.id) AS used FROM members m WHERE m.group_id=? ORDER BY m.name COLLATE NOCASE').bind(g.id).all(),
-    env.DB.prepare('SELECT * FROM dishes WHERE event_id=? ORDER BY created').bind(ev.id).all(),
-    env.DB.prepare('SELECT r.dish_id, r.member_id, r.emoji FROM reactions r JOIN dishes d ON d.id=r.dish_id WHERE d.event_id=?').bind(ev.id).all(),
-    env.DB.prepare('SELECT x.child_id, x.parent_id FROM guardians x JOIN members c ON c.id=x.child_id WHERE c.group_id=?').bind(g.id).all(),
-    env.DB.prepare('SELECT * FROM families WHERE group_id=? ORDER BY pos, name').bind(g.id).all(),
-    env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all()
+    env.DB.prepare('SELECT * FROM categories WHERE group_id=? ORDER BY pos, name').bind(g.id).all<CategoryRow>(),
+    env.DB.prepare('SELECT m.*, (SELECT COUNT(*) FROM dishes d WHERE d.member_id=m.id) AS used FROM members m WHERE m.group_id=? ORDER BY m.name COLLATE NOCASE').bind(g.id).all<MemberRow & { used: number }>(),
+    env.DB.prepare('SELECT * FROM dishes WHERE event_id=? ORDER BY created').bind(ev.id).all<DishRow>(),
+    env.DB.prepare('SELECT r.dish_id, r.member_id, r.emoji FROM reactions r JOIN dishes d ON d.id=r.dish_id WHERE d.event_id=?').bind(ev.id).all<ReactionRow>(),
+    env.DB.prepare('SELECT x.child_id, x.parent_id FROM guardians x JOIN members c ON c.id=x.child_id WHERE c.group_id=?').bind(g.id).all<{ child_id: string; parent_id: string }>(),
+    env.DB.prepare('SELECT * FROM families WHERE group_id=? ORDER BY pos, name').bind(g.id).all<FamilyRow>(),
+    env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all<Pick<AttendanceRow, 'member_id' | 'status'>>()
   ]);
   const owners = await eventOwners(env, ev.id), owned = await ownedIds(env, m.id);
   const manage = !!m.is_admin || owners.includes(m.id);
@@ -156,11 +170,11 @@ export async function loadState(env, ctx, eventId) {
   const attendance = Object.fromEntries(guests.filter(id => said[id] || cooks.has(id) || past).map(id => [id, said[id] || 'oui']));
   const implied = guests.filter(id => !said[id] && (cooks.has(id) || past));
   const coming = members.results.filter(p => guests.includes(p.id) && attendance[p.id] !== 'non');
-  const parentsOf = {};
+  const parentsOf: Record<string, string[]> = {};
   for (const x of guards.results) (parentsOf[x.child_id] ||= []).push(x.parent_id);
   const children = members.results.filter(p => p.active && (parentsOf[p.id] || []).includes(m.id))
     .map(p => ({ id: p.id, name: p.name, diet: parseDiet(p.diet) }));
-  const byDish = {};
+  const byDish: Record<string, Record<string, { n: number; mine: boolean }>> = {};
   for (const r of reacts.results) {
     const e = (byDish[r.dish_id] ||= {})[r.emoji] ||= { n: 0, mine: false };
     e.n++; if (r.member_id === m.id) e.mine = true;
@@ -190,11 +204,11 @@ export async function loadState(env, ctx, eventId) {
     dishes: dishes.results.map(d => ({ ...d, reactions: byDish[d.id] || {} }))
   };
 }
-export async function history(env, ctx) {
+export async function history(env: Env, ctx: Ctx): Promise<Response> {
   const r = await env.DB.prepare(
     'SELECT id, event_id, member_id, category_id, real_name, fancy, note, tags, url FROM dishes WHERE group_id=? ORDER BY created'
-  ).bind(ctx.g.id).all();
-  const evs = (await env.DB.prepare('SELECT id, audience, confidential FROM events WHERE group_id=?').bind(ctx.g.id).all()).results;
+  ).bind(ctx.g.id).all<Pick<DishRow, 'id' | 'event_id' | 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'note' | 'tags' | 'url'>>();
+  const evs = (await env.DB.prepare('SELECT id, audience, confidential FROM events WHERE group_id=?').bind(ctx.g.id).all<Pick<EventRow, 'id' | 'audience' | 'confidential'>>()).results;
   const ok = new Set((await visibleEvents(env, ctx, evs, await familyMap(env, ctx.g.id))).map(e => e.id));
   return json({ dishes: r.results.filter(d => ok.has(d.event_id)) });
 }

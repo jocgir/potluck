@@ -3,7 +3,7 @@ import { parseAud, today, isPast, isInvited, isGuest, inPastList, audienceText }
 import { CODE_MINUTES, LIMITS, DEFAULT_CATEGORIES, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
 import { parseDiet, dietSummary } from './diet.ts';
 import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
-import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.js';
+import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.js';
 
 export async function myGroups(env, user) {

@@ -2,7 +2,7 @@
 import { isPast, isInvited, isGuest } from '../shared/audience.ts';
 import { now, rid, json, fail, clip, theme, validDate } from './util.ts';
 import { appName, esc, mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail } from './mail.ts';
-import { needAdmin, isChild, canCreate, needManage, manages } from './session.js';
+import { needAdmin, isChild, canCreate, needManage, manages } from './session.ts';
 import { eventOf, needActFor } from './dishes.js';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.js';
 import { adminCount } from './members.js';

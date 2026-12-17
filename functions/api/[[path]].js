@@ -22,8 +22,8 @@
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
 import { SESSION_DAYS, COOKIE, json, HttpError, fail, sha256, readCookie, sessionCookie } from '../../server/util.ts';
-import { currentUser, membership, needAdmin } from '../../server/session.js';
-import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink } from '../../server/login.js';
+import { currentUser, membership, needAdmin } from '../../server/session.ts';
+import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink } from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.js';
 import { createDish, updateDish, deleteDish, react } from '../../server/dishes.js';
 import { setOwners, setPresents, memberOf } from '../../server/guests.js';

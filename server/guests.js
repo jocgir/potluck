@@ -1,7 +1,7 @@
 // Meal guests: guest lists, past-meal attendees and organizers, and which meals one may see.
 import { normalizeAudience, fixedList, today, isPast, isInvited, inPastList, dependsOnFamilies } from '../shared/audience.ts';
 import { now, json, fail } from './util.ts';
-import { ownedIds, needManage } from './session.js';
+import { ownedIds, needManage } from './session.ts';
 import { eventOf } from './dishes.js';
 import { cleanOwners } from './events.js';
 

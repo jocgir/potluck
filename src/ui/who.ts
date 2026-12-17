@@ -26,7 +26,7 @@ export function guestTable(guests: Member[], by: Map<string, Dish[]>): string {
     const list = (by.get(p.id) || []).filter(d => (catOf(d.category_id) ? d.category_id : null) === c.id);
     const tip = list.length ? `${catLabel(c.id ? c : null)} :\n${list.map(d => '• ' + (d.real_name || dishTitle(d))).join('\n')}` : '';
     // ×2, ×3… when someone brings several dishes in this category (nothing for one).
-    return `<td class="dslot" ${tip ? `title="${h(tip)}"` : ''}>${list.length ? h(c.emoji || '🍽️') + (list.length > 1 ? `<small class="n">×${list.length}</small>` : '') : ''}</td>`;
+    return `<td class="dslot" ${tip ? `title="${h(tip)}"` : ''}>${list.length ? `<span class="ic">${h(c.emoji || '🍽️')}${list.length > 1 ? `<small class="n">×${list.length}</small>` : ''}</span>` : ''}</td>`;
   }).join('');
   // Dishes per category for the whole meal, shown in the header (×0, ×1…).
   const total = (id: string | null) => st.dishes.filter(d => (catOf(d.category_id) ? d.category_id : null) === id).length;
@@ -41,7 +41,7 @@ export function guestTable(guests: Member[], by: Map<string, Dish[]>): string {
   return `<section class="card" style="margin-bottom:16px">
     <div class="spread"><h3>${st.past ? 'Qui était là' : 'Invités et réponses'}</h3><span class="small">✅ ${count('oui')} · 🤔 ${count('peut-etre')} · ❌ ${count('non')} · ${none} sans réponse</span></div>
     <div style="overflow-x:auto;margin-top:8px"><table class="t guests">
-      <tr><th>Invité</th><th style="text-align:center">Présence</th>${cols.map(c => { const n = total(c.id); return `<th class="dslot${n ? '' : ' none'}" title="${h(c.name)} : ${n ? `${n} plat${n > 1 ? 's' : ''}` : 'aucun plat pour l\'instant'}">${h(c.emoji || '🍽️')}<small class="n">×${n}</small></th>`; }).join('')}</tr>
+      <tr><th>Invité</th><th style="text-align:center">Présence</th>${cols.map(c => { const n = total(c.id); return `<th class="dslot${n ? '' : ' none'}" title="${h(c.name)} : ${n ? `${n} plat${n > 1 ? 's' : ''}` : 'aucun plat pour l\'instant'}"><span class="ic">${h(c.emoji || '🍽️')}</span><small class="tot">×${n}</small></th>`; }).join('')}</tr>
       ${rows.map(p => `<tr${st.attendance[p.id] === 'non' ? ' class="absent"' : ''}><td>${av(p)}${h(p.name)}${p.active || p.memory ? '' : ' <span class="pill">ancien membre</span>'}</td>
         <td class="pres">${answer(p)}</td>${dishes(p)}</tr>`).join('')}
     </table></div>

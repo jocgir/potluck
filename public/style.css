@@ -169,6 +169,8 @@ textarea{resize:vertical;min-height:80px}
 .catPick input:checked+span{border-color:var(--acc);background:var(--acc);color:#fff}
 .catPick input:checked+span small{color:#fff}
 .catPick input:focus-visible+span{outline:3px solid var(--gold)}
+.fancyPicks{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:8px}
+.fancyPicks .btn{text-align:left;white-space:normal;height:auto;font-weight:600}
 .dupes{margin-top:10px;border-radius:14px;padding:12px 14px;background:var(--gold-bg);font-size:15px}
 .dupes b{display:block;margin-bottom:4px}
 .dupes ul{margin:0;padding-left:18px}

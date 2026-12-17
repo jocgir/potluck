@@ -38,6 +38,7 @@ export function renderForm(): void {
       <label class="f" for="fFancy">Le nom pompeux 🎩</label>
       <textarea id="fFancy" maxlength="400" rows="2" placeholder="Pour impressionner la galerie, émojis bienvenus">${h(v.fancy || '')}</textarea>
       <button type="button" class="btn ghost sm" style="margin-top:8px" id="inspireBtn">🎲 Inspire-moi</button>
+      <div class="fancyPicks" id="fancyPicks" hidden></div>
       <div id="dupes" hidden></div>
       <label class="f" for="fNote">Une note ? <span class="muted" style="font-weight:600">(facultatif)</span></label>
       <input type="text" id="fNote" maxlength="400" placeholder="Ex. : pour 20 personnes, apporte le réchaud…" value="${h(v.note || '')}">
@@ -52,7 +53,17 @@ export function renderForm(): void {
     </form>`;
   renderCatPick(v.category_id);
   $('#fReal').oninput = $('#fFancy').oninput = checkDupes;
-  $('#inspireBtn').onclick = () => { $<HTMLTextAreaElement>('#fFancy').value = inspire($<HTMLInputElement>('#fReal').value, selectedCat()); checkDupes(); };
+  // Inspire-moi : trois idées à choisir (un nouveau clic en donne trois autres).
+  $('#inspireBtn').onclick = () => {
+    const box = $('#fancyPicks');
+    box.innerHTML = inspire($<HTMLInputElement>('#fReal').value, selectedCat()).map(s => `<button type="button" class="btn ghost sm">${h(s)}</button>`).join('');
+    box.hidden = false; $('#inspireBtn').textContent = '🎲 Autres idées';
+  };
+  $('#fancyPicks').onclick = e => {
+    const b = (e.target as Element).closest('button'); if (!b) return;
+    $<HTMLTextAreaElement>('#fFancy').value = b.textContent || ''; checkDupes();
+    for (const x of $('#fancyPicks').children) x.classList.toggle('ghost', x !== b);
+  };
   if ($('#cancelEdit')) $('#cancelEdit').onclick = () => { S.edit = null; S.prefill = null; renderForm(); };
   $('#dishForm').onsubmit = async e => {
     e.preventDefault();

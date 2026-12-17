@@ -24,18 +24,20 @@
 import { SESSION_DAYS, COOKIE, json, HttpError, fail, sha256, readCookie, sessionCookie } from '../../server/util.ts';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink } from '../../server/login.ts';
-import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.js';
-import { createDish, updateDish, deleteDish, react } from '../../server/dishes.js';
-import { setOwners, setPresents, memberOf } from '../../server/guests.js';
-import { inviteAll, sendInvite, makeMemberLink, addMember, avatarImage, updateMember, removeMember } from '../../server/members.js';
-import { saveEvent, deleteEvent, saveFamilies, setAttendance, announce, saveCategories, renameGroup, saveMail, leaveGroup } from '../../server/events.js';
+import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
+import { createDish, updateDish, deleteDish, react } from '../../server/dishes.ts';
+import { setOwners, setPresents, memberOf } from '../../server/guests.ts';
+import { inviteAll, sendInvite, makeMemberLink, addMember, avatarImage, updateMember, removeMember } from '../../server/members.ts';
+import { saveEvent, deleteEvent, saveFamilies, setAttendance, announce, saveCategories, renameGroup, saveMail, leaveGroup } from '../../server/events.ts';
+import type { Env } from '../../server/types.ts';
 
 // ---------- routeur ----------
-export async function onRequest({ request: req, env, params }) {
-  const parts = [].concat(params.path || []);
+export async function onRequest({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
+  const parts = ([] as string[]).concat(params.path || []);
   const method = req.method;
   try {
-    let body = {};
+    // Untrusted JSON: each handler declares the fields it reads (server/types.ts) and checks them.
+    let body: any = {};
     if (method !== 'GET' && method !== 'HEAD') {
       // Protège contre les formulaires d'autres sites : seul du JSON est accepté.
       if (!(req.headers.get('content-type') || '').includes('application/json')) fail(415, 'JSON attendu');
@@ -113,7 +115,7 @@ export async function onRequest({ request: req, env, params }) {
     return res;
   } catch (err) {
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
-    console.log(err && err.stack || err);
+    console.log((err as Error | null)?.stack || err);
     return json({ error: 'Erreur du serveur' }, 500);
   }
 }

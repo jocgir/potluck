@@ -63,6 +63,14 @@ CREATE TABLE IF NOT EXISTS guardians (
 );
 CREATE INDEX IF NOT EXISTS guardians_parent ON guardians(parent_id);
 
+-- Conjoints : chacun peut gérer la présence, les plats et les besoins alimentaires de l'autre.
+-- Une ligne dans chaque sens ; au plus un conjoint par membre. Seuls les organisateurs les déclarent.
+CREATE TABLE IF NOT EXISTS partners (
+  member_id TEXT PRIMARY KEY,
+  partner_id TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS partners_partner ON partners(partner_id);
+
 -- Familles à l'intérieur d'un groupe (ex. une famille recomposée) : servent à choisir les invités d'un repas.
 CREATE TABLE IF NOT EXISTS families (
   id TEXT PRIMARY KEY,

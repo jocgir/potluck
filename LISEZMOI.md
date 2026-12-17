@@ -54,6 +54,7 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
 - **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
+- **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
 

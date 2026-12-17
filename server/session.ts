@@ -57,6 +57,13 @@ export const ownedIds = async (env: Env, memberId: string): Promise<Set<string>>
   new Set((await env.DB.prepare('SELECT event_id FROM event_owners WHERE member_id=?').bind(memberId).all<{ event_id: string }>()).results.map(r => r.event_id));
 export const eventOwners = async (env: Env, eventId: string): Promise<string[]> =>
   (await env.DB.prepare('SELECT member_id FROM event_owners WHERE event_id=?').bind(eventId).all<{ member_id: string }>()).results.map(r => r.member_id);
+export const isGuardian = async (env: Env, parentId: string, childId: string): Promise<boolean> =>
+  !!(await env.DB.prepare('SELECT 1 FROM guardians WHERE child_id=? AND parent_id=?').bind(childId, parentId).first());
+export const isPartner = async (env: Env, a: string, b: string): Promise<boolean> =>
+  !!(await env.DB.prepare('SELECT 1 FROM partners WHERE member_id=? AND partner_id=?').bind(a, b).first());
+// Gère les entrées d'un autre membre : parent responsable de cet enfant, ou son conjoint.
+export const actsFor = async (env: Env, actorId: string, memberId: string): Promise<boolean> =>
+  (await isGuardian(env, actorId, memberId)) || (await isPartner(env, actorId, memberId));
 export const isChild = async (env: Env, memberId: string): Promise<boolean> => !!(await env.DB.prepare('SELECT 1 FROM guardians WHERE child_id=? LIMIT 1').bind(memberId).first());
 // Peut créer un repas : un membre qui se connecte et qui n'est pas un enfant (sans parent responsable).
 export async function canCreate(env: Env, m: Pick<MemberRow, 'id' | 'is_admin' | 'email' | 'account_id'>): Promise<boolean> {

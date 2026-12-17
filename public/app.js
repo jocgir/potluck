@@ -115,7 +115,7 @@ function bindAudience(id, a) {
 const STATUS = { oui: ['✅', 'Présent'], 'peut-etre': ['🤔', 'Peut-être'], non: ['❌', 'Absent'] };
 function presenceCard() {
   const st = S.st, guests = new Set(st.guests);
-  const mine = [st.me.id, ...st.me.children.map(c => c.id)].filter(id => guests.has(id));
+  const mine = [st.me.id, ...actFor().map(c => c.id)].filter(id => guests.has(id));
   const by = { oui: [], 'peut-etre': [], non: [], none: [] };
   for (const id of st.guests) (by[st.attendance[id]] || by.none).push(M(id)?.name || '?');
   const btns = id => Object.entries(STATUS).map(([k, [e, l]]) => `<button class="btn sm ${st.attendance[id] === k ? '' : 'ghost'}" data-pres="${h(id)}" data-st="${k}" aria-pressed="${st.attendance[id] === k}">${e} ${l}</button>`).join('');
@@ -302,8 +302,10 @@ const fancyLine = d => d.real_name && d.fancy && d.fancy.trim().toLowerCase() !=
 const isMine = d => d.member_id === S.st.me.id;
 // Lien vers la recette originale : s'ouvre dans un nouvel onglet.
 const recipeLink = (d, label = '📖 Recette') => d.url && /^https?:\/\//.test(d.url) ? `<a class="recipe" href="${h(d.url)}" target="_blank" rel="noopener noreferrer" title="${h(d.url)}">${label}</a>` : '';
-// « Les miens » : moi et les enfants dont je suis responsable.
-const myIds = () => new Set([S.st.me.id, ...(S.st.me.children || []).map(c => c.id)]);
+// Ceux pour qui j'agis : mon conjoint et les enfants dont je suis responsable.
+const actFor = () => [...(S.st.me.partner ? [S.st.me.partner] : []), ...(S.st.me.children || [])];
+// « Les miens » : moi et ceux pour qui j'agis.
+const myIds = () => new Set([S.st.me.id, ...actFor().map(c => c.id)]);
 const isOurs = d => myIds().has(d.member_id);
 const boss = () => S.st.me.manage; // organisateur du groupe ou de ce repas
 const invitedHere = () => boss() || [...myIds()].some(id => S.st.guests.includes(id));
@@ -645,15 +647,15 @@ $('#meBtn').onclick = () => {
   $('#meGroup').hidden = !inGroup; $('#meLeave').hidden = !inGroup;
   if (inGroup) { $('#meName').value = S.st.me.name; $('#meGroupName').textContent = S.st.group.name; $('#meDiet').innerHTML = dietEditor('mDiet', S.st.me.diet);
     $('#meAv').innerHTML = avatarEditor('mAv', M(S.st.me.id)); bindAvatar('mAv', M(S.st.me.id));
-    $('#meKids').innerHTML = S.st.me.children.map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(c.name)} : photo, allergies, intolérances et régime</summary>
+    $('#meKids').innerHTML = actFor().map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(c.name)} : photo, allergies, intolérances et régime</summary>
       <label class="f">Photo ou emoji de ${h(M(c.id)?.name || c.name)}</label>${avatarEditor('kAv' + i, M(c.id))}${dietEditor('kDiet' + i, c.diet)}</details>`).join('');
-    S.st.me.children.forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
+    actFor().forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
   $('#meEmail').textContent = S.me.email ? 'Connecté avec ' + S.me.email : 'Connecté par lien personnel (sans courriel).';
   meDlg.showModal();
 };
 $('#meSave').onclick = async () => {
   try { await api(`groups/${S.gid}/members/${S.st.me.id}`, { method: 'PUT', body: { name: $('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
-    for (const [i, c] of S.st.me.children.entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
+    for (const [i, c] of actFor().entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
     await load(S.st.event.id); render(); meDlg.close(); toast('Profil enregistré'); } catch (e) { fail(e); }
 };
 $('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); meDlg.close(); S.me = null; S.st = null; S.gid = null; showLogin(); };
@@ -693,9 +695,9 @@ function groupByCat(dishes) {
   return groups;
 }
 const tagIcons = d => (d.tags || '').split(',').filter(t => TAGS[t]).map(t => `<span title="${h(TAGS[t][1])}">${TAGS[t][0]}</span>`).join('');
-// « ajouté par Sophie » : quand quelqu'un d'autre que la personne (ou ses parents) a touché à son plat.
+// « ajouté par Sophie » : quand quelqu'un d'autre que la personne (ou ses parents, ou son conjoint) a touché à son plat.
 function byOther(d) {
-  const other = x => x && x !== d.member_id && !(M(d.member_id)?.parents || []).includes(x) && M(x);
+  const other = x => x && x !== d.member_id && !(M(d.member_id)?.parents || []).includes(x) && M(d.member_id)?.partner !== x && M(x);
   if (other(d.created_by)) return `ajouté par ${M(d.created_by).name.split(' ')[0]}`;
   if (other(d.updated_by)) return `modifié par ${M(d.updated_by).name.split(' ')[0]}`;
   return '';
@@ -997,7 +999,7 @@ function renderForm() {
     <h2>${d ? 'Modifier le plat' : 'Qu\'apportes-tu ?'}</h2>
     <p class="small muted" style="margin:4px 0 0">${h(st.event.title)}</p>
     <form id="dishForm" autocomplete="off">
-      ${boss() || st.me.children.length ? `<label class="f" for="fMember">Pour qui ?</label>
+      ${boss() || actFor().length ? `<label class="f" for="fMember">Pour qui ?</label>
         <select id="fMember">${(boss() ? people : people.filter(p => myIds().has(p.id) || p.id === v.member_id)).slice().sort((a, b) => (b.id === st.me.id) - (a.id === st.me.id)).map(p => `<option value="${h(p.id)}"${(v.member_id || st.me.id) === p.id ? ' selected' : ''}>${h(p.name)}${p.id === st.me.id ? ' (moi)' : ''}</option>`).join('')}</select>` : ''}
       <label class="f">Catégorie</label>
       <div class="catPick" id="catPick"></div>
@@ -1094,7 +1096,7 @@ function renderBringSide() {
   const classics = myClassics();
   const others = st.dishes.filter(d => !isOurs(d));
   const forWho = d => isMine(d) ? '' : ` · pour <b>${h(cookName(d))}</b>`;
-  const kids = st.me.children.map(c => c.name.split(' ')[0]);
+  const kids = actFor().map(c => c.name.split(' ')[0]);
   el.innerHTML = `
     ${st.guests.includes(st.me.id) && !st.attendance[st.me.id] ? presenceCard() : ''}
     ${needsCard('apporter')}
@@ -1283,7 +1285,7 @@ function viewAdmin() {
             <thead><tr><th>Nom</th><th>Connexion</th><th></th></tr></thead>
             <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
               <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? '<span class="pill gold">organisateur</span>' : ''}
-                <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}</div></td>
+                <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}${p.partner && M(p.partner) ? ` · 💞 ${h(M(p.partner).name.split(' ')[0])}` : ''}</div></td>
               <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `✅ ${ago(p.lastSeen)}` : p.linkPending ? '🔗 lien pas encore ouvert' : p.invited ? `✉️ invité ${ago(p.invited)}` : viaParents(p) ? '<span class="muted">via ses parents</span>' : '<span class="muted">pas encore invité</span>'}</td>
               <td style="white-space:nowrap;text-align:right">
                 ${p.active && !viaParents(p) ? `<button class="btn ghost sm" data-link="${h(p.id)}" title="Lien personnel à lui envoyer">🔗</button>` : ''}
@@ -1644,6 +1646,9 @@ function openMember(p) {
   const dietHere = !!p && !p.email && !p.linked;
   $('#pAvBox').hidden = !p; $('#pAv').innerHTML = p ? avatarEditor('pAvIn', p) : ''; if (p) bindAvatar('pAvIn', p);
   $('#pDietBox').hidden = !dietHere; $('#pDiet').innerHTML = dietHere ? dietEditor('pDietIn', p.diet) : '';
+  $('#pPartnerBox').hidden = !p;
+  $('#pPartner').innerHTML = p ? `<option value="">Aucun</option>` + S.st.members.filter(q => q.id !== p.id && (q.active || q.id === p.partner)).sort(byName)
+    .map(q => `<option value="${h(q.id)}"${q.id === p.partner ? ' selected' : ''}>${h(q.name)}${q.partner && q.partner !== p.id ? ` (conjoint·e de ${h(M(q.partner)?.name.split(' ')[0] || '?')})` : ''}</option>`).join('') : '';
   $('#pParents').innerHTML = dietHere ? personBoxes('pParent', S.st.members.filter(q => q.active && q.id !== p.id && (q.email || q.linked)).sort(byName), new Set(p.parents)) : '';
   $('#pEmailHint').textContent = S.st.group.canMail
     ? 'Avec un courriel, la personne peut se connecter par code et recevoir l\'invitation par courriel. Sans courriel, envoie-lui son lien personnel (🔗).'
@@ -1655,6 +1660,7 @@ $('#memberForm').onsubmit = async e => {
   e.preventDefault();
   const p = memberEditing;
   const body = { name: $('#pName').value, email: $('#pEmail').value.trim(), admin: $('#pAdmin').checked, active: $('#pActive').checked, send: $('#pSend').checked, avatar: p ? readAvatar('pAvIn') : undefined };
+  if (p) body.partner = $('#pPartner').value || null;
   if (!$('#pDietBox').hidden) { body.diet = readDiet('pDietIn'); body.parents = $$('input[name=pParent]:checked').map(i => i.value); }
   try {
     if (p) { await api(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body }); toast('Enregistré'); }

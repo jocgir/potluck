@@ -2,8 +2,7 @@
 import { now, rid, json, fail, clip, normEmail, validEmail, sha256 } from './util.ts';
 import { cleanDiet } from './diet.ts';
 import { appName, esc, mailShell, senderOf, sendMail } from './mail.ts';
-import { needAdmin } from './session.ts';
-import { isGuardian } from './dishes.ts';
+import { needAdmin, actsFor, isPartner } from './session.ts';
 import { freezePast, memberOf } from './guests.ts';
 import type { Env, Ctx, MemberRow, CountRow, MemberBody } from './types.ts';
 
@@ -94,8 +93,8 @@ export async function avatarImage(env: Env, ctx: Ctx, id: string): Promise<Respo
 export async function updateMember(env: Env, ctx: Ctx, id: string, body: MemberBody): Promise<Response> {
   const p = await memberOf(env, ctx, id);
   if (id !== ctx.m.id && !ctx.m.is_admin) {
-    // Un parent responsable peut seulement indiquer les besoins alimentaires et l'avatar de son enfant.
-    if (!(await isGuardian(env, ctx.m.id, id))) needAdmin(ctx.m);
+    // Un parent responsable (ou un conjoint) peut seulement indiquer les besoins alimentaires et l'avatar de l'autre.
+    if (!(await actsFor(env, ctx.m.id, id))) needAdmin(ctx.m);
     if (body.diet === undefined && body.avatar === undefined) fail(400, 'Rien à enregistrer');
     const stmts: D1PreparedStatement[] = [];
     if (body.diet !== undefined) stmts.push(env.DB.prepare('UPDATE members SET diet=? WHERE id=?').bind(cleanDiet(body.diet), id));
@@ -108,7 +107,7 @@ export async function updateMember(env: Env, ctx: Ctx, id: string, body: MemberB
   const f = await memberFields(env, ctx, { name: body.name ?? p.name, email: admin && body.email !== undefined ? body.email : p.email }, id);
   let isAdmin = p.is_admin, active = p.active, memory = p.in_memory, diet = p.diet;
   if (body.diet !== undefined) {
-    if (id !== ctx.m.id && (p.email || p.account_id)) fail(403, 'Chacun indique lui-même ses besoins alimentaires');
+    if (id !== ctx.m.id && (p.email || p.account_id) && !(await isPartner(env, ctx.m.id, id))) fail(403, 'Chacun indique lui-même ses besoins alimentaires');
     diet = cleanDiet(body.diet);
   }
   if (admin) {
@@ -131,9 +130,22 @@ export async function updateMember(env: Env, ctx: Ctx, id: string, body: MemberB
     stmts.push(env.DB.prepare('DELETE FROM guardians WHERE child_id=?').bind(id));
     for (const x of ids) stmts.push(env.DB.prepare('INSERT INTO guardians (child_id,parent_id) VALUES (?,?)').bind(id, x));
   }
+  if (admin && body.partner !== undefined) stmts.push(...(await partnerStmts(env, ctx, id, body.partner)));
   if (body.avatar !== undefined) stmts.push(avatarStmt(env, id, body.avatar));
   await env.DB.batch(stmts);
   return json({ ok: true });
+}
+// Conjoints (organisateurs seulement) : défait les anciens liens des deux personnes, puis lie dans les deux sens.
+async function partnerStmts(env: Env, ctx: Ctx, id: string, partner: unknown): Promise<D1PreparedStatement[]> {
+  const x = partner ? String(partner) : null;
+  if (x === id) fail(400, 'Une personne ne peut pas être son propre conjoint');
+  if (x && !(await memberOf(env, ctx, x)).active) fail(400, 'Le conjoint doit être un membre actif');
+  const ids = x ? [id, x] : [id];
+  const q = ids.map(() => '?').join(',');
+  return [
+    env.DB.prepare(`DELETE FROM partners WHERE member_id IN (${q}) OR partner_id IN (${q})`).bind(...ids, ...ids),
+    ...(x ? [env.DB.prepare('INSERT INTO partners (member_id,partner_id) VALUES (?,?),(?,?)').bind(id, x, x, id)] : [])
+  ];
 }
 export async function removeMember(env: Env, ctx: Ctx, id: string): Promise<Response> {
   needAdmin(ctx.m);
@@ -142,10 +154,12 @@ export async function removeMember(env: Env, ctx: Ctx, id: string): Promise<Resp
   await freezePast(env, ctx);
   const used = (await env.DB.prepare('SELECT COUNT(*) n FROM dishes WHERE member_id=?').bind(id).first<CountRow>())!.n;
   // Un membre qui a déjà apporté des plats reste dans l'historique du groupe, mais n'y a plus accès.
-  if (used) await env.DB.prepare('UPDATE members SET active=0, email=NULL, is_admin=0, account_id=NULL, link_hash=NULL WHERE id=?').bind(id).run();
+  const unpartner = env.DB.prepare('DELETE FROM partners WHERE member_id=?1 OR partner_id=?1').bind(id);
+  if (used) await env.DB.batch([env.DB.prepare('UPDATE members SET active=0, email=NULL, is_admin=0, account_id=NULL, link_hash=NULL WHERE id=?').bind(id), unpartner]);
   else await env.DB.batch([
     env.DB.prepare('DELETE FROM members WHERE id=?').bind(id),
-    env.DB.prepare('DELETE FROM guardians WHERE child_id=?1 OR parent_id=?1').bind(id)
+    env.DB.prepare('DELETE FROM guardians WHERE child_id=?1 OR parent_id=?1').bind(id),
+    unpartner
   ]);
   return json({ ok: true, kept: !!used });
 }

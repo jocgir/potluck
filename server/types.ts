@@ -230,6 +230,7 @@ export interface MemberBody {
   diet?: Diet | null;
   avatar?: string | null;
   parents?: string[];
+  partner?: string | null;
 }
 export interface EventBody {
   title?: string;

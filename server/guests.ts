@@ -63,10 +63,11 @@ export async function setPresents(env: Env, ctx: Ctx, eventId: string, body: Pre
   await env.DB.batch(stmts);
   return json({ ok: true });
 }
-// Invité à ce repas : moi ou un de mes enfants.
+// Invité à ce repas : moi, mon conjoint ou un de mes enfants.
 export async function invitedFilter(env: Env, ctx: ViewerCtx, fam: FamilyMap): Promise<(e: Pick<EventRow, 'id' | 'audience'>) => boolean> {
   const kids = (await env.DB.prepare('SELECT child_id FROM guardians WHERE parent_id=?').bind(ctx.m.id).all<{ child_id: string }>()).results.map(r => r.child_id);
-  const ids = [ctx.m.id, ...kids], q = ids.map(() => '?').join(',');
+  const partner = (await env.DB.prepare('SELECT partner_id FROM partners WHERE member_id=?').bind(ctx.m.id).first<{ partner_id: string }>())?.partner_id;
+  const ids = [ctx.m.id, ...kids, ...(partner ? [partner] : [])], q = ids.map(() => '?').join(',');
   // Qui était à un repas (présent ou un plat apporté) le voit aussi, même s'il n'était pas sur la liste d'invités.
   const was = new Set((await env.DB.prepare(`SELECT event_id FROM attendance WHERE member_id IN (${q}) AND status<>'non' UNION SELECT event_id FROM dishes WHERE member_id IN (${q})`)
     .bind(...ids, ...ids).all<{ event_id: string }>()).results.map(r => r.event_id));

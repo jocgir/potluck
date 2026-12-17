@@ -149,14 +149,15 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
   const events = await visibleEvents(env, ctx, allEvents, fam);
   if (!events.length) fail(404, 'Aucun repas de ce groupe ne t\'est destiné pour l\'instant.');
   const ev = events.find(e => e.id === eventId) || events[0];
-  const [cats, members, dishes, reacts, guards, fams, att] = await Promise.all([
+  const [cats, members, dishes, reacts, guards, fams, att, pairs] = await Promise.all([
     env.DB.prepare('SELECT * FROM categories WHERE group_id=? ORDER BY pos, name').bind(g.id).all<CategoryRow>(),
     env.DB.prepare('SELECT m.*, (SELECT COUNT(*) FROM dishes d WHERE d.member_id=m.id) AS used FROM members m WHERE m.group_id=? ORDER BY m.name COLLATE NOCASE').bind(g.id).all<MemberRow & { used: number }>(),
     env.DB.prepare('SELECT * FROM dishes WHERE event_id=? ORDER BY created').bind(ev.id).all<DishRow>(),
     env.DB.prepare('SELECT r.dish_id, r.member_id, r.emoji FROM reactions r JOIN dishes d ON d.id=r.dish_id WHERE d.event_id=?').bind(ev.id).all<ReactionRow>(),
     env.DB.prepare('SELECT x.child_id, x.parent_id FROM guardians x JOIN members c ON c.id=x.child_id WHERE c.group_id=?').bind(g.id).all<{ child_id: string; parent_id: string }>(),
     env.DB.prepare('SELECT * FROM families WHERE group_id=? ORDER BY pos, name').bind(g.id).all<FamilyRow>(),
-    env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all<Pick<AttendanceRow, 'member_id' | 'status'>>()
+    env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all<Pick<AttendanceRow, 'member_id' | 'status'>>(),
+    env.DB.prepare('SELECT x.member_id, x.partner_id FROM partners x JOIN members p ON p.id=x.member_id WHERE p.group_id=?').bind(g.id).all<{ member_id: string; partner_id: string }>()
   ]);
   const owners = await eventOwners(env, ev.id), owned = await ownedIds(env, m.id);
   const manage = !!m.is_admin || owners.includes(m.id);
@@ -174,6 +175,9 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
   for (const x of guards.results) (parentsOf[x.child_id] ||= []).push(x.parent_id);
   const children = members.results.filter(p => p.active && (parentsOf[p.id] || []).includes(m.id))
     .map(p => ({ id: p.id, name: p.name, diet: parseDiet(p.diet) }));
+  const partnerOf = Object.fromEntries(pairs.results.map(x => [x.member_id, x.partner_id]));
+  const mate = members.results.find(p => p.id === partnerOf[m.id] && p.active);
+  const partner = mate ? { id: mate.id, name: mate.name, diet: parseDiet(mate.diet) } : null;
   const byDish: Record<string, Record<string, { n: number; mine: boolean }>> = {};
   for (const r of reacts.results) {
     const e = (byDish[r.dish_id] ||= {})[r.emoji] ||= { n: 0, mine: false };
@@ -185,7 +189,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
       ...(m.is_admin ? { mail: { own: !!g.mail_key, from: g.mail_from, platform: !!g.platform_mail && !!(env.RESEND_API_KEY || env.DEV === '1') } } : {}),
       canMail: !!(g.mail_key || (g.platform_mail && (env.RESEND_API_KEY || env.DEV === '1')))
     },
-    me: { id: m.id, name: m.name, email: m.email, admin: !!m.is_admin, manage, canCreate: !!m.is_admin || (!!(m.email || m.account_id) && !kidIds.has(m.id)), diet: parseDiet(m.diet), children },
+    me: { id: m.id, name: m.name, email: m.email, admin: !!m.is_admin, manage, canCreate: !!m.is_admin || (!!(m.email || m.account_id) && !kidIds.has(m.id)), diet: parseDiet(m.diet), children, partner },
     needs: dietSummary(coming),
     families: fams.results.map(f => ({ id: f.id, name: f.name, members: Object.keys(fam).filter(id => fam[id].includes(f.id)) })),
     guests, attendance, implied, past,
@@ -195,7 +199,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null) {
     categories: cats.results,
     members: members.results.map(p => ({
       id: p.id, name: p.name + (p.in_memory ? ' 🕊️' : ''), active: !!p.active,
-      avatar: p.avatar && !p.avatar.startsWith('data:') ? p.avatar : null, photo: p.avatar?.startsWith('data:') ? p.avatar_v || '1' : null, canLogin: !!p.email, memory: !!p.in_memory, parents: parentsOf[p.id] || [],
+      avatar: p.avatar && !p.avatar.startsWith('data:') ? p.avatar : null, photo: p.avatar?.startsWith('data:') ? p.avatar_v || '1' : null, canLogin: !!p.email, memory: !!p.in_memory, parents: parentsOf[p.id] || [], partner: partnerOf[p.id] || null,
       canOwn: !!p.active && !!(p.email || p.account_id) && !kidIds.has(p.id),
       ...(m.is_admin ? { email: p.email, admin: !!p.is_admin, invited: p.invited, lastSeen: p.last_seen, linked: !!p.account_id, linkPending: !!p.link_hash, used: p.used,
         // Les organisateurs gèrent les besoins de ceux qui ne se connectent pas (ex. les enfants).

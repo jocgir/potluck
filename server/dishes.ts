@@ -1,7 +1,7 @@
 // Dishes: adding, editing, removing and reacting to dishes.
 import { isPast, isGuest } from '../shared/audience.ts';
 import { EMOJIS, DOUBTS, TAGS, now, rid, json, fail, clip, cleanUrl } from './util.ts';
-import { eventOwners, manages } from './session.ts';
+import { eventOwners, manages, actsFor } from './session.ts';
 import { familyMap, visibleEvents, memberOf } from './guests.ts';
 import type { Env, Ctx, ViewerCtx, EventRow, DishRow, DishBody, ReactBody } from './types.ts';
 
@@ -27,13 +27,11 @@ export async function eventOf(env: Env, ctx: ViewerCtx, id: string | undefined, 
 export async function checkCategory(env: Env, ctx: ViewerCtx, id: string | null): Promise<void> {
   if (id && !(await env.DB.prepare('SELECT id FROM categories WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(400, 'Catégorie inconnue');
 }
-export const isGuardian = async (env: Env, parentId: string, childId: string): Promise<boolean> =>
-  !!(await env.DB.prepare('SELECT 1 FROM guardians WHERE child_id=? AND parent_id=?').bind(childId, parentId).first());
-// Agir au nom d'un membre : soi-même, un organisateur, ou un parent responsable de cet enfant.
+// Agir au nom d'un membre : soi-même, un organisateur, son conjoint, ou un parent responsable de cet enfant.
 export async function needActFor(env: Env, ctx: ViewerCtx, memberId: string, ev?: { id: string }): Promise<void> {
   if (memberId === ctx.m.id || ctx.m.is_admin) return;
   if (ev && (await eventOwners(env, ev.id)).includes(ctx.m.id)) return;
-  if (!(await isGuardian(env, ctx.m.id, memberId))) fail(403, 'Tu peux seulement gérer tes plats et ceux des enfants dont tu es responsable');
+  if (!(await actsFor(env, ctx.m.id, memberId))) fail(403, 'Tu peux seulement gérer tes plats, ceux de ton conjoint et ceux des enfants dont tu es responsable');
 }
 export async function createDish(env: Env, ctx: Ctx, body: DishBody): Promise<Response> {
   const ev = await eventOf(env, ctx, body.event_id, true);

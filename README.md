@@ -1,0 +1,151 @@
+# Potluck: the meal where everyone brings something
+
+*[Version française : LISEZMOI.md](LISEZMOI.md)*
+
+https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app itself is in French.
+
+Anyone can create a **group** (a family, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
+
+- **The menu**: the meal's menu, grouped by category, with the fancy names in the spotlight. You can reveal the real names, react (❤️ Love it, 🤤 Can't wait, 😍 Favourite, 🤔 Not sure, 🙅 Not for me), print, or switch to **TV mode**. Each dish can have a **link to its recipe** (📖 Recipe, opened in a new tab); the cook adds or fixes it on their dishes of past meals too (✏️ in "Past meals"). Both only show the styled menu, fitted to the chosen number of pages (or screens): the text size adapts so everything fits. When printing you also choose portrait or landscape (letter size); in TV mode, several screens rotate every 20 seconds. Printing also offers **labels**: one card per dish (fancy name, real name, cook, particulars), 4, 6, 10, 18 or 24 per page, with dotted lines to cut, flat or folded as a tent card (except the 24, too small).
+- **I'm bringing**: suggest a dish (category, real name, fancy name, note, particulars such as vegetarian or nut-free). The app warns when it looks like a dish already suggested, shows what is already in the category and points out empty categories. The 🎲 *Inspire me* button offers three fancy names to choose from, which hint at the dish without naming it (its shape, its ingredients, its category) in the meal's theme, never repeating an idea already seen (`shared/fancy.ts`). *My classics* redoes, in one click, a dish brought to another meal of the group.
+- **Who brings what**: the dishes per person, and the list of those who have not suggested anything yet.
+- **Past meals**: the group's other meals, with a search.
+- **Organize** (organizers only): the members and their invitations, the meal (title, date, place, theme, note to guests, lock), a new meal, the group's name and the dish categories.
+
+The themes: Elegant, Christmas, Autumn and maple, Summer and BBQ, Spring and Easter, Halloween, Party.
+
+The page refreshes itself every 20 seconds.
+
+## Two addresses, one app
+
+`menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. To try this skin locally, add `?habillage=noel` to the address (`?habillage=` to remove it).
+
+With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A session opened on a single address before this sharing is set again for the whole domain on the next visit (the `pl_dom` cookie records that it was done). And when Pigeon asks who is logged in, Potluck looks for the session on every address in `SITES` before asking to log in.
+
+## Our "Famille" group
+
+The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/historique.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize** so they can log in.
+
+## Logging in
+
+There is no password, and only a group's members get in. Two ways to log in, as the organizer chooses:
+
+- **Personal link** (always available, no setup): in **Organize → Members**, the 🔗 button creates a member's link. The organizer sends it however they like (text message, Messenger, email). The link logs the device in and works only once; a new one can be made when needed, which cancels the old one.
+- **Code by email** (if the group sends emails, see below): you enter your email and receive a 6-digit code valid for 10 minutes.
+
+The device then stays logged in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes. A person sees every group they are a member of, by link or by email.
+
+- Codes and session tokens are never stored in the clear: the database only holds their SHA-256 hash.
+- A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address. The app's own key is also limited to 90 emails a day (Resend's free tier is 100).
+- The session token is in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The API only accepts JSON, which blocks forms from other sites.
+- Every request checks that the person is an active member of the requested group, and that the dish, meal, category or member concerned belongs to that group.
+- Removing someone from a group removes their access. Their past dishes stay in the history.
+- A member without an email (a child, for example) cannot log in, but an organizer can bring dishes for them.
+
+## Families, guests and attendance
+
+- **Families** (Organize → Families): subsets of the group, for example in a blended family. A person can be in several families.
+- **A meal's guests** (Organize → This meal → Guests): the whole group (future members included), some families, or some people (start from the current list and tick or untick). For a past meal, this list is who was there (This meal → Present, ✏️ to change it, including former members and those in memoriam 🕊️); "Who brings what" shows the same people. As soon as families or members change, the list of past meals is frozen: a newcomer never appears in meals from before they arrived. A member only sees the meals where they, or one of their children, are invited or were present. Organizers see everything.
+- **Theme**: a drop-down list; you only see the chosen theme.
+- **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for everyone (✏️). Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
+- **Feedback on dishes**: a legend above the menu explains the reactions; in "My dishes", the cook sees the feedback received and a tip about the quantity. "📬 Reminder: come see the menu" (Organize → This meal) sends an email inviting people to give their feedback, and to answer or suggest a dish if they have not yet.
+- **Past meals**: even when locked, everyone can edit their dishes (✏️ in "I'm bringing") to say what it really was; nobody can add or remove any.
+- **Private meal** (a checkbox in This meal): only its guests (and their parents), its organizers and the group's see it. Otherwise the whole group sees the meal, but only guests can bring a dish.
+- **Attendance**: each guest answers Present / Maybe / Absent on the menu; a parent answers for their children. The allergy box only counts those who are not absent.
+- **Creating a meal**: any adult member who logs in (not children, who have a responsible parent). Its author becomes its organizer and can name co-organizers (This meal → Organizers of this meal). A meal's organizers edit it, choose its guests, manage everyone's dishes and attendance, announce it or delete it. The group's organizers keep every right.
+- **Home**: "My meals" (upcoming, with my answer) above "My groups".
+- **Announce**: an email to guests who have an email and did not answer "Absent".
+- **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
+- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`commun/groupes/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
+- **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
+
+## Emails (optional): each group has its own Resend setup
+
+Login codes and invitations are sent through [Resend](https://resend.com), **with the group's setup**: each group has its own quota and nobody is limited by the others.
+
+- **Create a group** offers two modes: "Personal links" (created right away, nothing to set up) or "Emails with my Resend key" (a key and a sender address whose domain is verified at Resend; the confirmation code is sent with that setup, which proves it works).
+- **Organize → Emails**: an organizer changes the address or the key. The new setup is only saved after a test email is sent successfully.
+- Keys are encrypted in the database (AES-GCM, with the `CONFIG_KEY` secret) and never sent back to the browser.
+- A person's login code is sent with the setup of one of their groups, preferably a group that has its own key.
+- **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. The "Famille" group is marked from the start; for another of our groups:
+  ```bash
+  scripts/courriels-potluck.sh <group-id> on
+  ```
+  Such a group can still use its own key, which takes priority.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `public/index.html` | The page (HTML only: structure and dialogs) |
+| `public/style.css` | The styles |
+| `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js`, a generated file that is not in git |
+| `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
+| `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
+| `commun/groupes/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests. It is a **copy** of the `descaps-commun` repository: never edit it here; change `descaps-commun`, then copy again (`node ../descaps-commun/scripts/copier.mjs .`). `test/commun.test.ts` checks that the copy is up to date when that repository sits next to this one |
+| `shared/audience.ts` | The guest rules (in `commun/groupes/audience.ts`), tested in `test/audience.test.ts` |
+| `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
+| `schema.sql` | The D1 database tables |
+| `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
+| `scripts/historique.json` | The menus copied from the Google Sheets spreadsheet |
+| `scripts/seed.mjs` | Generates `seed.sql` from `historique.json` (`npm run seed`) |
+| `scripts/lien-organisateur.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
+| `scripts/courriels-potluck.sh` | Grants or removes a group's use of the app's Resend key |
+| `wrangler.toml` | The Cloudflare configuration |
+
+## Try it locally
+
+```bash
+npm install
+npm run db:local
+scripts/lien-organisateur.sh "Alex" --local   # prints a link to enter as organizer
+npm run dev
+```
+
+Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simule` as the Resend key.
+
+`npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
+
+## Tests
+
+```bash
+npm test
+npm run typecheck
+```
+
+The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, families that do not change the past, private meals, organizers. They also run on GitHub for every PR.
+
+`npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
+
+## Putting it online
+
+This is already done. For reference, here are the first-time steps:
+
+1. `npx wrangler d1 create potluck`, then copy the `database_id` into `wrangler.toml`.
+2. `npm run db:remote`: creates the tables and imports the "Famille" group.
+3. `npx wrangler pages project create potluck --production-branch main`
+4. Secrets:
+   ```bash
+   npx wrangler pages secret put CONFIG_KEY --project-name potluck   # encrypts the groups' keys: never change it
+   npx wrangler pages secret put PEPPER --project-name potluck
+   npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # our key, for our groups
+   ```
+5. `npm run deploy`: bundles the UI (`src/ui/` → `public/app.js`), builds `dist/` (a copy of `public/` where `index.html` loads `app.js` and `style.css` with a content hash, `?v=…`, so each deploy is seen right away), then puts it online.
+6. Custom domains: **Workers & Pages → potluck → Custom domains**: `potluck.descaps.ca` and `menu-noel.descaps.ca`.
+7. `scripts/lien-organisateur.sh "Alex"` makes the member "Alex" of the "Famille" group an organizer and prints their personal link. After that, everything happens in the app. For another group, pass its id as the 2nd argument.
+
+**For an update**, redo step 5 only: `npm run deploy`.
+
+### Our Resend key (for our groups)
+
+1. Create a free account at https://resend.com.
+2. **Domains → Add domain → `descaps.ca`**, then add the DNS records it shows in Cloudflare. Resend can also add them itself with its Cloudflare button.
+3. **API Keys → Create API key** (*Sending access* permission), then save it with the command of step 4. Do not paste it anywhere else.
+
+Our groups' sender address is set by `MAIL_FROM` in `wrangler.toml` (`potluck@descaps.ca`). The displayed name becomes "Menu de Noël" for emails sent from menu-noel.descaps.ca.
+
+If `CONFIG_KEY` is lost or changed, the keys already saved by groups can no longer be read: their organizers will have to enter them again in **Organize → Emails**.
+
+## One login for the apps of descaps.ca
+
+With `COOKIE_DOMAIN = "descaps.ca"` (in `wrangler.toml`), the session cookie is valid for the whole domain: [Pigeon](https://github.com/jocgir/pigeon) recognizes who is logged in, without logging in again. On pages.dev and locally, each site keeps its own cookie. Browsers that still have the old cookie, valid only for potluck.descaps.ca, get the new one on their next visit. They also get it right away through `/api/auth/partage?retour=…`, the address where Pigeon sends people to log in.

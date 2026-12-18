@@ -1,10 +1,15 @@
 // Sessions and permissions: who is logged in, their membership, who may manage what.
-import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookie, sessionCookie } from './util.ts';
+import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
 import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
 
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
-  const token = readCookie(req, COOKIE);
-  if (!token) return null;
+  for (const token of readCookies(req, COOKIE)) {
+    const u = await userOf(env, token);
+    if (u) return u;
+  }
+  return null;
+}
+async function userOf(env: Env, token: string): Promise<User | null> {
   const hash = await sha256(token);
   const s = await env.DB.prepare('SELECT * FROM sessions WHERE hash=?').bind(hash).first<SessionRow>();
   if (!s) return null;
@@ -47,7 +52,8 @@ export async function membership(env: Env, user: User, groupId: string): Promise
   if (!m) return fail(403, 'Tu ne fais pas partie de ce groupe. Demande une invitation à son organisateur.');
   const g = await env.DB.prepare('SELECT * FROM groups WHERE id=?').bind(groupId).first<GroupRow>();
   if (!g) return fail(404, 'Ce groupe n\'existe plus');
-  if (!m.last_seen || Date.parse(m.last_seen) < Date.now() - 3600000)
+  // Dernière connexion, à la minute près (Pigeon la note aussi, sur le même membre).
+  if (!m.last_seen || Date.parse(m.last_seen) < Date.now() - 60000)
     await env.DB.prepare('UPDATE members SET last_seen=? WHERE id=?').bind(now(), m.id).run();
   return { m, g, user };
 }

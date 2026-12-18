@@ -1,7 +1,7 @@
 // Logging in: email codes, personal member links and device links.
-import { CODE_MINUTES, LIMITS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits } from './util.ts';
+import { CODE_MINUTES, LIMITS, SESSION_DAYS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits, safeReturn, redirect, sessionCookie } from './util.ts';
 import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle, type Sender } from './mail.ts';
-import { newSession, accountByEmail, newAccount } from './session.ts';
+import { newSession, accountByEmail, newAccount, currentUser } from './session.ts';
 import type { Env, User, GroupRow, LoginCodeRow, MemberRow, DeviceLinkRow, EmailBody, CodeBody, TokenBody } from './types.ts';
 
 export async function requestCode(env: Env, req: Request, body: EmailBody): Promise<Response> {
@@ -85,4 +85,16 @@ export async function useDeviceLink(env: Env, req: Request, body: TokenBody): Pr
   const sess = await newSession(env, req, row.account_id);
   await env.DB.batch([env.DB.prepare('DELETE FROM device_links WHERE hash=?').bind(hash), sess.stmt]);
   return json({ ok: true }, 200, { 'set-cookie': sess.cookie });
+}
+
+/** GET /api/auth/partage?retour=…[&silencieux=1] : another app of the domain (Pigeon) sends people here to log in.
+ *  Logged in: the session cookie is set again, for the whole domain, then back to `retour`.
+ *  Not logged in: back with ?pl=0 when silencieux, otherwise the login page, which comes back here afterwards. */
+export async function shareSession(env: Env, req: Request): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const back = safeReturn(q.get('retour'), req, env.COOKIE_DOMAIN, !!env.DEV) || fail(400, 'Adresse de retour refusée');
+  const user = await currentUser(env, req);
+  if (user) return redirect(back, sessionCookie(user.token, SESSION_DAYS * 86400));
+  if (q.get('silencieux')) { const u = new URL(back); u.searchParams.set('pl', '0'); return redirect(u.href); }
+  return redirect('/?retour=' + encodeURIComponent(back));
 }

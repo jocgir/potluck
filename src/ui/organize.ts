@@ -1,7 +1,7 @@
 // View: Organiser (members, mail, group, meal, families, categories).
 import type { AddMemberResponse, Diet, IdResponse, MeResponse, RemoveMemberResponse, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
 import type { Audience } from '../../shared/audience.ts';
-import { $, $$, ago, h, store, toast } from './dom.ts';
+import { $, $$, ago, h, lastSeen, store, toast } from './dom.ts';
 import { api, fail } from './api.ts';
 import { activeMembers, byName, editList, namePills, personBoxes } from './people.ts';
 import { audienceEditor, bindAudience } from './audience.ts';
@@ -54,7 +54,7 @@ export function viewAdmin(): void {
             <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
               <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? '<span class="pill gold">organisateur</span>' : ''}
                 <div class="small muted">${p.email ? h(p.email) : p.parents.length ? `géré par ${h(p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', '))}` : 'sans courriel'}</div>${p.partner && M(p.partner) ? `<div class="small muted">💞 ${h(M(p.partner)!.name.split(' ')[0])}</div>` : ''}</td>
-              <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `✅ ${ago(p.lastSeen)}` : p.linkPending ? '🔗 lien pas encore ouvert' : p.invited ? `✉️ invité ${ago(p.invited)}` : viaParents(p) ? '<span class="muted">via ses parents</span>' : '<span class="muted">pas encore invité</span>'}</td>
+              <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `<span title="Dernière connexion, à Potluck ou à Pigeon">✅ ${lastSeen(p.lastSeen)}</span>` : p.linkPending ? '🔗 lien pas encore ouvert' : p.invited ? `✉️ invité ${ago(p.invited)}` : viaParents(p) ? '<span class="muted">via ses parents</span>' : '<span class="muted">pas encore invité</span>'}</td>
               <td style="white-space:nowrap;text-align:right">
                 ${p.active && !viaParents(p) ? `<button class="btn ghost sm" data-link="${h(p.id)}" title="Lien personnel à lui envoyer">🔗</button>` : ''}
                 ${p.email && p.active && st.group.canMail ? `<button class="btn ghost sm" data-invite="${h(p.id)}" title="Envoyer l'invitation par courriel">✉️</button>` : ''}

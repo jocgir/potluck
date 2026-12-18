@@ -10,6 +10,7 @@ export interface Env {
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
   DEV?: string;
+  COOKIE_DOMAIN?: string;
 }
 
 // ---------- D1 rows (one interface per table) ----------

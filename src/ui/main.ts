@@ -10,7 +10,7 @@ import './dishes.ts';
 import './themes.ts';
 import './state.ts';
 import './avatar.ts';
-import { showLogin } from './login.ts';
+import { showLogin, retour, goBack } from './login.ts';
 import { start } from './nav.ts';
 import './home.ts';
 import './create.ts';
@@ -22,7 +22,9 @@ import './who.ts';
 import './history.ts';
 import './organize.ts';
 
-start(true).catch(() => showLogin());
+// Venu d'une autre app pour se connecter : si c'est déjà fait, on y retourne tout de suite.
+if (retour) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());
+else start(true).catch(() => showLogin());
 
 // A "Fermer" button (data-close) closes its dialog; the shared link selects itself when clicked.
 document.addEventListener('click', e => { const b = (e.target as Element).closest('[data-close]'); if (b) b.closest('dialog')?.close(); });

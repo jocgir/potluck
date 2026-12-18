@@ -16,14 +16,15 @@
 //   PEPPER          sel secret ajouté au hachage des codes (secret)
 //   RESEND_API_KEY  clé Resend de l'app, pour nos groupes seulement (secret)
 //   MAIL_FROM       expéditeur de nos groupes, ex. « Potluck <potluck@descaps.ca> »
+//   COOKIE_DOMAIN   ex. descaps.ca : la session vaut pour tout le domaine (Pigeon la reconnaît)
 //   DEV=1           en local seulement : les courriels des groupes platform_mail et la
 //                   clé « simule » ne partent pas ; le code est renvoyé à l'écran
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, HttpError, fail, sha256, readCookie, sessionCookie } from '../../server/util.ts';
+import { SESSION_DAYS, COOKIE, json, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
-import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink } from '../../server/login.ts';
+import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
 import { createDish, updateDish, deleteDish, react } from '../../server/dishes.ts';
 import { setOwners, setPresents, memberOf } from '../../server/guests.ts';
@@ -32,7 +33,18 @@ import { saveEvent, deleteEvent, saveFamilies, setAttendance, announce, saveCate
 import type { Env } from '../../server/types.ts';
 
 // ---------- routeur ----------
-export async function onRequest({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
+export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promise<Response> {
+  const res = await handle(ctx);
+  const domain = cookieDomain(ctx.request, ctx.env.COOKIE_DOMAIN);
+  const set = res.headers.getSetCookie();
+  if (!domain || !set.length) return res;
+  // La session vaut pour tout le domaine ; l'ancien témoin, propre à ce site, est effacé.
+  const out = new Response(res.body, res);
+  out.headers.delete('set-cookie');
+  for (const c of set.flatMap(c => shareCookie(c, domain))) out.headers.append('set-cookie', c);
+  return out;
+}
+async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
   const parts = ([] as string[]).concat(params.path || []);
   const method = req.method;
   try {
@@ -53,9 +65,9 @@ export async function onRequest({ request: req, env, params }: EventContext<Env,
       if (b === 'link' && method === 'POST') return await useMemberLink(env, req, await currentUser(env, req), body);
       if (b === 'device' && method === 'POST') return await useDeviceLink(env, req, body);
       if (b === 'create-group' && method === 'POST') return await createLinkGroup(env, req, await currentUser(env, req), body);
+      if (b === 'partage' && method === 'GET') return await shareSession(env, req);
       if (b === 'logout' && method === 'POST') {
-        const t = readCookie(req, COOKIE);
-        if (t) await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha256(t)).run();
+        for (const t of readCookies(req, COOKIE)) await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha256(t)).run();
         return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
       }
     }

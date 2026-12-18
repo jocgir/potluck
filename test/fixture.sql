@@ -28,3 +28,6 @@ INSERT INTO events (id,group_id,title,theme,date,locked,confidential,audience,cr
 -- Carl brought a dish to the past meal without being on its list (family A).
 INSERT INTO dishes (id,group_id,event_id,member_id,real_name,created) VALUES
   ('d1','G','past','carl','Tarte','2021-12-20T00:00:00.000Z');
+-- A group created in another app (e.g. Pigeon): no meal yet.
+INSERT INTO groups (id,name,created) VALUES ('Z','Sans repas','2026-12-01T00:00:00.000Z');
+INSERT INTO members (id,group_id,name,email,is_admin,active,created) VALUES ('zadmin','Z','Alice','alice@example.test',1,1,'2026-12-01T00:00:00.000Z');

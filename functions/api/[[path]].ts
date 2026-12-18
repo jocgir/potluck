@@ -22,7 +22,7 @@
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
+import { SESSION_DAYS, COOKIE, json, Refus, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
@@ -33,15 +33,24 @@ import { saveEvent, deleteEvent, saveFamilies, setAttendance, announce, saveCate
 import type { Env } from '../../server/types.ts';
 
 // ---------- routeur ----------
+const SHARED = 'pl_dom';
 export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promise<Response> {
   const res = await handle(ctx);
   const domain = cookieDomain(ctx.request, ctx.env.COOKIE_DOMAIN);
   const set = res.headers.getSetCookie();
+  // Une session ouverte avant le partage ne vaut que pour cette adresse (ex. menu-noel) : on la repose une fois
+  // pour tout le domaine, pour que les autres apps (Pigeon) la voient. Le témoin pl_dom note que c'est fait.
+  if (domain && !set.length && !readCookies(ctx.request, SHARED).length && readCookies(ctx.request, COOKIE).length) {
+    const user = await currentUser(ctx.env, ctx.request).catch(() => null);
+    if (user) set.push(sessionCookie(user.token, SESSION_DAYS * 86400));
+  }
   if (!domain || !set.length) return res;
   // La session vaut pour tout le domaine ; l'ancien témoin, propre à ce site, est effacé.
   const out = new Response(res.body, res);
   out.headers.delete('set-cookie');
   for (const c of set.flatMap(c => shareCookie(c, domain))) out.headers.append('set-cookie', c);
+  if (set.some(c => c.startsWith(COOKIE + '=') && !c.includes('Max-Age=0')))
+    out.headers.append('set-cookie', `${SHARED}=1; Path=/; Domain=${domain}; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`);
   return out;
 }
 async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
@@ -126,7 +135,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     if (user.refresh) res.headers.append('set-cookie', sessionCookie(user.token, SESSION_DAYS * 86400));
     return res;
   } catch (err) {
-    if (err instanceof HttpError) return json({ error: err.message }, err.status);
+    if (err instanceof Refus) return json({ error: err.message }, err.status);
     console.log((err as Error | null)?.stack || err);
     return json({ error: 'Erreur du serveur' }, 500);
   }

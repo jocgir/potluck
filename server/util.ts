@@ -10,10 +10,7 @@ export const DOUBTS = ['🤔', '🙅'];
 export const TAGS = ['vege', 'sans-gluten', 'sans-noix', 'sans-lactose', 'epice', 'alcool'];
 export const THEMES = ['neutre', 'noel', 'automne', 'ete', 'printemps', 'halloween', 'fete'];
 export const LIMITS = { perEmailHour: 6, perIpHour: 15, perDay: 90 }; // perDay : clé de l'app seulement
-export const DEFAULT_CATEGORIES: [string, string][] = [
-  ['Entrées', '🥗'], ['Plats principaux', '🍲'], ['Accompagnements', '🥔'], ['Salades', '🥬'],
-  ['Desserts', '🍰'], ['Boissons', '🥤'], ['Autres', '🧺']
-];
+export const DEFAULT_CATEGORIES: [string, string][] = CATS;
 export const now = (): string => new Date().toISOString();
 export const rid = (n = 12): string => {
   const b = crypto.getRandomValues(new Uint8Array(n));
@@ -22,10 +19,10 @@ export const rid = (n = 12): string => {
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
-export class HttpError extends Error {
-  status: number;
-  constructor(status: number, msg: string) { super(msg); this.status = status; }
-}
+// Un refus du code commun des groupes (descaps-commun) est aussi un HttpError : le routeur les rend pareil.
+import { Refus, DEFAULT_CATEGORIES as CATS } from '../commun/groupes/outils.ts';
+export { Refus };
+export class HttpError extends Refus {}
 export function fail(status: number, msg: string): never { throw new HttpError(status, msg); }
 export const clip = (s: unknown, n: number): string | null => (s == null ? null : String(s).trim().slice(0, n)) || null;
 // Lien vers une recette : http(s) seulement ; « www.site.com/x » devient https://www.site.com/x.

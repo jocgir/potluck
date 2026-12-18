@@ -196,3 +196,11 @@ test('another app of the domain sends people here to log in, and gets them back'
   const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=perime; ' + await as(ADMIN) } });
   assert.equal(me.status, 200);
 });
+
+test('a group created in another app has no meal yet: its organizers create the first one here', async () => {
+  const r = await api(ADMIN, 'GET', 'groups/Z/state');
+  assert.equal(r.status, 409);
+  assert.match(r.body.error, /pas encore de repas/);
+  assert.equal((await api(ADMIN, 'POST', 'groups/Z/events', { title: 'Premier repas', date: '2030-01-01' })).status, 200);
+  assert.equal((await api(ADMIN, 'GET', 'groups/Z/state')).body.event.title, 'Premier repas');
+});

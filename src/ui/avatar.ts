@@ -1,6 +1,7 @@
 // Avatars: the round badge of a person, and the photo or emoji picker.
 import { $, $$, colorOf, h, toast } from './dom.ts';
 import { S } from './state.ts';
+import { L } from './i18n.ts';
 
 /** What a badge needs: a photo version, else an emoji, else the initial of the name. */
 export interface AvatarPerson {
@@ -11,7 +12,7 @@ export interface AvatarPerson {
   avatar?: string | null;
 }
 
-// Pastille d'une personne : sa photo, son emoji, sinon son initiale sur une couleur stable.
+// A person's badge: their photo, their emoji, else their initial on a stable color.
 export function av(p: AvatarPerson | null | undefined, s = 22): string {
   if (!p) return '';
   const st = `width:${s}px;height:${s}px`;
@@ -19,14 +20,14 @@ export function av(p: AvatarPerson | null | undefined, s = 22): string {
   if (p.avatar) return `<span class="av" style="${st};font-size:${Math.round(s * .7)}px" aria-hidden="true">${h(p.avatar)}</span>`;
   return `<span class="av ini" style="${st};font-size:${Math.round(s * .46)}px;background:${colorOf(p.name)}" aria-hidden="true">${h((p.full || p.name || '?').trim()[0].toUpperCase())}</span>`;
 }
-// Choisir sa photo (réduite à 128 px dans le navigateur) ou un emoji. readAvatar() : undefined si rien n'a changé.
+// Picking a photo (shrunk to 128 px in the browser) or an emoji. readAvatar(): undefined if nothing changed.
 export const AV_EMOJIS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🦊', '🐻', '🐱', '🐶', '🦄', '🐧', '🌟', '🧑‍🍳', '🍰', '🍷'];
 export function avatarEditor(id: string, p: AvatarPerson | null | undefined): string {
   return `<div class="avEd" id="${id}"><span class="avPrev">${av(p, 52)}</span>
-    <label class="btn ghost sm" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" hidden></label>
-    <input class="avEmoji" maxlength="16" placeholder="ou un emoji" value="${h(p?.avatar || '')}" aria-label="Emoji">
-    <button type="button" class="btn ghost sm avClear">Enlever</button>
-    <div class="avPick">${AV_EMOJIS.map(e => `<button type="button" data-av="${e}" title="Choisir ${e}">${e}</button>`).join('')}</div></div>`;
+    <label class="btn ghost sm" style="cursor:pointer">${L.avatar.photo}<input type="file" accept="image/*" hidden></label>
+    <input class="avEmoji" maxlength="16" placeholder="${h(L.avatar.emojiPlaceholder)}" value="${h(p?.avatar || '')}" aria-label="${h(L.avatar.emoji)}">
+    <button type="button" class="btn ghost sm avClear">${L.avatar.clear}</button>
+    <div class="avPick">${AV_EMOJIS.map(e => `<button type="button" data-av="${e}" title="${h(L.avatar.choose(e))}">${e}</button>`).join('')}</div></div>`;
 }
 export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void {
   const box = $('#' + id); if (!box) return;
@@ -39,7 +40,7 @@ export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void
       c.width = c.height = 128;
       c.getContext('2d')!.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 128, 128);
       emoji.value = ''; show(c.toDataURL('image/jpeg', .82));
-    } catch { toast('Impossible de lire cette image', true); }
+    } catch { toast(L.avatar.unreadable, true); }
   };
   emoji.oninput = () => show(emoji.value.trim());
   $('.avClear', box).onclick = () => { emoji.value = ''; show(''); };

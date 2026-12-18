@@ -3,7 +3,7 @@ import type { MeResponse, StateResponse, StateMember, HistoryDish, HistoryRespon
 import { api } from './api.ts';
 import { THEMES, type Theme } from './themes.ts';
 
-export type View = 'menu' | 'apporter' | 'qui' | 'passes' | 'organiser';
+export type View = 'menu' | 'bring' | 'who' | 'past' | 'organize';
 /** A member as the UI shows it: `name` is shortened (see shortNames), `full` keeps the full name. */
 export interface Member extends StateMember {
   full: string;
@@ -26,7 +26,7 @@ interface OfMember {
   member_id: string;
 }
 
-// ---------- état ----------
+// ---------- state ----------
 export const S: {
   me: MeResponse | null;
   st: GroupState | null;
@@ -43,16 +43,16 @@ export function cur(): GroupState {
 }
 export const M = (id: string | null | undefined): Member | undefined => cur().members.find(p => p.id === id);
 export const evOf = (id: string) => cur().events.find(e => e.id === id);
-// Enfant sans courriel ni accès à lui : ses parents s'occupent de tout (pour lui donner un accès plus tard, ajouter son courriel avec ✏️).
+// A child with no email nor access of their own: their parents handle everything (to give them access later, add their email with ✏️).
 export const viaParents = (p: Member): boolean => !!(p.parents?.length && !p.email && !p.linked && !p.lastSeen && !p.linkPending && !p.invited);
-// Login status of an active member, as shown in the "Connexion" column: in, out (not yet) or parents (children who don't log in).
+// Login status of an active member, as shown in the "Login" column: in, out (not yet) or parents (children who don't log in).
 export const loginStatus = (p: Member): 'in' | 'parents' | 'out' => p.lastSeen && (p.linked || p.email) ? 'in' : viaParents(p) ? 'parents' : 'out';
-// Ceux pour qui j'agis : mon conjoint et les enfants dont je suis responsable.
+// Those I act for: my partner and the children I am responsible for.
 export const actFor = (): PersonDiet[] => [...(cur().me.partner ? [cur().me.partner as PersonDiet] : []), ...(cur().me.children || [])];
-// « Les miens » : moi et ceux pour qui j'agis.
+// "Mine": me and those I act for.
 export const myIds = (): Set<string> => new Set([cur().me.id, ...actFor().map(c => c.id)]);
 export const isOurs = (d: OfMember): boolean => myIds().has(d.member_id);
-export const boss = (): boolean => cur().me.manage; // organisateur du groupe ou de ce repas
+export const boss = (): boolean => cur().me.manage; // organizer of the group or of this meal
 export const invitedHere = (): boolean => boss() || [...myIds()].some(id => cur().guests.includes(id));
 export const locked = (): boolean => !!cur().event.locked && !boss();
 export const canEdit = (d: OfMember): boolean => (isOurs(d) || boss()) && (!locked() || cur().past);
@@ -66,8 +66,8 @@ export async function load(eventId: string | null, stale: () => boolean = () => 
   S.st = st;
   shortNames(st.members);
 }
-// Partout, le prénom suffit ; si deux membres ont le même prénom : « Nadia B. », et le nom
-// complet seulement si l'initiale ne suffit pas. Le nom complet reste dans p.full.
+// Everywhere, the first name is enough; if two members share a first name: "Maude G.", and the full name
+// only if the initial is not enough. The full name stays in p.full.
 export function shortNames(members: Member[]): void {
   const parts = (p: Member) => { const [f, ...rest] = p.name.replace(/ 🕊️$/, '').split(' '); return [f, rest.join(' ')]; };
   const count = (key: (p: Member) => string) => { const n: Record<string, number> = {}; for (const p of members) { const k = key(p).toLowerCase(); n[k] = (n[k] || 0) + 1; } return n; };

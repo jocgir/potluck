@@ -76,6 +76,8 @@ export async function route(): Promise<void> {
     S.gid = null; S.st = null;
     if (e.status === 401) return;
     applyTheme('neutre'); chromeHome();
+    // Un groupe sans repas (créé ailleurs, ex. dans Pigeon) : on crée le premier repas ici.
+    if (e.status === 409) return firstMeal(g, e.message);
     $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">← Mes groupes</a></p></div>`;
     return;
   }
@@ -83,6 +85,22 @@ export async function route(): Promise<void> {
   if (S.view === 'organiser' && !cur().me.manage) S.view = 'menu';
   render(true);
   startPoll();
+}
+function firstMeal(g: string, msg: string): void {
+  $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><h1>${h(msg)}</h1>
+    <p class="muted">Ce groupe a été créé ailleurs (par exemple dans Pigeon). Crée son premier repas : tu pourras ensuite y inviter qui tu veux.</p>
+    <form class="card" id="firstMeal" style="margin-top:16px">
+      <label class="f" for="fmTitle" style="margin-top:0">Titre du premier repas</label>
+      <input type="text" id="fmTitle" required maxlength="80" placeholder="Ex. : Réveillon ${new Date().getFullYear()}">
+      <label class="f" for="fmDate">Date</label><input type="date" id="fmDate">
+      <p class="banner err" id="fmErr" hidden></p>
+      <button class="btn" style="margin-top:14px">Créer le repas</button></form>
+    <p><a href="#/">← Mes groupes</a></p></div>`;
+  $('#firstMeal').onsubmit = async ev => {
+    ev.preventDefault();
+    try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
+    catch (x) { const el = $('#fmErr'); el.textContent = (x as Error).message; el.hidden = false; }
+  };
 }
 export function chromeHome(): void {
   $('#brand').innerHTML = `<span class="logo">${SKIN.logo}</span><span><b>${SKIN.name}</b><small>${h(S.me?.email || '')}</small></span>`;

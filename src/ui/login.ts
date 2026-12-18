@@ -4,12 +4,20 @@ import { $, store, toast } from './dom.ts';
 import { applyTheme } from './themes.ts';
 import { start, stopPoll } from './nav.ts';
 
+// ---------- connexion pour une autre app du domaine ----------
+// Pigeon (ou une autre app de descaps.ca) envoie ici avec ?retour=… : une fois connecté, on y retourne,
+// en passant par /api/auth/partage, qui pose le témoin pour tout le domaine.
+export const retour = new URLSearchParams(location.search).get('retour');
+export const goBack = (): void => { location.href = '/api/auth/partage?retour=' + encodeURIComponent(retour as string); };
+const retourHost = (): string => { try { return new URL(retour as string).hostname; } catch { return ''; } };
+
 // ---------- connexion ----------
 export let loginEmail = store.get('email', '');
 export const setLoginEmail = (v: string): void => { loginEmail = v; };
 export function showLogin(): void {
   stopPoll(); applyTheme('neutre');
   $('#appView').hidden = true; $('#loginView').hidden = false;
+  if (retour && !$('#retourNote')) $('#emailForm').insertAdjacentHTML('beforebegin', `<p id="retourNote" class="hint">Connecte-toi pour continuer vers <b></b>.</p>`), ($('#retourNote b').textContent = retourHost());
   $<HTMLInputElement>('#loginEmail').value = loginEmail; $('#emailForm').hidden = false; $('#codeForm').hidden = true; $('#loginErr').hidden = true;
   setTimeout(() => $('#loginEmail').focus(), 50);
 }
@@ -39,5 +47,6 @@ $('#codeForm').onsubmit = async e => {
   const r = await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: loginEmail, code: $<HTMLInputElement>('#loginCode').value }) });
   const d: Partial<ErrorResponse> = await r.json().catch(() => ({}));
   if (!r.ok) { loginError(d.error || 'Erreur'); $<HTMLInputElement>('#loginCode').select(); return; }
+  if (retour) { goBack(); return; }
   start(true);
 };

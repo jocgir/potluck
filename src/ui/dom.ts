@@ -25,6 +25,12 @@ export const ago = (iso: string | null | undefined): string => {
   if (d < 1) return 'aujourd\'hui'; if (d < 2) return 'hier'; if (d < 30) return `il y a ${Math.floor(d)} jours`;
   return new Date(iso).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' });
 };
+/** Date et heure exactes d'une connexion : « mer. 17 déc. à 14 h 32 », avec l'année si ce n'est pas celle-ci. */
+export const lastSeen = (iso: string): string => {
+  const d = new Date(iso), y = d.getFullYear() !== new Date().getFullYear();
+  const day = d.toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
+  return `${day} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+};
 export const COLORS = ['#a3132b', '#1f5f3f', '#b7791f', '#6b3fa0', '#1c6e8c', '#b5476b', '#4d6b1f', '#8c4a1c'];
 export const colorOf = (s: unknown): string => COLORS[[...String(s)].reduce((a, c) => a + (c.codePointAt(0) as number), 0) % COLORS.length];
 export const initial = (n: string | null | undefined): string => (n || '?').trim().charAt(0).toUpperCase();

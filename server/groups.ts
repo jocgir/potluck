@@ -1,6 +1,7 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
 import { parseAud, today, isPast, isInvited, isGuest, inPastList, audienceText } from '../shared/audience.ts';
-import { CODE_MINUTES, LIMITS, DEFAULT_CATEGORIES, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
+import { newGroupStmts } from '../commun/groupes/index.ts';
+import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
 import { parseDiet, dietSummary } from './diet.ts';
 import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
@@ -107,17 +108,14 @@ export async function createVerify(env: Env, req: Request, body: CodeBody): Prom
   const p: PendingGroupPayload = JSON.parse(row.payload);
   const accountId = await accountByEmail(env, email);
   const sess = await newSession(env, req, accountId);
-  const g = rid(9), m = rid(9), e = rid(9), t = now();
-  const stmts = [
-    env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email),
-    env.DB.prepare('INSERT INTO groups (id,name,created,created_by,mail_key,mail_from) VALUES (?,?,?,?,?,?)').bind(g, p.name, t, accountId, p.key, p.from),
-    env.DB.prepare('INSERT INTO members (id,group_id,name,email,account_id,is_admin,active,created,last_seen) VALUES (?,?,?,?,?,1,1,?,?)').bind(m, g, p.memberName, email, accountId, t, t),
-    env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)').bind(e, g, p.title, p.theme, p.date, p.place, t),
+  // Le groupe, son propriétaire et ses catégories (code commun), puis le premier repas et la session.
+  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from });
+  const g = n.groupId;
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts,
+    env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)').bind(rid(9), g, p.title, p.theme, p.date, p.place, now()),
     sess.stmt
-  ];
-  DEFAULT_CATEGORIES.forEach(([n, em], i) =>
-    stmts.push(env.DB.prepare('INSERT INTO categories (id,group_id,name,emoji,pos) VALUES (?,?,?,?,?)').bind(rid(6), g, n, em, i)));
-  await env.DB.batch(stmts);
+  ]);
   return json({ id: g }, 200, { 'set-cookie': sess.cookie });
 }
 // Groupe sans courriels : créé tout de suite ; on y entre par les liens personnels.
@@ -129,25 +127,24 @@ export async function createLinkGroup(env: Env, req: Request, user: User | null,
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'creer:' + ip, 10, 3600000, 'Trop de groupes créés depuis cet appareil. Réessaie dans une heure.');
   const accountId = user ? user.id : await newAccount(env);
-  const g = rid(9), m = rid(9), e = rid(9), t = now();
-  const stmts = [
-    env.DB.prepare('INSERT INTO groups (id,name,created,created_by) VALUES (?,?,?,?)').bind(g, name, t, accountId),
-    env.DB.prepare('INSERT INTO members (id,group_id,name,account_id,is_admin,active,created,last_seen) VALUES (?,?,?,?,1,1,?,?)').bind(m, g, memberName, accountId, t, t),
+  const n = newGroupStmts(env.DB, { accountId, name, memberName });
+  const g = n.groupId;
+  const stmts = [...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)')
-      .bind(e, g, title, theme(body.theme), validDate(body.date), clip(body.place, 120), t)
-  ];
-  DEFAULT_CATEGORIES.forEach(([n, em], i) =>
-    stmts.push(env.DB.prepare('INSERT INTO categories (id,group_id,name,emoji,pos) VALUES (?,?,?,?,?)').bind(rid(6), g, n, em, i)));
+      .bind(rid(9), g, title, theme(body.theme), validDate(body.date), clip(body.place, 120), now())];
   let cookie: string | undefined;
   if (!user) { const sess = await newSession(env, req, accountId); stmts.push(sess.stmt); cookie = sess.cookie; }
   await env.DB.batch(stmts);
   return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
 }
+export const NO_MEAL_YET = 'Ce groupe n\'a pas encore de repas.';
 export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Promise<StateResponse> {
   const { m, g } = ctx;
   const fam = await familyMap(env, g.id);
   const allEvents = (await env.DB.prepare('SELECT * FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(g.id).all<EventRow>()).results;
   const events = await visibleEvents(env, ctx, allEvents, fam);
+  // Un groupe tout neuf (créé dans une autre app, ex. Pigeon) n'a pas encore de repas : on propose d'en créer un.
+  if (!allEvents.length) fail(409, NO_MEAL_YET);
   if (!events.length) fail(404, 'Aucun repas de ce groupe ne t\'est destiné pour l\'instant.');
   const ev = events.find(e => e.id === eventId) || events[0];
   const [cats, members, dishes, reacts, guards, fams, att, pairs] = await Promise.all([

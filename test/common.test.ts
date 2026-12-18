@@ -1,12 +1,16 @@
-// The group rules come from descaps-commun (copied into commun/; TODO: common/ once descaps-commun is in English). When that repository sits next to this one,
-// the copy must be identical: change descaps-commun, then copy again (node ../descaps-commun/scripts/copier.mjs .).
+// The group rules come from descaps-common (formerly descaps-commun). When that repository sits next to this one,
+// the copy must be identical: change descaps-common, then copy again (node ../descaps-common/scripts/copy.mjs .).
+// TODO: this app still holds the older French copy in commun/. Once jocgir/descaps-common#1 merges, copy again
+// (that writes common/ and common/ORIGIN), delete commun/, and this test runs again.
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const script = '../descaps-commun/scripts/copier.mjs';
-test('the copy of the shared group code is up to date', { skip: !existsSync(script) && 'descaps-commun is not next to this repository' }, () => {
-  execFileSync('node', [script, '.', '--verifier'], { stdio: 'pipe' });
+const script = '../descaps-common/scripts/copy.mjs';
+const skip = !existsSync(script) ? 'descaps-common is not next to this repository'
+  : !existsSync('common/ORIGIN') ? 'the copy here is still the older commun/: copy descaps-common again first' : false;
+test('the copy of the shared group code is up to date', { skip }, () => {
+  execFileSync('node', [script, '.', '--check'], { stdio: 'pipe' });
 });
 
 // The shared code (and Pigeon's tests) use a copy of this database's schema: it must follow schema.sql.

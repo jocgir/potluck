@@ -19,7 +19,7 @@ export const rid = (n = 12): string => {
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
-// A refusal of the shared group code (descaps-commun) is an HttpError too: the router answers both the same way.
+// A refusal of the shared group code (descaps-common) is an HttpError too: the router answers both the same way.
 import { Refus } from '../commun/groupes/outils.ts';
 import { LANG_COOKIE, pickLang, type Lang } from '../shared/i18n.ts';
 import { errorText, type ErrorKey, type ErrorParams } from './messages.ts';

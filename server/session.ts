@@ -46,7 +46,7 @@ export async function newAccount(env: Env): Promise<string> {
   await env.DB.prepare('INSERT INTO accounts (id,created) VALUES (?,?)').bind(id, now()).run();
   return id;
 }
-// Membership, organizers and links between members: the shared group code (descaps-commun).
+// Membership, organizers and links between members: the shared group code (descaps-common).
 export async function membership(env: Env, user: User, groupId: string): Promise<Ctx> {
   const { m, g } = await sharedMembership(env.DB, user, groupId);
   if (!m.last_seen || Date.parse(m.last_seen) < Date.now() - 60000)

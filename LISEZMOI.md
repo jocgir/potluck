@@ -2,7 +2,7 @@
 
 *[English version: README.md](README.md)*
 
-https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca
+https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français et anglais (voir [Langues](#langues)).
 
 N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
 
@@ -18,13 +18,13 @@ La page se met à jour toute seule toutes les 20 secondes.
 
 ## Deux adresses, une seule app
 
-`menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Pour essayer cet habillage en local, ajoutez `?habillage=noel` à l'adresse (`?habillage=` pour l'enlever).
+`menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Ses noms restent en français en français (« Menu de Noël ») et deviennent « Christmas Menu » en anglais. Pour essayer cet habillage en local, ajoutez `?skin=noel` à l'adresse (`?skin=` pour l'enlever ; l'ancien `?habillage=` fonctionne toujours).
 
 Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon). Une session ouverte sur une seule adresse avant ce partage est reposée pour tout le domaine à la visite suivante (le témoin `pl_dom` note que c'est fait). Et quand Pigeon demande qui est connecté, Potluck cherche la session sur chacune des adresses de `SITES` avant de demander de se connecter.
 
 ## Notre groupe « Famille »
 
-Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/historique.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser** pour qu'ils puissent se connecter.
+Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/history.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser** pour qu'ils puissent se connecter.
 
 ## Connexion
 
@@ -69,7 +69,7 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 - Le code de connexion d'une personne part avec la config d'un de ses groupes, en priorité un groupe qui a sa propre clé.
 - **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Le groupe « Famille » l'est d'office ; pour un autre de nos groupes :
   ```bash
-  scripts/courriels-potluck.sh <identifiant-du-groupe> on
+  scripts/platform-mail.sh <identifiant-du-groupe> on
   ```
   Un tel groupe peut quand même utiliser sa propre clé, qui a priorité.
 
@@ -82,15 +82,18 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
-| `commun/groupes/` | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas. C'est une **copie** du dépôt `descaps-commun` : on ne la modifie pas ici, on modifie `descaps-commun` puis on recopie (`node ../descaps-commun/scripts/copier.mjs .`). `test/commun.test.ts` vérifie que la copie est à jour quand ce dépôt est à côté |
+| `commun/groupes/` | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas. C'est une **copie** du dépôt `descaps-commun` : on ne la modifie pas ici, on modifie `descaps-commun` puis on recopie (`node ../descaps-commun/scripts/copier.mjs .`). `test/common.test.ts` vérifie que la copie est à jour quand ce dépôt est à côté |
 | `shared/audience.ts` | Les règles des invités (dans `commun/groupes/audience.ts`), testées dans `test/audience.test.ts` |
+| `src/ui/strings/fr.ts`, `en.ts` | Tous les textes de l'interface, en français et en anglais (mêmes clés, vérifiées par tsc) |
+| `server/messages.ts` | Tous les textes du serveur, en français et en anglais : erreurs de l'API, courriels, noms des catégories par défaut |
+| `shared/i18n.ts` | Le choix de la langue : le témoin `lang`, sinon les langues du navigateur, sinon le français |
 | `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
 | `schema.sql` | Les tables de la base D1 |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
-| `scripts/historique.json` | Les menus copiés du chiffrier Google Sheets |
-| `scripts/seed.mjs` | Génère `seed.sql` à partir de `historique.json` (`npm run seed`) |
-| `scripts/lien-organisateur.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
-| `scripts/courriels-potluck.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
+| `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
+| `scripts/seed.mjs` | Génère `seed.sql` à partir de `history.json` (`npm run seed`) |
+| `scripts/organizer-link.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
+| `scripts/platform-mail.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
 | `wrangler.toml` | La configuration Cloudflare |
 
 ## Essayer en local
@@ -98,11 +101,11 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 ```bash
 npm install
 npm run db:local
-scripts/lien-organisateur.sh "Alex" --local   # affiche un lien pour entrer comme organisateur
+scripts/organizer-link.sh "Julie" --local   # affiche un lien pour entrer comme organisateur
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simule` comme clé Resend.
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -132,7 +135,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    ```
 5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
-7. `scripts/lien-organisateur.sh "Alex"` nomme organisateur le membre « Alex » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
+7. `scripts/organizer-link.sh "Julie"` nomme organisateur le membre « Julie » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
 
 **Pour une mise à jour**, refaites seulement l'étape 5 : `npm run deploy`.
 
@@ -148,4 +151,22 @@ Si `CONFIG_KEY` est perdue ou changée, les clés déjà enregistrées par les g
 
 ## Une seule connexion pour les apps de descaps.ca
 
-Avec `COOKIE_DOMAIN = "descaps.ca"` (dans `wrangler.toml`), le témoin de session vaut pour tout le domaine : [Pigeon](https://github.com/jocgir/pigeon) reconnaît qui est connecté, sans nouvelle connexion. Sur pages.dev et en local, chaque site garde son propre témoin. Les navigateurs qui ont encore l'ancien témoin, propre à potluck.descaps.ca, reçoivent le nouveau à leur prochaine visite. Ils le reçoivent aussi tout de suite en passant par `/api/auth/partage?retour=…`, l'adresse où Pigeon envoie les gens se connecter.
+Avec `COOKIE_DOMAIN = "descaps.ca"` (dans `wrangler.toml`), le témoin de session vaut pour tout le domaine : [Pigeon](https://github.com/jocgir/pigeon) reconnaît qui est connecté, sans nouvelle connexion. Sur pages.dev et en local, chaque site garde son propre témoin. Les navigateurs qui ont encore l'ancien témoin, propre à potluck.descaps.ca, reçoivent le nouveau à leur prochaine visite. Ils le reçoivent aussi tout de suite en passant par `/api/auth/share?return=…`, l'adresse où Pigeon envoie les gens se connecter.
+
+### Les adresses qui doivent continuer de fonctionner
+
+Pigeon et les liens que les gens ont déjà utilisent les noms français des versions précédentes. Ils restent acceptés à côté des noms anglais :
+
+| Anglais | Toujours accepté |
+|---|---|
+| `/api/auth/share?return=…&silent=1&tried=…` | `/api/auth/partage?retour=…&silencieux=1&essaye=…` |
+| `/api/groups/…/members/invite-all` | `…/members/inviter-tous` |
+| `/api/groups/…/events/…/announce` (kind `reminder`) | `…/annoncer` (kind `rappel`) |
+| `#/new`, `#/link/…`, `#/device/…`, `#/<groupe>/bring`, `who`, `past`, `organize` | `#/nouveau`, `#/lien/…`, `#/appareil/…`, `apporter`, `qui`, `passes`, `organiser` |
+| `?skin=noel` | `?habillage=noel` |
+
+L'adresse de retour reçoit toujours `?pl=0` quand personne n'est connecté. Les tables, les colonnes et les valeurs enregistrées (présences `oui`/`non`/`peut-etre`, clés des thèmes, des régimes et des particularités, le témoin `pl_session`) gardent leurs noms français.
+
+## Langues
+
+L'app parle français et anglais. La langue vient du témoin `lang` (`fr` ou `en`), sinon des langues du navigateur, sinon c'est le français. Le bouton FR/EN (sur la page de connexion et dans l'en-tête) pose le témoin avec `POST /api/lang {"lang":"en"}` ; sur descaps.ca, le témoin vaut pour tout le domaine, donc Pigeon le partage. Les erreurs de l'API arrivent sous la forme `{ "error": "<texte dans la langue de la requête>", "code": "<clé>" }` : les programmes lisent `code`. Les courriels partent dans la langue de la requête qui les envoie, et un nouveau groupe reçoit ses catégories par défaut dans la langue de qui le crée.

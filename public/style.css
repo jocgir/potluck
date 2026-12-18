@@ -22,13 +22,13 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 
-/* ---------- en-tête ---------- */
+/* ---------- header ---------- */
 .top{background:linear-gradient(160deg,var(--top1),var(--top2));color:#fff;position:relative;overflow:hidden;transition:background .4s}
 .top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:18px;background:radial-gradient(circle at 9px 0,transparent 9px,var(--bg) 10px) 0 0/18px 18px repeat-x}
 .fx{position:absolute;inset:0;pointer-events:none}
 .fx i{position:absolute;top:-16px;opacity:.8;font-style:normal;animation:fall linear infinite;color:#fff}
 @keyframes fall{to{transform:translateY(270px) rotate(220deg)}}
-/* un défilé qui traverse l'en-tête de temps en temps (traîneau du père Noël, etc.) */
+/* a parade that crosses the header now and then (Santa's sleigh, etc.) */
 .fx .flyer{position:absolute;top:8px;left:100%;white-space:nowrap;font-size:clamp(34px,6vw,46px);opacity:.95;animation:fly 40s linear infinite;animation-delay:2s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 @keyframes fly{0%{transform:translateX(0) translateY(0)}40%{transform:translateX(calc(-100vw - 100%)) translateY(10px)}40.01%,100%{transform:translateX(calc(-100vw - 100%)) translateY(14px);opacity:0}}
 .parade{display:flex;justify-content:center;gap:clamp(6px,2.5vw,18px);font-size:clamp(22px,4vw,32px);margin:4px auto 0;flex-wrap:wrap}
@@ -50,7 +50,7 @@ button{cursor:pointer}
 .tabs a:hover{opacity:1;background:rgba(255,255,255,.1)}
 .tabs a.on{background:#fff;color:var(--acc);opacity:1}
 .tabs.home{padding-bottom:24px}
-/* avatars : photo, emoji ou initiale */
+/* avatars: photo, emoji or initial */
 .av{display:inline-grid;place-items:center;border-radius:50%;vertical-align:middle;flex:none;object-fit:cover;margin-right:6px;line-height:1;overflow:hidden;background:rgba(127,127,127,.18)}
 .av.ini{color:#fff;font-weight:800;font-family:inherit}
 .hbtn .av{margin-right:6px}
@@ -61,7 +61,7 @@ button{cursor:pointer}
 .avPick button{background:none;border:0;font-size:20px;padding:2px 4px;cursor:pointer;border-radius:8px}
 .avPick button:hover{background:rgba(127,127,127,.15)}
 @media print{.av{display:none!important}}
-/* barre compacte (repas + onglets) qui apparaît quand le grand bandeau est sorti de l'écran */
+/* compact bar (meal + tabs) that shows when the big banner has left the screen */
 .mini{position:fixed;top:0;left:0;right:0;z-index:40;background:linear-gradient(160deg,var(--top1),var(--top2));box-shadow:0 4px 14px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .2s}
 body.stuck .mini{transform:none}
 .mini .in{max-width:1120px;margin:0 auto;padding:6px 12px;display:flex;align-items:center;gap:8px}
@@ -70,7 +70,7 @@ body.stuck .mini{transform:none}
 .mini .tabs a{font-size:14px;padding:6px 12px}
 @media print{.mini{display:none!important}}
 
-/* ---------- mise en page ---------- */
+/* ---------- layout ---------- */
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 70px}
 .narrow{max-width:720px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
@@ -103,7 +103,7 @@ textarea{resize:vertical;min-height:80px}
 .banner.err{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
 .empty{border:2px dashed var(--line);border-radius:16px;padding:16px;color:var(--soft);text-align:center}
 
-/* ---------- accueil ---------- */
+/* ---------- home ---------- */
 .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px}
 .gcard{display:block;text-decoration:none;color:inherit;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card);transition:transform .15s}
 .gcard:hover{transform:translateY(-2px)}
@@ -114,7 +114,7 @@ textarea{resize:vertical;min-height:80px}
 .hero{text-align:center;max-width:620px;margin:0 auto}
 .hero p{font-size:18px}
 
-/* ---------- thèmes ---------- */
+/* ---------- themes ---------- */
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .themes label{cursor:pointer}
 .themes input{position:absolute;opacity:0;pointer-events:none}
@@ -124,7 +124,7 @@ textarea{resize:vertical;min-height:80px}
 .themes input:checked+.sw{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .themes input:focus-visible+.sw{outline:3px solid var(--gold);outline-offset:2px}
 
-/* ---------- le menu ---------- */
+/* ---------- the menu ---------- */
 .menuHead{text-align:center;padding:6px 0 4px}
 .menuHead .kicker{letter-spacing:4px;text-transform:uppercase;font-weight:800;font-size:13px;color:var(--sec)}
 .menuHead h1{margin:6px 0}
@@ -159,7 +159,7 @@ textarea{resize:vertical;min-height:80px}
 .recipe:hover{text-decoration:underline}
 @media print{.recipe{display:none}}
 
-/* ---------- formulaires de plats ---------- */
+/* ---------- dish forms ---------- */
 .catPick{display:flex;flex-wrap:wrap;gap:6px}
 .catPick label{cursor:pointer}
 .catPick input{position:absolute;opacity:0;pointer-events:none}
@@ -180,7 +180,7 @@ textarea{resize:vertical;min-height:80px}
 .list .grow{flex:1}
 .list .t{font-family:Fraunces,serif;font-size:17px;line-height:1.3}
 
-/* ---------- qui apporte quoi ---------- */
+/* ---------- who brings what ---------- */
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .person h3{display:flex;gap:8px;align-items:center}
 .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-family:"Nunito Sans",sans-serif;font-size:15px}
@@ -188,12 +188,12 @@ textarea{resize:vertical;min-height:80px}
 .person li{padding:5px 0;font-size:15px}
 .waiting{display:flex;flex-wrap:wrap;gap:6px}
 
-/* ---------- historique ---------- */
+/* ---------- past meals ---------- */
 .hist h3{margin:22px 0 6px;font-size:22px}
 .hist h3:first-child{margin-top:0}
 .hist .cat{font-weight:800;color:var(--sec);margin:12px 0 2px;font-size:15px}
 
-/* ---------- organisation ---------- */
+/* ---------- organize ---------- */
 table.t{width:100%;border-collapse:collapse;font-size:15px}
 table.t th{text-align:left;font-size:13px;color:var(--soft);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--line)}
 table.t td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -228,7 +228,7 @@ body.sorting{user-select:none;-webkit-user-select:none}
 .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
 
-/* ---------- connexion ---------- */
+/* ---------- login ---------- */
 .login{max-width:440px;margin:6vh auto 40px;padding:0 18px}
 .login .card{padding:28px}
 .codeIn{font-size:30px!important;letter-spacing:10px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
@@ -239,7 +239,7 @@ dialog form,dialog .in{padding:22px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1d15;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast.err{background:var(--acc)}
 
-/* ---------- feuilles ajustées (impression et mode télé) ---------- */
+/* ---------- fitted sheets (printing and TV mode) ---------- */
 #sheets{position:fixed;left:-200000px;top:0}
 #tvShow{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;overflow:hidden}
 #tvShow.ready .sheet:not(.on){display:none}

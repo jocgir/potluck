@@ -1,6 +1,8 @@
--- Potluck : schéma de la base D1 (SQLite)
--- Chaque groupe (une famille, une équipe…) a ses membres, ses catégories et ses repas.
--- Rien d'un groupe n'est visible pour un autre groupe.
+-- Potluck: the D1 database schema (SQLite)
+-- Each group (a family, a team…) has its members, its categories and its meals.
+-- Nothing of a group is visible to another group.
+-- The comments below are kept identical to commun/schema.sql (test/common.test.ts compares them),
+-- so they stay in French until that shared copy is translated. Table and column names never change.
 
 CREATE TABLE IF NOT EXISTS groups (
   id TEXT PRIMARY KEY,

@@ -93,7 +93,7 @@ export function dependsOnFamilies(ev: EventLike): boolean {
 
 const people = (n: number) => `${n} personne${n > 1 ? 's' : ''}`;
 
-/** "Famille Tremblay", "Famille Gagnon + 2 personnes", "3 personnes"; null = the whole group. UI text, in French. */
+/** "Famille Gagnon", "Famille Tremblay + 2 personnes", "3 personnes"; null = the whole group. UI text, in French. */
 export function audienceText(a: Audience | null, families: FamilyName[]): string | null {
   if (!a) return null;
   if (!a.all && !a.families.length) return people(a.add.length);

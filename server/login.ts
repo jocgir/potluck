@@ -1,5 +1,5 @@
 // Logging in: email codes, personal member links and device links.
-import { CODE_MINUTES, LIMITS, SESSION_DAYS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits, safeReturn, redirect, sessionCookie } from './util.ts';
+import { CODE_MINUTES, LIMITS, SESSION_DAYS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits, safeReturn, redirect, sessionCookie, cookieDomain } from './util.ts';
 import { appName, esc, mailShell, senderOf, senderName, sendMail, throttle, type Sender } from './mail.ts';
 import { newSession, accountByEmail, newAccount, currentUser } from './session.ts';
 import type { Env, User, GroupRow, LoginCodeRow, MemberRow, DeviceLinkRow, EmailBody, CodeBody, TokenBody } from './types.ts';
@@ -95,6 +95,18 @@ export async function shareSession(env: Env, req: Request): Promise<Response> {
   const back = safeReturn(q.get('retour'), req, env.COOKIE_DOMAIN, !!env.DEV) || fail(400, 'Adresse de retour refusée');
   const user = await currentUser(env, req);
   if (user) return redirect(back, sessionCookie(user.token, SESSION_DAYS * 86400));
+  // Pas de session ici : elle est peut-être sur une autre adresse de l'app (menu-noel…), d'avant le partage.
+  // On la cherche sur chacune, puis on revient à la première pour se connecter.
+  const here = new URL(req.url).hostname, tried = [...(q.get('essaye') || '').split(',').filter(Boolean), here];
+  const sites = (env.SITES || '').split(',').map(s => s.trim()).filter(Boolean);
+  const next = sites.find(s => !tried.includes(s));
+  if (next && cookieDomain(req, env.COOKIE_DOMAIN)) {
+    const u = new URL(`https://${next}/api/auth/partage`);
+    u.searchParams.set('retour', back); u.searchParams.set('essaye', tried.join(','));
+    if (q.get('silencieux')) u.searchParams.set('silencieux', '1');
+    return redirect(u.href);
+  }
   if (q.get('silencieux')) { const u = new URL(back); u.searchParams.set('pl', '0'); return redirect(u.href); }
-  return redirect('/?retour=' + encodeURIComponent(back));
+  const first = tried[0] !== here && sites.includes(tried[0]) ? `https://${tried[0]}` : '';
+  return redirect(first + '/?retour=' + encodeURIComponent(back));
 }

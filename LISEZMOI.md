@@ -18,7 +18,7 @@ La page se met à jour toute seule toutes les 20 secondes.
 
 `menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Pour essayer cet habillage en local, ajoutez `?habillage=noel` à l'adresse (`?habillage=` pour l'enlever).
 
-La connexion est propre à chaque adresse : il faut se connecter une fois sur chacune.
+Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon). Une session ouverte sur une seule adresse avant ce partage est reposée pour tout le domaine à la visite suivante (le témoin `pl_dom` note que c'est fait). Et quand Pigeon demande qui est connecté, Potluck cherche la session sur chacune des adresses de `SITES` avant de demander de se connecter.
 
 ## Notre groupe « Famille »
 

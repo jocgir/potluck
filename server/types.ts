@@ -11,7 +11,7 @@ export interface Env {
   MAIL_FROM?: string;
   DEV?: string;
   COOKIE_DOMAIN?: string;
-  SITES?: string;          // les adresses de l'app sur COOKIE_DOMAIN, séparées par des virgules
+  SITES?: string;          // the app's addresses on COOKIE_DOMAIN, comma-separated
 }
 
 // ---------- D1 rows (one interface per table) ----------

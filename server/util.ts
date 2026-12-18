@@ -5,12 +5,12 @@ export const SESSION_DAYS = 180;
 export const CODE_MINUTES = 10;
 export const COOKIE = 'pl_session';
 export const EMOJIS = ['❤️', '🤤', '😍', '🤔', '🙅'];
-// 🤔 et 🙅 ne vont pas avec ❤️ 🤤 😍 : en choisir un retire les autres de l'autre camp.
+// 🤔 and 🙅 do not go with ❤️ 🤤 😍: choosing one removes those of the other side.
 export const DOUBTS = ['🤔', '🙅'];
+// Dish tags and meal themes are stored as these keys (dishes.tags, events.theme): they are data, not text to translate.
 export const TAGS = ['vege', 'sans-gluten', 'sans-noix', 'sans-lactose', 'epice', 'alcool'];
 export const THEMES = ['neutre', 'noel', 'automne', 'ete', 'printemps', 'halloween', 'fete'];
-export const LIMITS = { perEmailHour: 6, perIpHour: 15, perDay: 90 }; // perDay : clé de l'app seulement
-export const DEFAULT_CATEGORIES: [string, string][] = CATS;
+export const LIMITS = { perEmailHour: 6, perIpHour: 15, perDay: 90 }; // perDay: the app's key only
 export const now = (): string => new Date().toISOString();
 export const rid = (n = 12): string => {
   const b = crypto.getRandomValues(new Uint8Array(n));
@@ -19,19 +19,26 @@ export const rid = (n = 12): string => {
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
-// Un refus du code commun des groupes (descaps-commun) est aussi un HttpError : le routeur les rend pareil.
-import { Refus, DEFAULT_CATEGORIES as CATS } from '../commun/groupes/outils.ts';
+// A refusal of the shared group code (descaps-commun) is an HttpError too: the router answers both the same way.
+import { Refus } from '../commun/groupes/outils.ts';
+import { LANG_COOKIE, pickLang, type Lang } from '../shared/i18n.ts';
+import { errorText, type ErrorKey, type ErrorParams } from './messages.ts';
 export { Refus };
-export class HttpError extends Refus {}
-export function fail(status: number, msg: string): never { throw new HttpError(status, msg); }
+/** An error to show to the person: an HTTP status and a message key (server/messages.ts), translated by the router. */
+export class HttpError extends Refus {
+  key: ErrorKey;
+  params?: object;
+  constructor(status: number, key: ErrorKey, params?: object) { super(status, errorText('fr', key, params)); this.key = key; this.params = params; }
+}
+export function fail<K extends ErrorKey>(status: number, key: K, ...params: ErrorParams<K>): never { throw new HttpError(status, key, params[0] as object | undefined); }
 export const clip = (s: unknown, n: number): string | null => (s == null ? null : String(s).trim().slice(0, n)) || null;
-// Lien vers une recette : http(s) seulement ; « www.site.com/x » devient https://www.site.com/x.
+// A link to a recipe: http(s) only; "www.site.com/x" becomes https://www.site.com/x.
 export function cleanUrl(raw: unknown): string | null {
   let s = clip(raw, 600);
   if (!s) return null;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
-  let u: URL; try { u = new URL(s); } catch { return fail(400, 'Le lien de la recette n\'est pas une adresse web valide'); }
-  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) fail(400, 'Le lien de la recette doit être une adresse web (https://…)');
+  let u: URL; try { u = new URL(s); } catch { return fail(400, 'recipeUrlInvalid'); }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) fail(400, 'recipeUrlHttp');
   return u.href.slice(0, 600);
 }
 export const normEmail = (e: unknown): string => String(e || '').trim().toLowerCase();
@@ -66,7 +73,7 @@ export function readCookie(req: Request, name: string): string | null {
 }
 export const sessionCookie = (token: string, maxAge: number): string => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
-// ---------- une connexion pour toutes les apps du domaine ----------
+// ---------- one login for every app of the domain ----------
 // With COOKIE_DOMAIN (e.g. descaps.ca), the session cookie is set for the whole domain, so the other apps
 // on it (Pigeon) see who is logged in. Only when the request comes from that domain: elsewhere (pages.dev,
 // localhost) the browser would refuse the cookie.
@@ -89,3 +96,10 @@ export function safeReturn(raw: string | null, req: Request, domain: string | un
 }
 export const redirect = (to: string, cookie?: string): Response =>
   new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) } });
+
+// ---------- language ----------
+/** The language of a request: the `lang` cookie, else Accept-Language, else French. */
+export const langOf = (req: Request): Lang => pickLang(readCookie(req, LANG_COOKIE), req.headers.get('accept-language'));
+/** The `lang` cookie: readable by the page, and set for the whole domain (when there is one) so Pigeon shares it. */
+export const langCookie = (lang: Lang, domain: string | null): string =>
+  `${LANG_COOKIE}=${lang}; Path=/; Secure; SameSite=Lax; Max-Age=${400 * 86400}${domain ? `; Domain=${domain}` : ''}`;

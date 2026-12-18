@@ -14,25 +14,25 @@ export function dishFields(body: DishBody) {
     url: cleanUrl(body.url),
     tags: (Array.isArray(body.tags) ? body.tags : []).filter(t => TAGS.includes(t)).join(',') || null
   };
-  if (!d.real_name && !d.fancy) fail(400, 'Donne au moins un nom à ton plat');
+  if (!d.real_name && !d.fancy) fail(400, 'dishNameRequired');
   return d;
 }
 export async function eventOf(env: Env, ctx: ViewerCtx, id: string | undefined, forEdit?: boolean): Promise<EventRow> {
-  if (!id) return fail(404, 'Ce repas n\'existe pas'); // D1 rejects an undefined binding
+  if (!id) return fail(404, 'mealNotFound'); // D1 rejects an undefined binding
   const ev = await env.DB.prepare('SELECT * FROM events WHERE id=? AND group_id=?').bind(id, ctx.g.id).first<EventRow>();
-  if (!ev) return fail(404, 'Ce repas n\'existe pas');
-  if (!ctx.m.is_admin && ev.confidential && !(await visibleEvents(env, ctx, [ev], await familyMap(env, ctx.g.id))).length) fail(404, 'Ce repas n\'existe pas');
-  if (forEdit && ev.locked && !(await manages(env, ctx, ev))) fail(403, 'Ce repas est verrouillé. Demande à un organisateur.');
+  if (!ev) return fail(404, 'mealNotFound');
+  if (!ctx.m.is_admin && ev.confidential && !(await visibleEvents(env, ctx, [ev], await familyMap(env, ctx.g.id))).length) fail(404, 'mealNotFound');
+  if (forEdit && ev.locked && !(await manages(env, ctx, ev))) fail(403, 'mealLocked');
   return ev;
 }
 export async function checkCategory(env: Env, ctx: ViewerCtx, id: string | null): Promise<void> {
-  if (id && !(await env.DB.prepare('SELECT id FROM categories WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(400, 'Catégorie inconnue');
+  if (id && !(await env.DB.prepare('SELECT id FROM categories WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(400, 'unknownCategory');
 }
-// Agir au nom d'un membre : soi-même, un organisateur, son conjoint, ou un parent responsable de cet enfant.
+// Acting for a member: oneself, an organizer, their partner, or a parent responsible for that child.
 export async function needActFor(env: Env, ctx: ViewerCtx, memberId: string, ev?: { id: string }): Promise<void> {
   if (memberId === ctx.m.id || ctx.m.is_admin) return;
   if (ev && (await eventOwners(env, ev.id)).includes(ctx.m.id)) return;
-  if (!(await actsFor(env, ctx.m.id, memberId))) fail(403, 'Tu peux seulement gérer tes plats, ceux de ton conjoint et ceux des enfants dont tu es responsable');
+  if (!(await actsFor(env, ctx.m.id, memberId))) fail(403, 'dishesActForOnly');
 }
 export async function createDish(env: Env, ctx: Ctx, body: DishBody): Promise<Response> {
   const ev = await eventOf(env, ctx, body.event_id, true);
@@ -41,18 +41,18 @@ export async function createDish(env: Env, ctx: Ctx, body: DishBody): Promise<Re
   let member = ctx.m.id;
   if (body.member_id && body.member_id !== ctx.m.id) { member = (await memberOf(env, ctx, body.member_id)).id; await needActFor(env, ctx, member, ev); }
   if (!(await manages(env, ctx, ev)) && !isGuest(ev, await memberOf(env, ctx, member), await familyMap(env, ctx.g.id)))
-    fail(403, 'Ce repas est réservé à ses invités');
+    fail(403, 'mealGuestsOnly');
   const id = rid(9);
   await env.DB.prepare(
     'INSERT INTO dishes (id,group_id,event_id,member_id,category_id,real_name,fancy,note,tags,url,created,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
   ).bind(id, ctx.g.id, ev.id, member, d.category_id, d.real_name, d.fancy, d.note, d.tags, d.url, now(), ctx.m.id).run();
   return json({ id });
 }
-// Un repas passé reste modifiable plat par plat (pour préciser ce que c'était), même verrouillé,
-// mais on n'y retire pas de plat.
+// A past meal stays editable dish by dish (to say what it really was), even when locked,
+// but no dish can be removed from it.
 export async function editableDish(env: Env, ctx: Ctx, id: string, keepPast?: boolean): Promise<DishRow & { ev: EventRow }> {
   const d = await env.DB.prepare('SELECT * FROM dishes WHERE id=? AND group_id=?').bind(id, ctx.g.id).first<DishRow & { ev: EventRow }>();
-  if (!d) return fail(404, 'Ce plat n\'existe plus');
+  if (!d) return fail(404, 'dishGone');
   d.ev = await eventOf(env, ctx, d.event_id, !(keepPast && isPast(await eventOf(env, ctx, d.event_id))));
   await needActFor(env, ctx, d.member_id, d.ev);
   return d;
@@ -77,8 +77,8 @@ export async function deleteDish(env: Env, ctx: Ctx, id: string): Promise<Respon
 }
 export async function react(env: Env, ctx: Ctx, id: string, body: ReactBody): Promise<Response> {
   const emoji = body.emoji as string; // untrusted: checked against EMOJIS just below
-  if (!EMOJIS.includes(emoji)) fail(400, 'Réaction inconnue');
-  if (!(await env.DB.prepare('SELECT id FROM dishes WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(404, 'Ce plat n\'existe plus');
+  if (!EMOJIS.includes(emoji)) fail(400, 'unknownReaction');
+  if (!(await env.DB.prepare('SELECT id FROM dishes WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(404, 'dishGone');
   const r = await env.DB.prepare('DELETE FROM reactions WHERE dish_id=? AND member_id=? AND emoji=?').bind(id, ctx.m.id, emoji).run();
   if (!r.meta.changes) {
     const other = EMOJIS.filter(e => DOUBTS.includes(e) !== DOUBTS.includes(emoji) || (DOUBTS.includes(e) && e !== emoji));

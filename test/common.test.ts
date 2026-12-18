@@ -1,4 +1,4 @@
-// The group rules come from descaps-commun (copied into commun/). When that repository sits next to this one,
+// The group rules come from descaps-commun (copied into commun/; TODO: common/ once descaps-commun is in English). When that repository sits next to this one,
 // the copy must be identical: change descaps-commun, then copy again (node ../descaps-commun/scripts/copier.mjs .).
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';

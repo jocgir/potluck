@@ -20,7 +20,7 @@ The page refreshes itself every 20 seconds.
 
 `menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. To try this skin locally, add `?habillage=noel` to the address (`?habillage=` to remove it).
 
-Logging in is per address: you log in once on each.
+With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A session opened on a single address before this sharing is set again for the whole domain on the next visit (the `pl_dom` cookie records that it was done). And when Pigeon asks who is logged in, Potluck looks for the session on every address in `SITES` before asking to log in.
 
 ## Our "Famille" group
 
@@ -56,6 +56,7 @@ The device then stays logged in for 6 months. For another device: **👤 Me → 
 - **Home**: "My meals" (upcoming, with my answer) above "My groups".
 - **Announce**: an email to guests who have an email and did not answer "Absent".
 - **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
+- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`commun/groupes/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
 - **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
 
 ## Emails (optional): each group has its own Resend setup
@@ -81,7 +82,8 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js`, a generated file that is not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
 | `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
-| `shared/audience.ts` | The guest rules: who is invited to a meal, who was at a past meal (TypeScript, tested in `test/audience.test.ts`) |
+| `commun/groupes/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests. It is a **copy** of the `descaps-commun` repository: never edit it here; change `descaps-commun`, then copy again (`node ../descaps-commun/scripts/copier.mjs .`). `test/commun.test.ts` checks that the copy is up to date when that repository sits next to this one |
+| `shared/audience.ts` | The guest rules (in `commun/groupes/audience.ts`), tested in `test/audience.test.ts` |
 | `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
 | `schema.sql` | The D1 database tables |
 | `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
@@ -143,3 +145,7 @@ This is already done. For reference, here are the first-time steps:
 Our groups' sender address is set by `MAIL_FROM` in `wrangler.toml` (`potluck@descaps.ca`). The displayed name becomes "Menu de Noël" for emails sent from menu-noel.descaps.ca.
 
 If `CONFIG_KEY` is lost or changed, the keys already saved by groups can no longer be read: their organizers will have to enter them again in **Organize → Emails**.
+
+## One login for the apps of descaps.ca
+
+With `COOKIE_DOMAIN = "descaps.ca"` (in `wrangler.toml`), the session cookie is valid for the whole domain: [Pigeon](https://github.com/jocgir/pigeon) recognizes who is logged in, without logging in again. On pages.dev and locally, each site keeps its own cookie. Browsers that still have the old cookie, valid only for potluck.descaps.ca, get the new one on their next visit. They also get it right away through `/api/auth/partage?retour=…`, the address where Pigeon sends people to log in.

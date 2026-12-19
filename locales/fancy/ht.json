@@ -1,0 +1,601 @@
+{
+  "lowercaseForms": true,
+  "articles": "",
+  "tipsy": "moderasyon|tèt vire",
+  "motifs": {
+    "caramel": {
+      "forms": [
+        "Trezò k ap fonn"
+      ],
+      "pluralForms": [
+        "Ti lengo",
+        "Ti brik lò",
+        "Ti kare"
+      ],
+      "images": [
+        "koulè karamèl",
+        "ki soti nan kabann sik la",
+        "ak yon kè k ap fonn",
+        "ki ta fè dantis yo pè",
+        "nan sezon sik la"
+      ],
+      "nouns": [
+        "dousè",
+        "nostalji",
+        "tandrès",
+        "rekonfò"
+      ],
+      "meet": [
+        "siwo erab",
+        "karamèl"
+      ],
+      "colors": [
+        "blon ak karamèl",
+        "lò ak anbre"
+      ],
+      "secret": "grann"
+    },
+    "maple": {
+      "images": [
+        "koulè anbre",
+        "ki soti nan kabann sik la",
+        "ak reflè lò"
+      ],
+      "nouns": [
+        "dousè",
+        "nostalji",
+        "tandrès"
+      ],
+      "meet": [
+        "siwo erab"
+      ],
+      "colors": [
+        "lò ak anbre"
+      ],
+      "secret": "kabann sik la"
+    },
+    "chocolate": {
+      "images": [
+        "ak reflè ebèn",
+        "koulè kakawo",
+        "ki soti nan forè nwa a"
+      ],
+      "nouns": [
+        "fòs",
+        "vlou",
+        "gouman"
+      ],
+      "meet": [
+        "kakawo"
+      ],
+      "colors": [
+        "nwa ak ivwa",
+        "ebèn ak karamèl"
+      ],
+      "secret": "chokolatye a"
+    },
+    "flan": {
+      "forms": [
+        "Nyaj",
+        "Delikatès",
+        "Soufle tandrès"
+      ],
+      "images": [
+        "lejè kou yon nyaj",
+        "k ap fè w frisonnen"
+      ],
+      "nouns": [
+        "lejète",
+        "dousè"
+      ],
+      "meet": [
+        "lejète"
+      ]
+    },
+    "cream": {
+      "images": [
+        "tankou vlou",
+        "lejè kou yon nyaj",
+        "swa kou swa"
+      ],
+      "nouns": [
+        "krèm",
+        "vlou",
+        "dousè"
+      ],
+      "meet": [
+        "vlou"
+      ],
+      "colors": [
+        "ivwa ak vlou"
+      ]
+    },
+    "cheese": {
+      "images": [
+        "ki soti nan tè a",
+        "ki matire ak pasyans",
+        "ak gou fwomajri"
+      ],
+      "nouns": [
+        "karaktè",
+        "tè lakay",
+        "jenewozite"
+      ],
+      "meet": [
+        "tè lakay"
+      ],
+      "colors": [
+        "ivwa ak lò"
+      ],
+      "secret": "fwomaje a"
+    },
+    "seafood": {
+      "images": [
+        "ki soti nan gwo lanmè",
+        "ak sant kim lanmè",
+        "ki soti nan mare yo",
+        "ki peche nan klè de lin"
+      ],
+      "nouns": [
+        "frechè",
+        "briz lanmè",
+        "kim lanmè"
+      ],
+      "meet": [
+        "lanmè",
+        "mare"
+      ],
+      "colors": [
+        "koray ak emwòd"
+      ],
+      "secret": "pechè yo"
+    },
+    "drink": {
+      "forms": [
+        "Eliksi",
+        "Nekta",
+        "Pozyon",
+        "Bwason",
+        "Remèd damou"
+      ],
+      "images": [
+        "ak mil ti boul",
+        "pou bwè ak moderasyon (oswa non)",
+        "koulè solèy kouche",
+        "pou gwo retwouvay"
+      ],
+      "nouns": [
+        "ti boul",
+        "ti tèt vire",
+        "frechè",
+        "fèt"
+      ],
+      "meet": [
+        "ti boul",
+        "solèy"
+      ],
+      "colors": [
+        "wouj rubi ak lò",
+        "koray ak solèy"
+      ],
+      "secret": "bamann lan"
+    },
+    "pie": {
+      "forms": [
+        "Kouwòn kwoustiyan",
+        "Plato lò",
+        "Woz gouman"
+      ],
+      "images": [
+        "ak yon kè tou dous",
+        "ak yon kwout lò",
+        "ki soti nan kizin grann"
+      ],
+      "nouns": [
+        "gouman",
+        "kwoustiyan",
+        "rekonfò"
+      ],
+      "meet": [
+        "gouman"
+      ],
+      "colors": [
+        "lò ak karamèl"
+      ],
+      "secret": "grann"
+    },
+    "cake": {
+      "forms": [
+        "Moniman",
+        "Bilding gouman",
+        "Achitekti sik"
+      ],
+      "images": [
+        "sou plizyè etaj",
+        "ak yon kè tou dous",
+        "pou gwo okazyon"
+      ],
+      "nouns": [
+        "gouman",
+        "elegans",
+        "fèt"
+      ],
+      "meet": [
+        "gouman"
+      ],
+      "colors": [
+        "krèm ak lò"
+      ]
+    },
+    "cookie": {
+      "pluralForms": [
+        "Ti mòso",
+        "Ti grenn",
+        "Ti mèvèy",
+        "Bijou"
+      ],
+      "images": [
+        "pou kraze anba dan",
+        "pou moun ki renmen dous san wont",
+        "pou pataje (an teyori)"
+      ],
+      "nouns": [
+        "gouman",
+        "kwoustiyan",
+        "zanmitay"
+      ],
+      "meet": [
+        "gouman"
+      ]
+    },
+    "dip": {
+      "forms": [
+        "Nyaj krèm",
+        "Lagon krèm",
+        "Vlou pou tranpe"
+      ],
+      "images": [
+        "pou pataje san kontwòl",
+        "pou legim k ap chèche sans lavi",
+        "pou aswè fèt"
+      ],
+      "nouns": [
+        "pataj",
+        "bon kè",
+        "krèm"
+      ],
+      "meet": [
+        "pataj"
+      ]
+    },
+    "verrine": {
+      "pluralForms": [
+        "Ti kofrè",
+        "Bijou an vè"
+      ],
+      "images": [
+        "an twa kouch",
+        "pou manje ak kiyè"
+      ],
+      "nouns": [
+        "elegans",
+        "frechè"
+      ],
+      "meet": [
+        "elegans"
+      ]
+    },
+    "salad": {
+      "forms": [
+        "Jaden",
+        "Mozayik",
+        "Jaden an fèt"
+      ],
+      "images": [
+        "tout koulè",
+        "ki fèk keyi maten an",
+        "ki soti nan jaden an"
+      ],
+      "nouns": [
+        "kwoustiyan",
+        "frechè",
+        "koulè"
+      ],
+      "meet": [
+        "jaden"
+      ],
+      "colors": [
+        "vèt ak wouj rubi"
+      ]
+    },
+    "squash": {
+      "images": [
+        "koulè solèy kouche",
+        "ki soti nan jaden an",
+        "ak koulè otòn"
+      ],
+      "nouns": [
+        "dousè",
+        "koulè",
+        "chalè"
+      ],
+      "meet": [
+        "jaden"
+      ],
+      "colors": [
+        "zoranj ak safran"
+      ]
+    },
+    "soup": {
+      "forms": [
+        "Velte",
+        "Bòl rekonfò",
+        "Nekta k ap fimen"
+      ],
+      "images": [
+        "pou aswè lapli",
+        "pou manje ak kiyè",
+        "ki mijote ak pasyans"
+      ],
+      "nouns": [
+        "rekonfò",
+        "chalè",
+        "tradisyon"
+      ],
+      "meet": [
+        "chalè"
+      ]
+    },
+    "fruit": {
+      "images": [
+        "ki soti nan vèje a",
+        "koulè rubi",
+        "ak gou plen solèy"
+      ],
+      "nouns": [
+        "frechè",
+        "klète",
+        "vitalite"
+      ],
+      "meet": [
+        "vèje"
+      ],
+      "colors": [
+        "wouj rubi ak lò"
+      ],
+      "secret": "vèje a"
+    },
+    "avocado": {
+      "images": [
+        "vèt emwòd",
+        "krèm nèt"
+      ],
+      "nouns": [
+        "frechè",
+        "krèm"
+      ],
+      "meet": [
+        "Meksik"
+      ],
+      "colors": [
+        "emwòd ak koray"
+      ]
+    },
+    "bread": {
+      "pluralForms": [
+        "Ti zòrye",
+        "Nyaj vapè",
+        "Trezò gra",
+        "Ti pakèt"
+      ],
+      "images": [
+        "ki soti nan fou boulanje a",
+        "ak yon gwo kè",
+        "ki soti nan yon lòt kontinan"
+      ],
+      "nouns": [
+        "chalè",
+        "mòlès",
+        "vwayaj"
+      ],
+      "meet": [
+        "Lès",
+        "fou boulanje"
+      ]
+    },
+    "meat": {
+      "forms": [
+        "Gwo manje",
+        "Trezò fanmi",
+        "Gran klasik"
+      ],
+      "images": [
+        "nan tradisyon",
+        "ki mijote ak pasyans",
+        "tankou revèyon lontan"
+      ],
+      "nouns": [
+        "rekonfò",
+        "tradisyon",
+        "jenewozite"
+      ],
+      "meet": [
+        "tradisyon"
+      ],
+      "colors": [
+        "lò ak kuiv"
+      ],
+      "secret": "fanmi an"
+    },
+    "spice": {
+      "images": [
+        "ak epis Lès",
+        "ak sant karavàn",
+        "pou bouch ki gen kouraj"
+      ],
+      "nouns": [
+        "kouraj",
+        "chalè",
+        "karaktè"
+      ],
+      "meet": [
+        "kouraj",
+        "Lès"
+      ],
+      "colors": [
+        "safran ak piman"
+      ]
+    },
+    "mushroom": {
+      "images": [
+        "ki soti anba pye bwa yo",
+        "ak sant forè"
+      ],
+      "nouns": [
+        "mistè",
+        "pwofondè"
+      ],
+      "meet": [
+        "forè"
+      ]
+    }
+  },
+  "forms": {
+    "dessert": [
+      "Dousè",
+      "Ti mèvèy",
+      "Tantasyon",
+      "Ti peche",
+      "Gouman"
+    ],
+    "drink": [
+      "Eliksi",
+      "Nekta",
+      "Pozyon"
+    ],
+    "dish": [
+      "Kreyasyon",
+      "Trezò",
+      "Mèvèy",
+      "Konpozisyon",
+      "Chante pou pataj"
+    ]
+  },
+  "plain": {
+    "images": [
+      "lakay",
+      "chèf la",
+      "pou gwo jou",
+      "espesyal"
+    ],
+    "nouns": [
+      "elegans",
+      "kouraj",
+      "emosyon",
+      "gouman",
+      "rafinman",
+      "jenewozite"
+    ],
+    "meet": [
+      "gouman",
+      "elegans"
+    ]
+  },
+  "partners": [
+    "tandrès",
+    "kouraj",
+    "elegans",
+    "fèt",
+    "tradisyon",
+    "powezi",
+    "nostalji",
+    "gouman"
+  ],
+  "openers": [
+    "Senfoni",
+    "Sonat",
+    "Rapsodi",
+    "Balad",
+    "Vals",
+    "Fantezi",
+    "Serenad",
+    "Varyasyon",
+    "Prelid",
+    "Powèm"
+  ],
+  "titles": [
+    "Moman sispann",
+    "Powezi pi",
+    "Emosyon gouman",
+    "Moman lagras",
+    "Pwomès kenbe",
+    "Omaj",
+    "Rèv",
+    "Renmen nan premye bouche"
+  ],
+  "art": {
+    "dessert": [
+      "fonn sou lang",
+      "fè kè fonn",
+      "rekonsilye moun ki renmen dous",
+      "jistifye yon dezyèm asyèt"
+    ],
+    "drink": [
+      "lage lang",
+      "fè kouzen yo trinke",
+      "rafrechi lespri",
+      "lanse fèt la"
+    ],
+    "dish": [
+      "fè papiy yo kontan",
+      "fè tout tab la pale",
+      "pran tout atansyon",
+      "reyini fanmi an"
+    ]
+  },
+  "scenes": {
+    "neutre": [
+      "nan limyè chandèl",
+      "pou bouch ki pi difisil yo",
+      "an gran sekrè",
+      "tankou premye jou a"
+    ],
+    "noel": [
+      "anba limyè nò yo",
+      "nan son ti klòch yo",
+      "nan limyè pye sapen an",
+      "anvan douz kout minwi",
+      "tou dwat soti nan trenno a",
+      "anba lanèj desanm",
+      "bò dife a"
+    ],
+    "automne": [
+      "nan fon rakbwa nan mwa oktòb",
+      "anba lonbraj erab wouj yo",
+      "nan sezon sik la",
+      "anba yon lapli fèy lò"
+    ],
+    "ete": [
+      "bò lak la",
+      "anba solèy mwa jiyè",
+      "lè apewo",
+      "ant de beny"
+    ],
+    "printemps": [
+      "lè jaden an ap leve",
+      "lè lanèj ap fonn",
+      "anba pye pòm ki fleri yo"
+    ],
+    "halloween": [
+      "a minwi pile",
+      "anba plenn lin",
+      "nan fon chodyè a",
+      "nan grenye ki ante a"
+    ],
+    "fete": [
+      "ant de konfeti",
+      "lè w ap soufle bouji yo",
+      "anba yon lapli sèpantin"
+    ]
+  }
+}

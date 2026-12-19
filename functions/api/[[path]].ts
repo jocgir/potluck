@@ -9,8 +9,9 @@
 // Emails: each group brings ITS OWN Resend key and sender address (creating a group asks for them). The app's
 // key only serves the groups marked platform_mail (ours), with scripts/platform-mail.sh.
 //
-// Languages: the eight of descaps-common (fr, en, es, pt, de, it, zh, ja), picked by pickLang (the `lang` cookie, then
-// Accept-Language). Errors are { error, code }: the message in the request's language (locales/server/<lang>.json), and its key.
+// Languages: those of descaps-common (LANGS), picked by pickLang: the `lang` cookie, then the account's
+// choice (accounts.lang), then Accept-Language, else English.
+// Errors are { error, code }: the message in the request's language (locales/server/<lang>.json), and its key.
 //
 // Environment variables:
 //   CONFIG_KEY      secret that encrypts the groups' Resend keys   — required
@@ -26,7 +27,8 @@
 
 import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { errorText } from '../../server/messages.ts';
-import { isLang, langCookie, pickLang } from 'descaps-common/i18n';
+import { DEFAULT_LANG, isLang, langCookie, pickLang, type Lang } from 'descaps-common/i18n';
+import { setAccountLang } from 'descaps-common';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
@@ -61,8 +63,12 @@ export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promis
 const ALIASES: Record<string, string> = { partage: 'share', 'inviter-tous': 'invite-all', annoncer: 'announce' };
 async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
   const parts = ([] as string[]).concat(params.path || []).map(p => ALIASES[p] || p);
-  const method = req.method, lang = pickLang(req);
+  const method = req.method;
+  let lang: Lang = DEFAULT_LANG;
   try {
+    // Who calls, then their language: the cookie, then their account's choice, then the browser (one code path).
+    const user = await currentUser(env, req);
+    lang = pickLang(req, user?.lang);
     // Untrusted JSON: each handler declares the fields it reads (server/types.ts) and checks them.
     let body: any = {};
     if (method !== 'GET' && method !== 'HEAD') {
@@ -76,10 +82,10 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (b === 'request' && method === 'POST') return await requestCode(env, req, body);
       if (b === 'verify' && method === 'POST') return await verifyCode(env, req, body);
       if (b === 'create-request' && method === 'POST') return await createRequest(env, req, body);
-      if (b === 'create-verify' && method === 'POST') return await createVerify(env, req, body);
-      if (b === 'link' && method === 'POST') return await useMemberLink(env, req, await currentUser(env, req), body);
+      if (b === 'create-verify' && method === 'POST') return await createVerify(env, req, body, lang);
+      if (b === 'link' && method === 'POST') return await useMemberLink(env, req, user, body);
       if (b === 'device' && method === 'POST') return await useDeviceLink(env, req, body);
-      if (b === 'create-group' && method === 'POST') return await createLinkGroup(env, req, await currentUser(env, req), body);
+      if (b === 'create-group' && method === 'POST') return await createLinkGroup(env, req, user, body, lang);
       if (b === 'share' && method === 'GET') return await shareSession(env, req);
       if (b === 'logout' && method === 'POST') {
         for (const t of readCookies(req, COOKIE)) await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha256(t)).run();
@@ -87,13 +93,14 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       }
     }
 
-    // The language: for the whole domain, like the session. Works logged in or not.
+    // The language: for the whole domain, like the session. Works logged in or not; when logged in, it is also kept
+    // on the account (setAccountLang), so it follows the person to another device and to Pigeon.
     if (a === 'lang' && !b && method === 'POST') {
       if (!isLang(body.lang)) fail(400, 'unknownLang');
+      if (user) await setAccountLang(env.DB, user.id, body.lang);
       return json({ ok: true, lang: body.lang }, 200, { 'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN) ?? undefined) });
     }
 
-    const user = await currentUser(env, req);
     if (!user) return json({ error: errorText(lang, 'loginRequired'), code: 'loginRequired', login: true }, 401);
 
     const route = async () => {
@@ -102,7 +109,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
         return json({ ok: true });
       }
       if (a === 'auth' && b === 'device-link' && method === 'POST') return makeDeviceLink(env, user);
-      if (a === 'me' && method === 'GET') { const groups = await myGroups(env, user); return json({ email: user.email, groups, meals: await myMeals(env, groups) }); }
+      if (a === 'me' && method === 'GET') { const groups = await myGroups(env, user); return json({ email: user.email, lang: user.lang, groups, meals: await myMeals(env, groups) }); }
       if (a !== 'groups' || !b) fail(404, 'unknownRoute');
 
       const ctx = await membership(env, user, b);
@@ -118,12 +125,12 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       }
       if (c === 'avatars' && d && method === 'GET') return avatarImage(env, ctx, d);
       if (c === 'members') {
-        if (!d && method === 'POST') return addMember(env, req, ctx, body);
+        if (!d && method === 'POST') return addMember(env, req, ctx, body, lang);
         if (d && e === 'link' && method === 'POST') return makeMemberLink(env, ctx, d);
-        if (d === 'invite-all' && method === 'POST') return inviteAll(env, req, ctx);
+        if (d === 'invite-all' && method === 'POST') return inviteAll(env, req, ctx, lang);
         if (d && e === 'invite' && method === 'POST') {
           needAdmin(ctx.m);
-          await sendInvite(env, req, ctx, await memberOf(env, ctx, d));
+          await sendInvite(env, req, ctx, await memberOf(env, ctx, d), lang);
           return json({ ok: true });
         }
         if (d && !e && method === 'PUT') return updateMember(env, ctx, d, body);
@@ -135,12 +142,12 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
         if (d && e === 'presence' && method === 'PUT') return setAttendance(env, ctx, d, body);
         if (d && e === 'presents' && method === 'PUT') return setPresents(env, ctx, d, body);
         if (d && e === 'owners' && method === 'PUT') return setOwners(env, ctx, d, body);
-        if (d && e === 'announce' && method === 'POST') return announce(env, req, ctx, d, body);
+        if (d && e === 'announce' && method === 'POST') return announce(env, req, ctx, d, body, lang);
         if (d && !e && method === 'DELETE') return deleteEvent(env, ctx, d);
       }
       if (c === 'categories' && method === 'PUT') return saveCategories(env, ctx, body);
       if (c === 'families' && method === 'PUT') return saveFamilies(env, ctx, body);
-      if (c === 'mail' && method === 'PUT') return saveMail(env, req, ctx, body);
+      if (c === 'mail' && method === 'PUT') return saveMail(env, req, ctx, body, lang);
       fail(404, 'unknownRoute');
     };
     const res = await route();

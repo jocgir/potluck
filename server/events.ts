@@ -1,10 +1,10 @@
 // Meals and group settings: meals, families, attendance, announcements, categories, mail settings.
 import { isPast, isInvited, isGuest } from 'descaps-common';
 import { now, rid, json, fail, clip, theme, validDate } from './util.ts';
-import { pickLang } from 'descaps-common/i18n';
+import type { Lang } from 'descaps-common/i18n';
 import { mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
-import { needAdmin, isChild, canCreate, needManage, manages } from './session.ts';
+import { needAdmin, isChild, canCreate, needManage, manages, recipientLang } from './session.ts';
 import { eventOf, needActFor } from './dishes.ts';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
@@ -84,8 +84,8 @@ export async function setAttendance(env: Env, ctx: Ctx, eventId: string, body: A
 // "Announce the meal": an email to every guest who has an email and did not answer "no".
 // With body.kind = 'reminder' ('rappel' in earlier versions): the menu is taking shape, come give your opinion
 // (and answer / offer a dish).
-export async function announce(env: Env, req: Request, ctx: Ctx, eventId: string, body: AnnounceBody): Promise<Response> {
-  const reminder = body?.kind === 'reminder' || body?.kind === 'rappel', lang = pickLang(req), L = mails(lang);
+export async function announce(env: Env, req: Request, ctx: Ctx, eventId: string, body: AnnounceBody, lang: Lang): Promise<Response> {
+  const reminder = body?.kind === 'reminder' || body?.kind === 'rappel';
   const ev = await eventOf(env, ctx, eventId);
   await needManage(env, ctx, ev);
   const sender = await senderOf(env, ctx.g);
@@ -97,16 +97,17 @@ export async function announce(env: Env, req: Request, ctx: Ctx, eventId: string
   const url = `${new URL(req.url).origin}/#/${ctx.g.id}/menu/${ev.id}`;
   const dishes = (await env.DB.prepare('SELECT member_id FROM dishes WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results;
   const said = new Set((await env.DB.prepare('SELECT member_id FROM attendance WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results.map(r => r.member_id));
-  const when = L.when({ date: ev.date, place: ev.place });
   const sent: string[] = [], failed: string[] = [];
   for (const [i, p] of list.entries()) {
     if (i) await new Promise(r => setTimeout(r, 600));
+    // Each guest gets it in their own language when their account has one, else in the organizer's.
+    const to = await recipientLang(env, p.account_id, lang), L = mails(to), when = L.when({ date: ev.date, place: ev.place });
     const first = p.name.split(' ')[0], mine = dishes.filter(x => x.member_id === p.id).length;
     const common = { first, title: ev.title, when, dishes: dishes.length, url, email: p.email, canReply: !!ctx.m.email };
     const m = reminder ? L.reminder({ ...common, answered: said.has(p.id), mine })
       : L.announce({ ...common, inviter: ctx.m.name.split(' ')[0], note: ev.note });
     try {
-      await sendMail(env, sender, p.email, m.subject, mailShell(ctx.g.name, m.html, lang), m.text, ctx.m.email || undefined);
+      await sendMail(env, sender, p.email, m.subject, mailShell(ctx.g.name, m.html, to), m.text, ctx.m.email || undefined);
       sent.push(p.name);
     } catch { failed.push(p.name); }
   }
@@ -141,7 +142,7 @@ export async function renameGroup(env: Env, ctx: Ctx, body: RenameBody): Promise
   return json({ ok: true });
 }
 // Organize → Emails: save the group's key and address, then send oneself a test email.
-export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody): Promise<Response> {
+export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody, lang: Lang): Promise<Response> {
   needAdmin(ctx.m);
   if (body.remove) {
     await env.DB.prepare('UPDATE groups SET mail_key=NULL, mail_from=NULL WHERE id=?').bind(ctx.g.id).run();
@@ -154,7 +155,7 @@ export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody)
   if (!enc) return fail(400, 'groupMailKeyRequired');
   if (!ctx.m.email) return fail(400, 'addEmailForTest');
   const sender = { key: await decrypt(env, enc), from, own: true };
-  const lang = pickLang(req), m = mails(lang).testMail({ name: ctx.m.name, group: ctx.g.name, from });
+  const m = mails(lang).testMail({ name: ctx.m.name, group: ctx.g.name, from });
   await sendMail(env, sender, ctx.m.email, m.subject, mailShell(ctx.g.name, m.html, lang), m.text);
   // Only settings that just worked are saved.
   await env.DB.prepare('UPDATE groups SET mail_key=?, mail_from=? WHERE id=?').bind(enc, from, ctx.g.id).run();

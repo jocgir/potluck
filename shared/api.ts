@@ -1,6 +1,7 @@
 // What the API sends to the browser: one set of types for both sides. The server's handlers are typed with
 // these responses (server/groups.ts), and the UI reads them (src/ui/). Request bodies are in server/types.ts.
 import type { Audience } from 'descaps-common';
+import type { Lang } from 'descaps-common/i18n';
 
 /** An answer, as stored in attendance.status: yes, no, maybe. These keys are data; the UI translates them. */
 export type Status = 'oui' | 'non' | 'peut-etre';
@@ -83,6 +84,8 @@ export interface MyMeal extends EventSummary {
 }
 export interface MeResponse {
   email: string | null;
+  /** The language the person chose, kept on their account (null: none yet). */
+  lang: Lang | null;
   groups: MyGroup[];
   meals: MyMeal[];
 }

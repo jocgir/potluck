@@ -2,7 +2,7 @@
 
 *[English version: README.md](README.md)*
 
-https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français, anglais, espagnol, portugais, allemand, italien, chinois et japonais (voir [Langues](#langues)).
+https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français, anglais, espagnol, portugais, allemand, italien, chinois, japonais, russe, coréen, hindi et créole haïtien (voir [Langues](#langues)).
 
 N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
 
@@ -139,6 +139,12 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
 
 **Pour une mise à jour**, refaites seulement l'étape 5 : `npm run deploy`.
 
+**Changements de la base.** Le `schema.sql` (descaps-common) crée une nouvelle base ; une base existante reçoit ce qu'une nouvelle version de descaps-common ajoute avec ses `migrations/`, à rouler une fois sur la D1 de production **avant** de déployer la version qui en a besoin. descaps-common 1.2.0 ajoute `accounts.lang` :
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
 ### Notre clé Resend (pour nos groupes)
 
 1. Créez un compte gratuit sur https://resend.com.
@@ -169,7 +175,7 @@ L'adresse de retour reçoit toujours `?pl=0` quand personne n'est connecté. Les
 
 ## Langues
 
-L'app parle français (la source et la langue de repli), anglais, espagnol, portugais (Brésil), allemand, italien, chinois (simplifié) et japonais, grâce à l'unique moteur de traduction de descaps-common (`descaps-common/i18n`) : cette app n'a aucun code de langue à elle. La langue vient du témoin `lang`, sinon des langues du navigateur, sinon c'est le français. Le menu des langues (sur la page de connexion et dans l'en-tête) présente chaque langue dans sa propre langue et pose le témoin avec `POST /api/lang {"lang":"de"}` ; sur descaps.ca, le témoin vaut pour tout le domaine, donc Pigeon le partage. `<html lang>` suit la locale de la langue. Les erreurs de l'API arrivent sous la forme `{ "error": "<texte dans la langue de la requête>", "code": "<clé>" }` : les programmes lisent `code`. Les courriels partent dans la langue de la requête qui les envoie, et un nouveau groupe reçoit ses catégories par défaut dans la langue de qui le crée.
+L'app parle français (la source : les catalogues s'écrivent d'abord en français), anglais, espagnol, portugais (Brésil), allemand, italien, chinois (simplifié), japonais, russe, coréen, hindi et créole haïtien, grâce à l'unique moteur de traduction de descaps-common (`descaps-common/i18n`) : cette app n'a aucun code de langue à elle. La langue vient du témoin `lang` (le choix de ce navigateur), sinon du compte de la personne connectée (`accounts.lang`), sinon des langues du navigateur, sinon c'est l'anglais (`DEFAULT_LANG`). Le menu des langues (sur la page de connexion et dans l'en-tête) présente chaque langue dans sa propre langue et pose le témoin avec `POST /api/lang {"lang":"de"}` ; quand quelqu'un est connecté, le choix est aussi gardé sur son compte (`setAccountLang`), pour le suivre sur un autre appareil et dans Pigeon. Sur descaps.ca, le témoin vaut pour tout le domaine, donc Pigeon le partage. La recherche de la session lit la langue du compte avec le compte, sans requête de plus ; `GET /api/me` la renvoie (`lang`), et un navigateur sans témoin passe à cette langue. `<html lang>` suit la locale de la langue. Les erreurs de l'API arrivent sous la forme `{ "error": "<texte dans la langue de la requête>", "code": "<clé>" }` : les programmes lisent `code`. Un courriel à une personne part dans la langue de son compte quand elle en a une (invitations, annonces, rappels, codes de connexion), sinon dans la langue de la requête qui l'envoie, et un nouveau groupe reçoit ses catégories par défaut dans la langue de qui le crée.
 
 ### Les catalogues
 
@@ -179,9 +185,9 @@ Aucune phrase ne vit dans le code, seulement une clé et ses valeurs. Les phrase
 - `locales/ui/<langue>.json` : les pages, y compris les formes des noms pompeux (`fancy.*`) ;
 - `locales/fancy/<langue>.json` : les listes de mots du générateur de noms pompeux.
 
-Les valeurs vont entre accolades (`{name}`), les pluriels passent par ICU (`{n, plural, one {# plat} other {# plats}}`), jamais par `n > 1 ?` dans le code. Les dates, les nombres et les listes passent par Intl (`formatDate`, `formatList`). Les catalogues ne contiennent aucun HTML : quand une valeur a besoin de balises (`<b>`), le code la donne à `htmlMessage`, qui échappe le texte autour. Le français est complet et donne leur type aux clés (une clé erronée ne passe pas tsc) ; une clé absente d'une langue retombe sur le français.
+Les valeurs vont entre accolades (`{name}`), les pluriels passent par ICU (`{n, plural, one {# plat} other {# plats}}`), jamais par `n > 1 ?` dans le code. Les dates, les nombres et les listes passent par Intl (`formatDate`, `formatList`). Les catalogues ne contiennent aucun HTML : quand une valeur a besoin de balises (`<b>`), le code la donne à `htmlMessage`, qui échappe le texte autour. Le français est complet et donne leur type aux clés (une clé erronée ne passe pas tsc) ; une clé absente d'une langue retombe sur l'anglais, puis le français.
 
-Le paquet de l'interface ne contient aucun catalogue : chacun est un morceau à part, et la page ne charge que le français et sa propre langue (les mots pompeux, au premier clic sur 🎲).
+Le paquet de l'interface ne contient aucun catalogue : chacun est un morceau à part, et la page ne charge que le français, l'anglais et sa propre langue (les mots pompeux, au premier clic sur 🎲).
 
 `npm test` vérifie les catalogues avec `checkCatalogs` de descaps-common : chaque langue a toutes les clés du français, pas plus, de l'ICU valide et les mêmes arguments qu'en français.
 

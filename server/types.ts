@@ -17,6 +17,7 @@ export interface Env {
 // ---------- D1 rows (one interface per table) ----------
 // The rows the browser also sees (events, categories, dishes) and the shared value types are in shared/api.ts.
 import type { Status, Diet, EventFields, Category, DishFields } from '../shared/api.ts';
+import type { Lang } from 'descaps-common/i18n';
 export type { Status, Diet };
 export type EventRow = EventFields;
 export type CategoryRow = Category;
@@ -54,6 +55,7 @@ export interface AccountRow {
   id: string;
   email: string | null;
   created: string;
+  lang: string | null; // the language the person chose (descaps-common 1.2.0)
 }
 export interface MemberRow {
   id: string;
@@ -127,6 +129,8 @@ export interface CountRow {
 export interface User {
   id: string;
   email: string | null;
+  /** The language the person chose, kept on their account (null: none yet). */
+  lang: Lang | null;
   hash: string;
   token: string;
   refresh: boolean;

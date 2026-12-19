@@ -213,14 +213,14 @@ test('errors come in the language of the request, with a stable code', async () 
   assert.deepEqual(await me.json(), { error: 'Please log in', code: 'loginRequired', login: true });
 });
 
-test('choosing the language sets the lang cookie, for any of the eight languages', async () => {
+test('choosing the language sets the lang cookie, for any of the twelve languages', async () => {
   const choose = lang => fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang }) });
-  for (const lang of ['en', 'de', 'zh']) {
+  for (const lang of ['en', 'de', 'zh', 'ko', 'ht']) {
     const r = await choose(lang);
     assert.equal(r.status, 200);
     assert.match(r.headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`));
   }
-  const bad = await choose('ko');
+  const bad = await choose('sv');
   assert.equal(bad.status, 400);
 });
 
@@ -241,4 +241,24 @@ test('a group created in another app has no meal yet: its organizers create the 
   assert.equal(r.body.code, 'noMealYet');
   assert.equal((await api(ADMIN, 'POST', 'groups/Z/events', { title: 'First meal', date: '2030-01-01' })).status, 200);
   assert.equal((await api(ADMIN, 'GET', 'groups/Z/state')).body.event.title, 'First meal');
+});
+test('a logged-in person\'s language is kept on their account and follows them to another browser', async () => {
+  const cookie = await as('dina@example.test');
+  const call = (path, { lang, ...init } = {}) => fetch(BASE + '/api/' + path, { ...init,
+    headers: { 'content-type': 'application/json', 'accept-language': 'de', cookie: lang ? `${cookie}; lang=${lang}` : cookie } }).then(r => r.json());
+  const refusal = lang => call('groups/NOPE/state', { lang }).then(r => r.error);
+  // No choice yet: the account has none, and the browser's language (German) is used.
+  assert.equal((await call('me')).lang, null);
+  assert.match(await refusal(), /Gruppe/);
+  // Choosing Haitian Creole while logged in keeps it on the account too.
+  assert.deepEqual(await call('lang', { method: 'POST', body: JSON.stringify({ lang: 'ht' }) }), { ok: true, lang: 'ht' });
+  assert.equal((await call('me')).lang, 'ht');
+  // Another browser, without a lang cookie: the account's choice wins over Accept-Language…
+  assert.match(await refusal(), /Ou pa fè pati gwoup sa a/);
+  // …but a browser's own cookie still wins over the account.
+  assert.match(await refusal('en'), /You are not/i);
+  // Not logged in: only the cookie is set; the account keeps its choice.
+  const anon = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'ko' }) });
+  assert.equal(anon.status, 200);
+  assert.equal((await call('me')).lang, 'ht');
 });

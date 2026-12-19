@@ -1,8 +1,9 @@
 // The page's language and its texts, through the shared runtime of descaps-common (descaps-common/i18n): the language
-// is the `lang` cookie (shared by every app of the domain), else the browser's languages, else French.
+// is the `lang` cookie (shared by every app of the domain), else the account's choice (adoptAccountLang),
+// else the browser's languages, else English (DEFAULT_LANG).
 // The texts are locales/ui/<lang>.json, in ICU MessageFormat. The bundle carries none of them: the current language's
-// catalog (and French, the fallback) are separate chunks, loaded here before any other module runs.
-import { createI18n, formatList, LANG_NAMES, LANGS, langCookie, locale as localeOf, pageLang, type Lang, type Params } from 'descaps-common/i18n';
+// catalog (and the fallbacks: English, then French, the source) are separate chunks, loaded here before any other module runs.
+import { createI18n, formatList, LANG_NAMES, LANGS, langCookie, locale as localeOf, pageLang, SOURCE_LANG, type Lang, type Params } from 'descaps-common/i18n';
 import { htmlMessage } from '../../shared/html.ts';
 import type fr from '../../locales/ui/fr.json';
 
@@ -15,10 +16,12 @@ export const locale = localeOf(lang);
 
 // The build bundles JSON as text (scripts/build-ui.mjs).
 const load = async (l: Lang): Promise<Catalog> => JSON.parse((await import(`../../locales/ui/${l}.json`)).default);
-const [french, own] = await Promise.all([load('fr'), lang === 'fr' ? null : load(lang)]);
-const i18n = createI18n<UiKey>({ fr: french, ...(own ? { [lang]: own } : {}) });
+// The source catalog (French) always; English and the page's own when they differ, for the runtime's fallback.
+const wanted = [...new Set<Lang>([SOURCE_LANG, 'en', lang])];
+const loaded = await Promise.all(wanted.map(load));
+const i18n = createI18n<UiKey>(Object.fromEntries(wanted.map((l, i) => [l, loaded[i]])) as { fr: Catalog });
 
-/** A text of the page, in its language (French when the language lacks it). */
+/** A text of the page, in its language (English, then French, when the language lacks it). */
 export const t = (key: UiKey, params?: Params): string => i18n.t(lang, key, params);
 /** A text as HTML: escaped, except the values given in `html`, which are already HTML (e.g. `<b>…</b>`). */
 export const tHtml = (key: UiKey, html: Record<string, string>, params?: Params): string => htmlMessage(p => t(key, p), html, params);
@@ -27,7 +30,8 @@ export const listOf = (items: readonly string[]): string => formatList(lang, ite
 /** Whether a key exists (for keys built from data: a theme, a status, a tag). */
 export const has = (key: string): key is UiKey => i18n.has(key);
 
-/** Switches the language: the server sets the cookie (for the whole domain), then the page reloads in it. */
+/** Switches the language: the server sets the cookie (for the whole domain) and, when logged in, keeps it on the account;
+ * then the page reloads in it. */
 export async function setLang(l: Lang): Promise<void> {
   try {
     const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l }) });
@@ -54,3 +58,11 @@ export function translatePage(root: ParentNode = document): void {
 }
 // The page's own texts are filled before any other module reads or changes them.
 translatePage();
+/**
+ * Once logged in (GET /api/me): when this browser has no language cookie, the account's choice wins over the browser's
+ * languages. If it changes the page's language, it is set as this browser's choice too, and the page reloads in it.
+ */
+export function adoptAccountLang(accountLang: string | null | undefined): void {
+  const wanted = pageLang(document.cookie, navigator.languages, accountLang);
+  if (wanted !== lang) void setLang(wanted);
+}

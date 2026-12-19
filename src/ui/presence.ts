@@ -1,5 +1,5 @@
 // Attendance: the "who will be there?" card and its buttons.
-import type { Status } from '../../shared/api.ts';
+import type { AttendanceBody, Ok, Status } from '../../shared/api.ts';
 import { h } from './dom.ts';
 import { api, fail } from './api.ts';
 import { audienceLabel } from './audience.ts';
@@ -27,6 +27,6 @@ export function presenceCard(): string {
 }
 document.addEventListener('click', async e => {
   const b = (e.target as Element).closest<HTMLElement>('[data-pres]'); if (!b) return;
-  const st = cur(), id = b.dataset.pres as string, status = !b.dataset.st || st.attendance[id] === b.dataset.st ? null : b.dataset.st;
-  try { await api(`groups/${S.gid}/events/${st.event.id}/presence`, { method: 'PUT', body: { member_id: id, status } }); await load(st.event.id); render(); } catch (err) { fail(err); }
+  const st = cur(), id = b.dataset.pres as string, status = !b.dataset.st || st.attendance[id] === b.dataset.st ? null : b.dataset.st as Status;
+  try { await api<Ok, AttendanceBody>(`groups/${S.gid}/events/${st.event.id}/presence`, { method: 'PUT', body: { member_id: id, status } }); await load(st.event.id); render(); } catch (err) { fail(err); }
 });

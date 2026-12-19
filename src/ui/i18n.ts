@@ -2,6 +2,7 @@
 // is the `lang` cookie (shared by every app of the domain), else the browser's languages, else French.
 // The texts are locales/ui/<lang>.json, in ICU MessageFormat. The bundle carries none of them: the current language's
 // catalog (and French, the fallback) are separate chunks, loaded here before any other module runs.
+import type { LangBody } from '../../shared/api.ts';
 import { createI18n, formatList, LANG_NAMES, LANGS, langCookie, locale as localeOf, pageLang, type Lang, type Params } from 'descaps-common/i18n';
 import { htmlMessage } from '../../shared/html.ts';
 import type fr from '../../locales/ui/fr.json';
@@ -30,7 +31,7 @@ export const has = (key: string): key is UiKey => i18n.has(key);
 /** Switches the language: the server sets the cookie (for the whole domain), then the page reloads in it. */
 export async function setLang(l: Lang): Promise<void> {
   try {
-    const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l }) });
+    const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l } satisfies LangBody) });
     if (!r.ok) throw new Error(String(r.status));
   } catch { document.cookie = langCookie(l); }
   location.reload();

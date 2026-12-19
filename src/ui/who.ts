@@ -1,5 +1,5 @@
 // View: who brings what.
-import type { Category, Dish } from '../../shared/api.ts';
+import type { AttendanceBody, Category, Dish, Ok } from '../../shared/api.ts';
 import { $, $$, colorOf, h, initial } from './dom.ts';
 import { api, fail } from './api.ts';
 import { byName } from './people.ts';
@@ -69,7 +69,7 @@ addEventListener('scroll', () => $$('.presMenu').forEach(m => m.remove()), true)
 document.addEventListener('change', async e => {
   const sel = e.target as HTMLSelectElement;
   if (sel.id !== 'pastAdd' || !sel.value) return;
-  try { await api(`groups/${S.gid}/events/${cur().event.id}/presence`, { method: 'PUT', body: { member_id: sel.value, status: 'oui' } }); await load(cur().event.id); render(); } catch (err) { fail(err); }
+  try { await api<Ok, AttendanceBody>(`groups/${S.gid}/events/${cur().event.id}/presence`, { method: 'PUT', body: { member_id: sel.value, status: 'oui' } }); await load(cur().event.id); render(); } catch (err) { fail(err); }
 });
 export function viewWho(): void {
   const st = cur(), by = new Map<string, Dish[]>();

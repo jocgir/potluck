@@ -1,9 +1,12 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
-import { parseAud, today, isPast, isInvited, isGuest, inPastList, audienceText } from '../shared/audience.ts';
-import { newGroupStmts } from '../commun/groupes/index.ts';
-import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
+import { parseAud, isPast, isInvited, isGuest, inPastList } from '../shared/audience.ts';
+import type { Lang } from '../shared/i18n.ts';
+import { newGroupStmts } from '../common/groups/index.ts';
+import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits, langOf } from './util.ts';
 import { parseDiet, dietSummary } from './diet.ts';
-import { esc, mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle } from './mail.ts';
+import { mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle, isSimulatedKey } from './mail.ts';
+import { mails } from './messages.ts';
+import { audienceText } from '../common/groups/index.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
 import type { MyGroup, MyMeal, StateResponse, HistoryDish } from '../shared/api.ts';
@@ -43,7 +46,7 @@ export async function myGroups(env: Env, user: User): Promise<MyGroup[]> {
   }
   return out;
 }
-// Mes repas : à venir (ou sans date, créés récemment), où je suis invité (moi ou un de mes enfants) ou organisateur.
+// My meals: upcoming (or undated and recently created), where I am invited (me or one of my children) or an organizer.
 export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' | 'member_id'>[]): Promise<MyMeal[]> {
   const today = new Date().toISOString().slice(0, 10), recent = new Date(Date.now() - 60 * 864e5).toISOString();
   const out = [];
@@ -62,30 +65,26 @@ export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' |
   }
   return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
 }
-// Étape 1 : le créateur donne son groupe, son courriel et SA config Resend ; on lui envoie
-// un code avec cette config, ce qui confirme à la fois son courriel et que la clé fonctionne.
+// Step 1: the creator gives their group, their email and THEIR OWN Resend settings; a code is sent to them with
+// those settings, which confirms both their email and that the key works.
 export async function createRequest(env: Env, req: Request, body: CreateRequestBody): Promise<Response> {
   const email = normEmail(body.email);
-  if (!validEmail(email)) fail(400, 'Ce courriel ne semble pas valide');
+  if (!validEmail(email)) fail(400, 'invalidEmail');
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
-  if (!name) fail(400, 'Donne un nom à ton groupe');
-  if (!memberName) fail(400, 'Indique ton nom');
-  if (!title) fail(400, 'Donne un titre à ton premier repas');
-  const simulated = env.DEV === '1' && String(body.resendKey || '').trim() === 'simule';
-  const key = simulated ? 'simule' : checkResendKey(body.resendKey);
+  if (!name) fail(400, 'groupNameRequired');
+  if (!memberName) fail(400, 'yourNameRequired');
+  if (!title) fail(400, 'firstMealTitleRequired');
+  const key = isSimulatedKey(env, body.resendKey) ? 'simulated' : checkResendKey(body.resendKey);
   const from = mailFrom(body.mailFrom, name);
   const t = Date.now();
   const prev = await env.DB.prepare('SELECT last_sent FROM pending_groups WHERE email=?').bind(email).first<Pick<PendingGroupRow, 'last_sent'>>();
-  if (prev && prev.last_sent > t - 30000) fail(429, 'Un code vient d\'être envoyé. Attends 30 secondes avant d\'en demander un autre.');
+  if (prev && prev.last_sent > t - 30000) fail(429, 'codeJustSent');
   const ip = req.headers.get('cf-connecting-ip') || 'local';
-  await throttle(env, 'ip:' + ip, LIMITS.perIpHour, 3600000, 'Trop de codes demandés depuis cet appareil. Réessaie dans une heure.');
+  await throttle(env, 'ip:' + ip, LIMITS.perIpHour, 3600000, 'tooManyCodesDevice');
 
-  const code = sixDigits(), spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
-  const res = await sendMail(env, { key, from, own: true }, email, `Ton code pour créer « ${name} » : ${spaced}`,
-    mailShell(name, `<p>Bonjour ${esc(memberName)},</p><p>Voici ton code pour créer le groupe « ${esc(name)} » :</p>
-<p style="font-size:34px;font-weight:bold;letter-spacing:6px;text-align:center;background:#f6efe6;border-radius:12px;padding:14px">${spaced}</p>
-<p style="color:#7a6355;font-size:14px">Ce courriel est parti avec ta propre configuration Resend : elle fonctionne. Le code est valide ${CODE_MINUTES} minutes.</p>`),
-    `Ton code pour créer « ${name} » : ${spaced}\nIl est valide ${CODE_MINUTES} minutes.`);
+  const code = sixDigits(), lang = langOf(req);
+  const m = mails(lang).createCode({ code: `${code.slice(0, 3)} ${code.slice(3)}`, group: name as string, memberName: memberName as string, minutes: CODE_MINUTES });
+  const res = await sendMail(env, { key, from, own: true }, email, m.subject, mailShell(name as string, m.html, lang), m.text);
   const payload = JSON.stringify({ name, memberName, title, theme: theme(body.theme), date: validDate(body.date), place: clip(body.place, 120), from, key: await encrypt(env, key) });
   await env.DB.prepare(
     `INSERT INTO pending_groups (email,payload,hash,expires,tries,last_sent) VALUES (?,?,?,?,0,?)
@@ -93,23 +92,23 @@ export async function createRequest(env: Env, req: Request, body: CreateRequestB
   ).bind(email, payload, await sha256(`create:${email}:${code}:${env.PEPPER || ''}`), t + CODE_MINUTES * 60000, t).run();
   return json({ ok: true, devCode: res.simulated ? code : undefined });
 }
-// Étape 2 : le bon code crée le groupe, son créateur (organisateur), son premier repas,
-// les catégories de départ, et connecte l'appareil.
+// Step 2: the right code creates the group, its creator (organizer), its first meal and the starting
+// categories, and logs the device in.
 export async function createVerify(env: Env, req: Request, body: CodeBody): Promise<Response> {
   const email = normEmail(body.email);
   const code = String(body.code || '').replace(/\D/g, '');
   const row = await env.DB.prepare('SELECT * FROM pending_groups WHERE email=?').bind(email).first<PendingGroupRow>();
-  if (!row || row.expires < Date.now()) return fail(400, 'Ce code est expiré. Recommence la création.');
-  if (row.tries >= 5) fail(429, 'Trop d\'essais. Recommence la création.');
+  if (!row || row.expires < Date.now()) return fail(400, 'createCodeExpired');
+  if (row.tries >= 5) fail(429, 'createTooManyTries');
   if (await sha256(`create:${email}:${code}:${env.PEPPER || ''}`) !== row.hash) {
     await env.DB.prepare('UPDATE pending_groups SET tries=tries+1 WHERE email=?').bind(email).run();
-    fail(400, 'Code incorrect. Vérifie et réessaie.');
+    fail(400, 'wrongCode');
   }
   const p: PendingGroupPayload = JSON.parse(row.payload);
   const accountId = await accountByEmail(env, email);
   const sess = await newSession(env, req, accountId);
-  // Le groupe, son propriétaire et ses catégories (code commun), puis le premier repas et la session.
-  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from });
+  // The group, its owner and its categories in the request's language (shared code), then the first meal and the session.
+  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang: langOf(req) });
   const g = n.groupId;
   await env.DB.batch([
     env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts,
@@ -118,16 +117,16 @@ export async function createVerify(env: Env, req: Request, body: CodeBody): Prom
   ]);
   return json({ id: g }, 200, { 'set-cookie': sess.cookie });
 }
-// Groupe sans courriels : créé tout de suite ; on y entre par les liens personnels.
+// A group without emails: created right away; people enter it with their personal links.
 export async function createLinkGroup(env: Env, req: Request, user: User | null, body: NewGroupBody): Promise<Response> {
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
-  if (!name) fail(400, 'Donne un nom à ton groupe');
-  if (!memberName) fail(400, 'Indique ton nom');
-  if (!title) fail(400, 'Donne un titre à ton premier repas');
+  if (!name) fail(400, 'groupNameRequired');
+  if (!memberName) fail(400, 'yourNameRequired');
+  if (!title) fail(400, 'firstMealTitleRequired');
   const ip = req.headers.get('cf-connecting-ip') || 'local';
-  await throttle(env, 'creer:' + ip, 10, 3600000, 'Trop de groupes créés depuis cet appareil. Réessaie dans une heure.');
+  await throttle(env, 'create-group:' + ip, 10, 3600000, 'tooManyGroupsDevice');
   const accountId = user ? user.id : await newAccount(env);
-  const n = newGroupStmts(env.DB, { accountId, name, memberName });
+  const n = newGroupStmts(env.DB, { accountId, name, memberName, lang: langOf(req) });
   const g = n.groupId;
   const stmts = [...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)')
@@ -137,15 +136,14 @@ export async function createLinkGroup(env: Env, req: Request, user: User | null,
   await env.DB.batch(stmts);
   return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
 }
-export const NO_MEAL_YET = 'Ce groupe n\'a pas encore de repas.';
-export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Promise<StateResponse> {
+export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang: Lang): Promise<StateResponse> {
   const { m, g } = ctx;
   const fam = await familyMap(env, g.id);
   const allEvents = (await env.DB.prepare('SELECT * FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC').bind(g.id).all<EventRow>()).results;
   const events = await visibleEvents(env, ctx, allEvents, fam);
-  // Un groupe tout neuf (créé dans une autre app, ex. Pigeon) n'a pas encore de repas : on propose d'en créer un.
-  if (!allEvents.length) fail(409, NO_MEAL_YET);
-  if (!events.length) fail(404, 'Aucun repas de ce groupe ne t\'est destiné pour l\'instant.');
+  // A brand-new group (created in another app, e.g. Pigeon) has no meal yet: the UI offers to create one.
+  if (!allEvents.length) fail(409, 'noMealYet');
+  if (!events.length) fail(404, 'noMealForYou');
   const ev = events.find(e => e.id === eventId) || events[0];
   const [cats, members, dishes, reacts, guards, fams, att, pairs] = await Promise.all([
     env.DB.prepare('SELECT * FROM categories WHERE group_id=? ORDER BY pos, name').bind(g.id).all<CategoryRow>(),
@@ -160,8 +158,8 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Pro
   const owners = await eventOwners(env, ev.id), owned = await ownedIds(env, m.id);
   const manage = !!m.is_admin || owners.includes(m.id);
   const kidIds = new Set(guards.results.map(x => x.child_id));
-  // Qui a apporté un plat était là (sauf réponse contraire). Pour un repas passé, sa liste dit qui était là
-  // (avec ceux qui ont apporté un plat ou répondu) ; pour un repas à venir, c'est la liste d'invités.
+  // Whoever brought a dish was there (unless they answered otherwise). For a past meal, its list says who was
+  // there (with those who brought a dish or answered); for an upcoming meal, it is the guest list.
   const cooks = new Set(dishes.results.map(d => d.member_id));
   const said = Object.fromEntries(att.results.map(r => [r.member_id, r.status]));
   const past = isPast(ev);
@@ -192,7 +190,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Pro
     families: fams.results.map(f => ({ id: f.id, name: f.name, members: Object.keys(fam).filter(id => fam[id].includes(f.id)) })),
     guests, attendance, implied, past,
     account: { email: ctx.user.email },
-    event: { ...ev, audience: manage ? parseAud(ev.audience) : undefined, forWho: audienceText(parseAud(ev.audience), fams.results), owners },
+    event: { ...ev, audience: manage ? parseAud(ev.audience) : undefined, forWho: audienceText(parseAud(ev.audience), fams.results, lang), owners },
     events: events.map(e => ({ ...e, audience: undefined, invited: isInvited(e, m.id, fam), restricted: !!e.audience, mine: owned.has(e.id) })),
     categories: cats.results,
     members: members.results.map(p => ({
@@ -200,7 +198,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null): Pro
       avatar: p.avatar && !p.avatar.startsWith('data:') ? p.avatar : null, photo: p.avatar?.startsWith('data:') ? p.avatar_v || '1' : null, canLogin: !!p.email, memory: !!p.in_memory, parents: parentsOf[p.id] || [], partner: partnerOf[p.id] || null,
       canOwn: !!p.active && !!(p.email || p.account_id) && !kidIds.has(p.id),
       ...(m.is_admin ? { email: p.email, admin: !!p.is_admin, invited: p.invited, lastSeen: p.last_seen, linked: !!p.account_id, linkPending: !!p.link_hash, used: p.used,
-        // Les organisateurs gèrent les besoins de ceux qui ne se connectent pas (ex. les enfants).
+        // Organizers manage the needs of those who do not log in (e.g. children).
         ...(!p.email && !p.account_id ? { diet: parseDiet(p.diet) } : {}) } : {})
     })),
     dishes: dishes.results.map(d => ({ ...d, reactions: byDish[d.id] || {} }))

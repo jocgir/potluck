@@ -44,3 +44,17 @@ test('fancyNames: many different ideas, none shown twice', () => {
   }
   assert.equal(new Set(all).size, 30, '30 clicks worth of distinct ideas');
 });
+
+test('fancyName in English: English words, still hinting at the dish without naming it', () => {
+  const rng = seeded(11);
+  const EN: [string, string][] = [['Butterscotch fudge', 'Desserts'], ['Alcohol-free fruit punch', 'Drinks'], ['Shrimp ceviche', 'Starters'], ['Tourtière', 'Mains'], ['Something new', 'Other']];
+  for (const [dish, cat] of EN) for (let i = 0; i < 150; i++) {
+    const s = fancyName(dish, { category: { name: cat, emoji: '🍽️' }, theme: 'noel', sparkle: ['🎄'], lang: 'en', rng });
+    for (const w of dish.toLowerCase().split(/[^a-zà-ÿ]+/).filter(w => w.length > 4)) assert.ok(!s.toLowerCase().includes(w), `"${w}" repeated in: ${s}`);
+    assert.doesNotMatch(s, /undefined|null|\s{2}| ,| :|\bde |\bdu |\bQuand\b|tipsiness|moderation/i, s);
+  }
+  const many = (d: string) => Array.from({ length: 200 }, () => fancyName(d, { lang: 'en', rng })).join(' ');
+  assert.match(many('Grilled shrimp'), /open sea|sea spray|tide|moonlight/);
+  assert.match(many('Sucre à la crème'), /caramel|sugar shack|amber/, 'a French dish name still gets English words');
+  assert.match(many('Fruit punch'), /Elixir|Nectar|Potion|Brew|Philter/);
+});

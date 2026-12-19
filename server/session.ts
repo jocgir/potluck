@@ -1,7 +1,7 @@
 // Sessions and permissions: who is logged in, their membership, who may manage what.
 import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
-import * as shared from '../commun/groupes/index.ts';
-import { membership as sharedMembership } from '../commun/groupes/index.ts';
+import * as shared from '../common/groups/index.ts';
+import { membership as sharedMembership } from '../common/groups/index.ts';
 import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
 
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
@@ -19,13 +19,13 @@ async function userOf(env: Env, token: string): Promise<User | null> {
     await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(hash).run();
     return null;
   }
-  const refresh = Date.parse(s.seen) < Date.now() - DAY; // prolonge la session une fois par jour
+  const refresh = Date.parse(s.seen) < Date.now() - DAY; // extends the session once a day
   if (refresh) await env.DB.prepare('UPDATE sessions SET seen=? WHERE hash=?').bind(now(), hash).run();
   const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id=?').bind(s.account_id).first<AccountRow>();
   if (!acc) return null;
   return { id: acc.id, email: acc.email, hash, token, refresh };
 }
-// Ouvre une session pour un compte : retourne l'instruction SQL et le témoin à poser.
+// Opens a session for an account: returns the SQL statement and the cookie to set.
 export async function newSession(env: Env, req: Request, accountId: string): Promise<{ stmt: D1PreparedStatement; cookie: string }> {
   const token = rid(32);
   return {
@@ -46,30 +46,30 @@ export async function newAccount(env: Env): Promise<string> {
   await env.DB.prepare('INSERT INTO accounts (id,created) VALUES (?,?)').bind(id, now()).run();
   return id;
 }
-// L'adhésion, les gestionnaires et les liens entre membres : le code commun des groupes (descaps-commun).
+// Membership, organizers and links between members: the shared group code (descaps-common).
 export async function membership(env: Env, user: User, groupId: string): Promise<Ctx> {
   const { m, g } = await sharedMembership(env.DB, user, groupId);
   if (!m.last_seen || Date.parse(m.last_seen) < Date.now() - 60000)
     await env.DB.prepare('UPDATE members SET last_seen=? WHERE id=?').bind(now(), m.id).run();
   return { m: m as MemberRow, g: g as GroupRow, user };
 }
-export { needAdmin, MINE } from '../commun/groupes/index.ts';
-// Repas : le groupe en a des organisateurs (is_admin) ; chaque repas a aussi les siens (event_owners).
+export { needAdmin, MINE } from '../common/groups/index.ts';
+// Meals: the group has organizers (is_admin); each meal also has its own (event_owners).
 export const ownedIds = async (env: Env, memberId: string): Promise<Set<string>> =>
   new Set((await env.DB.prepare('SELECT event_id FROM event_owners WHERE member_id=?').bind(memberId).all<{ event_id: string }>()).results.map(r => r.event_id));
 export const eventOwners = async (env: Env, eventId: string): Promise<string[]> =>
   (await env.DB.prepare('SELECT member_id FROM event_owners WHERE event_id=?').bind(eventId).all<{ member_id: string }>()).results.map(r => r.member_id);
 export const isGuardian = (env: Env, parentId: string, childId: string): Promise<boolean> => shared.isGuardian(env.DB, parentId, childId);
 export const isPartner = (env: Env, a: string, b: string): Promise<boolean> => shared.isPartner(env.DB, a, b);
-// Gère les entrées d'un autre membre : parent responsable de cet enfant, ou son conjoint.
+// Manages another member's entries: a parent responsible for that child, or their partner.
 export const actsFor = (env: Env, actorId: string, memberId: string): Promise<boolean> => shared.actsFor(env.DB, actorId, memberId);
 export const isChild = async (env: Env, memberId: string): Promise<boolean> => !!(await env.DB.prepare('SELECT 1 FROM guardians WHERE child_id=? LIMIT 1').bind(memberId).first());
-// Peut créer un repas : un membre qui se connecte et qui n'est pas un enfant (sans parent responsable).
+// May create a meal: a member who logs in and is not a child (has no responsible parent).
 export async function canCreate(env: Env, m: Pick<MemberRow, 'id' | 'is_admin' | 'email' | 'account_id'>): Promise<boolean> {
   return !!m.is_admin || (!!(m.email || m.account_id) && !(await isChild(env, m.id)));
 }
 export async function needManage(env: Env, ctx: ViewerCtx, ev: { id: string }): Promise<void> {
   if (ctx.m.is_admin || (await eventOwners(env, ev.id)).includes(ctx.m.id)) return;
-  fail(403, 'Réservé aux organisateurs de ce repas');
+  fail(403, 'mealOrganizersOnly');
 }
 export const manages = async (env: Env, ctx: ViewerCtx, ev: { id: string }): Promise<boolean> => !!ctx.m.is_admin || (await eventOwners(env, ev.id)).includes(ctx.m.id);

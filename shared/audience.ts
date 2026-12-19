@@ -1,3 +1,3 @@
-// Les règles des invités vivent dans le code commun des groupes (descaps-commun) : Potluck et les autres apps
-// qui changent un groupe les partagent.
-export * from '../commun/groupes/audience.ts';
+// The guest-list rules live in the shared group code (descaps-common): Potluck and the other apps that change a
+// group share them.
+export * from '../common/groups/audience.ts';

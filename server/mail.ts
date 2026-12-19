@@ -1,5 +1,7 @@
 // Email: per-group sender, encrypted Resend keys, sending and throttling.
 import { DAY, LIMITS, fail } from './util.ts';
+import { mails, type ErrorKey } from './messages.ts';
+import type { Lang } from '../shared/i18n.ts';
 import type { Env, GroupRow, ThrottleRow } from './types.ts';
 
 /** Who sends a group's emails: a Resend key and address, or a simulated sender (DEV=1). */
@@ -11,22 +13,24 @@ export interface Sender {
   simulated?: boolean;
 }
 
-// Chaque groupe envoie ses courriels avec SA clé Resend (chiffrée dans la base).
-// La clé de l'app (RESEND_API_KEY) ne sert qu'aux groupes marqués platform_mail (les nôtres).
-// Même app, deux adresses : menu-noel.descaps.ca porte le nom « Menu de Noël ».
-export const appName = (req: Request): string => new URL(req.url).hostname.startsWith('menu-noel.') ? 'Menu de Noël' : 'Potluck';
+// Each group sends its emails with ITS OWN Resend key (encrypted in the database).
+// The app's key (RESEND_API_KEY) only serves the groups marked platform_mail (ours).
+// Same app, two addresses: menu-noel.descaps.ca is called "Menu de Noël" (in English, "Christmas Menu").
+export const appName = (req: Request, lang: Lang): string => mails(lang).appName[new URL(req.url).hostname.startsWith('menu-noel.') ? 'christmas' : 'potluck'];
+/** The key a local test uses instead of a Resend key (DEV=1): nothing is sent. "simule" is its earlier name. */
+export const isSimulatedKey = (env: Env, key: unknown): boolean => env.DEV === '1' && ['simulated', 'simule'].includes(String(key || '').trim());
 export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
-export function mailShell(title: string, inner: string): string {
-  return `<!DOCTYPE html><html lang="fr"><body style="margin:0;background:#f6efe6;font-family:Arial,Helvetica,sans-serif;color:#2a1a12">
+export function mailShell(title: string, inner: string, lang: Lang): string {
+  return `<!DOCTYPE html><html lang="${lang}"><body style="margin:0;background:#f6efe6;font-family:Arial,Helvetica,sans-serif;color:#2a1a12">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:18px;overflow:hidden">
 <tr><td style="background:#c2410c;color:#fff;padding:22px 26px;font-size:22px;font-weight:bold">🍲 ${esc(title)}</td></tr>
 <tr><td style="padding:26px;font-size:16px;line-height:1.5">${inner}</td></tr>
 </table></td></tr></table></body></html>`;
 }
-// Chiffrement des clés Resend des groupes (AES-GCM, clé dérivée du secret CONFIG_KEY).
+// Encrypting the groups' Resend keys (AES-GCM, key derived from the CONFIG_KEY secret).
 export async function cfgKey(env: Env): Promise<CryptoKey> {
-  if (!env.CONFIG_KEY) fail(500, 'Le secret CONFIG_KEY n\'est pas configuré.');
+  if (!env.CONFIG_KEY) fail(500, 'configKeyMissing');
   const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.CONFIG_KEY));
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
@@ -41,38 +45,38 @@ export async function decrypt(env: Env, blob: string): Promise<string> {
   const [iv, ct] = blob.split('.');
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, await cfgKey(env), unb64(ct)));
 }
-// Valide « Nom <adresse> » ou « adresse » ; retourne l'adresse d'envoi complète.
+// Checks "Name <address>" or "address"; returns the full sender address.
 export function mailFrom(raw: unknown, fallbackName?: string | null): string {
   const s = String(raw || '').trim();
   const m = s.match(/^(.*?)\s*<\s*([^<>\s]+@[^<>\s]+\.[^<>\s]+)\s*>$/) || s.match(/^()([^<>\s]+@[^<>\s]+\.[^<>\s]+)$/);
-  if (!m) return fail(400, 'L\'adresse d\'envoi doit ressembler à « Nom <repas@mondomaine.ca> »');
+  if (!m) return fail(400, 'mailFromInvalid');
   const name = (m[1] || fallbackName || 'Potluck').replace(/["<>]/g, '').slice(0, 60);
   return `${name} <${m[2].toLowerCase()}>`;
 }
 export function checkResendKey(raw: unknown): string {
   const k = String(raw || '').trim();
-  if (!/^re_[A-Za-z0-9_]{10,}$/.test(k)) fail(400, 'La clé Resend commence par « re_ ». Copie-la depuis resend.com → API Keys.');
+  if (!/^re_[A-Za-z0-9_]{10,}$/.test(k)) fail(400, 'resendKeyInvalid');
   return k;
 }
-// L'expéditeur d'un groupe : sa propre clé, sinon celle de l'app s'il y a droit, sinon rien.
-export async function senderOf(env: Env, g: GroupRow, app?: string): Promise<Sender | null> {
+// A group's sender: its own key, else the app's if it may use it, else none.
+export async function senderOf(env: Env, g: GroupRow): Promise<Sender | null> {
   if (g.mail_key) return { key: await decrypt(env, g.mail_key), from: g.mail_from, own: true, group: g.id };
   if (g.platform_mail && env.RESEND_API_KEY)
     return { key: env.RESEND_API_KEY, from: (env.MAIL_FROM || 'Potluck <potluck@descaps.ca>').replace(/^[^<]*</, `"${g.name.replace(/["\\<>]/g, '')}" <`), group: g.id };
   if (g.platform_mail && env.DEV === '1') return { simulated: true, group: g.id };
   return null;
 }
-// Le nom affiché de l'expéditeur (« Famille X <repas@…> » → « Famille X »). Le bandeau du courriel
-// reprend ce nom : un expéditeur qui ne correspond pas au contenu fait classer en indésirables (Outlook).
+// The sender's display name ("Famille X <repas@…>" → "Famille X"). The email's banner shows that name:
+// a sender that does not match the content gets the email classed as junk (Outlook).
 export const senderName = (sender: Sender | null, fallback: string): string => ((sender && sender.from || '').match(/^\s*"?([^"<]*?)"?\s*</) || [])[1] || fallback;
-// replyTo : les réponses vont à une vraie personne (ex. l'organisateur qui invite), car l'adresse d'envoi ne reçoit rien.
+// replyTo: replies go to a real person (e.g. the organizer who invites), since the sender address receives nothing.
 export async function sendMail(env: Env, sender: Sender | null, to: string, subject: string, html: string, text: string, replyTo?: string): Promise<{ simulated?: boolean }> {
-  if (!sender) fail(400, 'Ce groupe n\'a pas d\'envoi de courriels configuré. Un organisateur peut l\'ajouter dans Organiser → Courriels.');
-  if (sender.simulated || (env.DEV === '1' && sender.key === 'simule')) {
-    console.log(`[courriel simulé] de ${sender.from || 'Potluck'} à ${to}${replyTo ? ` (réponse à ${replyTo})` : ''} : ${subject}\n${text}`); return { simulated: true };
+  if (!sender) fail(400, 'noMailConfigured');
+  if (sender.simulated || isSimulatedKey(env, sender.key)) {
+    console.log(`[simulated email] from ${sender.from || 'Potluck'} to ${to}${replyTo ? ` (reply to ${replyTo})` : ''}: ${subject}\n${text}`); return { simulated: true };
   }
-  // Garde-fou : la clé de l'app reste sous le palier gratuit de Resend.
-  if (!sender.own) await throttle(env, 'day:app', LIMITS.perDay, DAY, 'Trop de courriels envoyés aujourd\'hui. Réessaie demain.');
+  // Safety net: the app's key stays under Resend's free tier.
+  if (!sender.own) await throttle(env, 'day:app', LIMITS.perDay, DAY, 'tooManyMailsToday');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${sender.key}`, 'content-type': 'application/json' },
@@ -83,14 +87,13 @@ export async function sendMail(env: Env, sender: Sender | null, to: string, subj
     console.log('Resend', r.status, detail);
     let msg = '';
     try { msg = (JSON.parse(detail) as { message?: string }).message || ''; } catch {}
-    fail(422, sender.own
-      ? `Resend a refusé le courriel${msg ? ' : ' + msg : ''}. Vérifie la clé et que le domaine de l'adresse d'envoi est vérifié chez Resend.`
-      : 'Le courriel n\'a pas pu être envoyé. Réessaie dans un moment.');
+    if (sender.own) fail(422, 'resendRefused', { detail: msg });
+    fail(422, 'mailFailed');
   }
   return {};
 }
-// Compteur à fenêtre fixe ; lève une erreur 429 au-delà de la limite.
-export async function throttle(env: Env, key: string, limit: number, windowMs: number, msg: string): Promise<void> {
+// Fixed-window counter; throws a 429 error past the limit.
+export async function throttle(env: Env, key: string, limit: number, windowMs: number, msg: ErrorKey): Promise<void> {
   const t = Date.now();
   const row = await env.DB.prepare('SELECT n, start FROM throttle WHERE key=?').bind(key).first<Pick<ThrottleRow, 'n' | 'start'>>();
   if (row && row.start > t - windowMs) {

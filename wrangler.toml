@@ -4,10 +4,10 @@ pages_build_output_dir = "public"
 
 [vars]
 MAIL_FROM = "Potluck <potluck@descaps.ca>"
-# La session vaut pour tout le domaine : les autres apps (Pigeon) reconnaissent qui est connecté.
+# The session (and the lang cookie) is valid for the whole domain: the other apps (Pigeon) know who is logged in.
 COOKIE_DOMAIN = "descaps.ca"
-# Les adresses de cette app sur ce domaine. Une session ouverte sur l'une avant le partage ne valait que pour elle :
-# pour se connecter à une autre app (Pigeon), on la cherche sur chacune.
+# This app's addresses on that domain. A session opened on one of them before the sharing was valid only there:
+# to log in to another app (Pigeon), it is looked for on each of them.
 SITES = "potluck.descaps.ca,menu-noel.descaps.ca"
 
 [[d1_databases]]

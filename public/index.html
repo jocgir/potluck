@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Potluck · le repas où chacun apporte sa part</title>
-<meta name="description" content="Organisez un repas partagé : chacun propose ce qu'il apporte, sans doublons, et tout le monde voit le menu.">
+<title>Potluck</title>
+<meta name="description" content="Potluck">
 <meta name="theme-color" content="#c2410c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23c2410c'/><path d='M12 34h40a20 18 0 0 1-40 0z' fill='%23fff'/><rect x='10' y='30' width='44' height='5' rx='2.5' fill='%23fde7d6'/><path d='M24 24c0-4 4-4 4-8M32 24c0-4 4-4 4-8M40 24c0-4 4-4 4-8' stroke='%23fde7d6' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,33 +14,34 @@
 <body data-theme="neutre">
 
 <div id="loginView" class="login" hidden>
+  <p style="text-align:right;margin:0"><button type="button" class="link langBtn" data-lang-switch></button></p>
   <div style="text-align:center;margin-bottom:18px">
     <svg width="76" height="76" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#c2410c"/><path d="M12 34h40a20 18 0 0 1-40 0z" fill="#fff"/><rect x="10" y="30" width="44" height="5" rx="2.5" fill="#fde7d6"/><path d="M24 24c0-4 4-4 4-8M32 24c0-4 4-4 4-8M40 24c0-4 4-4 4-8" stroke="#fde7d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
     <h1 style="margin-top:10px">Potluck</h1>
-    <p class="muted" style="margin:6px 0 0">Le repas où chacun apporte sa part : on voit ce que les autres préparent, sans doublons.</p>
+    <p class="muted" style="margin:6px 0 0" data-i18n="login.tagline"></p>
   </div>
   <div class="card">
     <form id="emailForm">
-      <label class="f" for="loginEmail" style="margin-top:0">Ton courriel</label>
-      <input type="email" id="loginEmail" autocomplete="email" required placeholder="toi@exemple.com">
-      <p class="hint">Si ton groupe envoie des courriels, tu recevras un code à 6 chiffres : pas de mot de passe.</p>
-      <button class="btn big" style="width:100%;margin-top:14px">Recevoir mon code</button>
+      <label class="f" for="loginEmail" style="margin-top:0" data-i18n="login.email"></label>
+      <input type="email" id="loginEmail" autocomplete="email" required data-i18n-placeholder="login.emailPlaceholder">
+      <p class="hint" data-i18n="login.emailHint"></p>
+      <button class="btn big" style="width:100%;margin-top:14px" data-i18n="login.getCode"></button>
     </form>
     <form id="codeForm" hidden>
-      <p style="margin-top:0">Code envoyé à <b id="codeTo"></b>. Regarde aussi dans tes indésirables.</p>
-      <label class="f" for="loginCode">Code à 6 chiffres</label>
+      <p style="margin-top:0" id="codeSent"></p>
+      <label class="f" for="loginCode" data-i18n="login.code"></label>
       <input type="text" id="loginCode" class="codeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000">
       <p id="devCode" class="hint" hidden></p>
-      <button class="btn big" style="width:100%;margin-top:14px">Entrer</button>
+      <button class="btn big" style="width:100%;margin-top:14px" data-i18n="login.enter"></button>
       <div class="spread" style="margin-top:14px">
-        <button type="button" class="link" id="otherEmail">Changer de courriel</button>
-        <button type="button" class="link" id="resend">Renvoyer le code</button>
+        <button type="button" class="link" id="otherEmail" data-i18n="login.otherEmail"></button>
+        <button type="button" class="link" id="resend" data-i18n="login.resend"></button>
       </div>
     </form>
     <p id="loginErr" class="banner err" style="margin:14px 0 0" hidden></p>
   </div>
-  <p class="small muted" style="text-align:center;margin-top:16px">Ton organisateur t'a envoyé un lien personnel ? Ouvre-le, simplement : il te connecte sans courriel.</p>
-  <p style="text-align:center;margin-top:8px">Pas encore de groupe ? <a href="#/nouveau" id="createLink"><b>Créer un groupe</b></a></p>
+  <p class="small muted" style="text-align:center;margin-top:16px" data-i18n="login.personalLinkHint"></p>
+  <p style="text-align:center;margin-top:8px"><span data-i18n="login.noGroupYet"></span> <a href="#/new" id="createLink"><b data-i18n="login.createGroup"></b></a></p>
 </div>
 
 <div id="appView" hidden>
@@ -48,88 +49,89 @@
     <div class="fx" id="fx" aria-hidden="true"></div>
     <div class="bar">
       <a class="brand" id="brand" href="#/"></a>
-      <select class="hsel" id="eventSel" aria-label="Repas" hidden></select>
-      <a class="hbtn" id="groupsBtn" href="#/" title="Mes repas et mes groupes">🏠 Accueil</a>
+      <select class="hsel" id="eventSel" data-i18n-aria-label="header.meal" hidden></select>
+      <a class="hbtn" id="groupsBtn" href="#/" data-i18n-title="header.homeTitle" data-i18n="header.home"></a>
       <button class="hbtn" id="meBtn" type="button"></button>
+      <button class="hbtn langBtn" type="button" data-lang-switch></button>
     </div>
     <nav class="tabs" id="tabs"></nav>
   </header>
-  <div class="mini" id="mini" aria-hidden="true"><div class="in"><select class="hsel" id="miniSel" aria-label="Repas" tabindex="-1"></select><nav class="tabs" id="miniTabs"></nav></div></div>
+  <div class="mini" id="mini" aria-hidden="true"><div class="in"><select class="hsel" id="miniSel" data-i18n-aria-label="header.meal" tabindex="-1"></select><nav class="tabs" id="miniTabs"></nav></div></div>
   <main class="wrap" id="main"></main>
 </div>
 
 <dialog id="meDlg"><div class="in">
-  <h2>Mon profil</h2>
+  <h2 data-i18n="profile.title"></h2>
   <div id="meGroup">
-    <label class="f" for="meName">Mon nom dans « <span id="meGroupName"></span> »</label>
+    <label class="f" for="meName" id="meNameLabel"></label>
     <input type="text" id="meName" maxlength="60">
-    <label class="f">Ma photo ou mon emoji</label>
+    <label class="f" data-i18n="profile.photo"></label>
     <div id="meAv"></div>
-    <h3 style="margin:18px 0 0">Mes allergies, intolérances et régime</h3>
-    <p class="small muted" style="margin:4px 0 0">Le groupe voit seulement la liste combinée de tous les membres, jamais qui a quoi.</p>
+    <h3 style="margin:18px 0 0" data-i18n="profile.diet"></h3>
+    <p class="small muted" style="margin:4px 0 0" data-i18n="profile.dietPrivate"></p>
     <div id="meDiet"></div>
     <div id="meKids"></div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" id="meSave" type="button">Enregistrer</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="meSave" type="button" data-i18n="common.save"></button></div>
   </div>
   <p class="hint" id="meEmail" style="margin-top:14px"></p>
-  <p class="small muted" style="margin:6px 0 12px">Tu restes connecté 6 mois sur cet appareil.</p>
-  <div class="row"><button class="btn sm" id="deviceBtn" type="button">📱 Connecter un autre appareil</button></div>
-  <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="logout" type="button">Me déconnecter</button><button class="btn ghost sm" id="logoutAll" type="button">Déconnecter mes autres appareils</button></div>
-  <div id="meLeave" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn danger sm" id="leave" type="button">Quitter ce groupe</button></div>
-  <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close>Fermer</button></div>
+  <p class="small muted" style="margin:6px 0 12px" data-i18n="profile.stayLoggedIn"></p>
+  <div class="row"><button class="btn sm" id="deviceBtn" type="button" data-i18n="profile.otherDevice"></button></div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="logout" type="button" data-i18n="profile.logout"></button><button class="btn ghost sm" id="logoutAll" type="button" data-i18n="profile.logoutOthers"></button></div>
+  <div id="meLeave" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn danger sm" id="leave" type="button" data-i18n="profile.leave"></button></div>
+  <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close data-i18n="common.close"></button></div>
 </div></dialog>
 
 <dialog id="memberDlg"><form method="dialog" id="memberForm">
-  <h2 id="memberTitle">Inviter quelqu'un</h2>
-  <label class="f" for="pName">Nom</label>
+  <h2 id="memberTitle"></h2>
+  <label class="f" for="pName" data-i18n="memberDialog.name"></label>
   <input type="text" id="pName" maxlength="60" required>
-  <div id="pAvBox"><label class="f">Photo ou emoji</label><div id="pAv"></div></div>
-  <label class="f" for="pEmail">Courriel</label>
-  <input type="email" id="pEmail" maxlength="200" placeholder="Laisser vide si la personne ne se connecte pas">
+  <div id="pAvBox"><label class="f" data-i18n="memberDialog.photo"></label><div id="pAv"></div></div>
+  <label class="f" for="pEmail" data-i18n="memberDialog.email"></label>
+  <input type="email" id="pEmail" maxlength="200" data-i18n-placeholder="memberDialog.emailPlaceholder">
   <p class="hint" id="pEmailHint"></p>
-  <label class="chk"><input type="checkbox" id="pAdmin"> Organisateur (gère les membres et les repas)</label>
-  <label class="chk" id="pActiveRow"><input type="checkbox" id="pActive"> Membre actif</label>
+  <label class="chk"><input type="checkbox" id="pAdmin"> <span data-i18n="memberDialog.admin"></span></label>
+  <label class="chk" id="pActiveRow"><input type="checkbox" id="pActive"> <span data-i18n="memberDialog.active"></span></label>
   <div id="pPartnerBox" hidden>
-    <label class="f" for="pPartner">Conjoint·e</label>
+    <label class="f" for="pPartner" data-i18n="memberDialog.partner"></label>
     <select id="pPartner"></select>
-    <p class="hint">Chacun pourra répondre aux invitations de l'autre, gérer ses plats et indiquer ses allergies.</p>
+    <p class="hint" data-i18n="memberDialog.partnerHint"></p>
   </div>
-  <label class="chk" id="pSendRow"><input type="checkbox" id="pSend" checked> Lui envoyer l'invitation par courriel</label>
+  <label class="chk" id="pSendRow"><input type="checkbox" id="pSend" checked> <span data-i18n="memberDialog.send"></span></label>
   <div id="pDietBox" hidden>
-    <h3 style="margin:18px 0 0">Allergies, intolérances et régime</h3>
-    <p class="small muted" style="margin:4px 0 0">Cette personne ne se connecte pas (un enfant, par exemple) : les organisateurs indiquent ses besoins. Le groupe ne voit que la liste combinée.</p>
+    <h3 style="margin:18px 0 0" data-i18n="memberDialog.diet"></h3>
+    <p class="small muted" style="margin:4px 0 0" data-i18n="memberDialog.dietHint"></p>
     <div id="pDiet"></div>
-    <h3 style="margin:18px 0 0">Parents responsables</h3>
-    <p class="small muted" style="margin:4px 0 0">Ils pourront ajouter, modifier et retirer ses plats, et indiquer ses allergies.</p>
+    <h3 style="margin:18px 0 0" data-i18n="memberDialog.parents"></h3>
+    <p class="small muted" style="margin:4px 0 0" data-i18n="memberDialog.parentsHint"></p>
     <div class="catPick" id="pParents" style="margin-top:8px"></div>
   </div>
-  <div class="row" style="margin-top:18px"><button class="btn" value="ok">Enregistrer</button><button class="btn ghost" value="cancel" formnovalidate>Annuler</button></div>
+  <div class="row" style="margin-top:18px"><button class="btn" value="ok" data-i18n="common.save"></button><button class="btn ghost" value="cancel" formnovalidate data-i18n="common.cancel"></button></div>
 </form></dialog>
 
 <dialog id="linkDlg"><div class="in">
-  <h2 id="linkTitle">Lien personnel</h2>
+  <h2 id="linkTitle" data-i18n="linkDialog.title"></h2>
   <p id="linkText" class="muted" style="margin:8px 0 0"></p>
   <input type="text" id="linkUrl" readonly style="margin-top:12px;font-family:ui-monospace,monospace;font-size:14px">
   <div class="row" style="margin-top:14px">
-    <button class="btn" type="button" id="linkCopy">📋 Copier</button>
-    <button class="btn ghost" type="button" id="linkShare" hidden>📤 Partager</button>
-    <button class="btn ghost" type="button" data-close>Fermer</button>
+    <button class="btn" type="button" id="linkCopy" data-i18n="linkDialog.copy"></button>
+    <button class="btn ghost" type="button" id="linkShare" hidden data-i18n="linkDialog.share"></button>
+    <button class="btn ghost" type="button" data-close data-i18n="common.close"></button>
   </div>
 </div></dialog>
 
 <dialog id="eventDlg"><form method="dialog" id="eventForm">
-  <h2>Nouveau repas</h2>
-  <label class="f" for="nTitle">Titre</label>
-  <input type="text" id="nTitle" maxlength="80" required placeholder="Ex. : Cabane à sucre 2027">
-  <label class="f" for="nDate">Date</label>
+  <h2 data-i18n="eventDialog.title"></h2>
+  <label class="f" for="nTitle" data-i18n="common.title"></label>
+  <input type="text" id="nTitle" maxlength="80" required data-i18n-placeholder="eventDialog.titlePlaceholder">
+  <label class="f" for="nDate" data-i18n="common.date"></label>
   <input type="date" id="nDate">
-  <label class="f">Thème</label>
+  <label class="f" data-i18n="common.theme"></label>
   <div class="themes" id="nThemes"></div>
-  <label class="f">Invités</label>
+  <label class="f" data-i18n="common.guests"></label>
   <div id="nAud"></div>
-  <label class="chk"><input type="checkbox" id="nConf"> 🤫 Repas confidentiel : seuls les invités le voient</label>
-  <p class="small muted" style="margin:10px 0 0">Tu deviendras l'organisateur de ce repas ; tu pourras ensuite ajouter des co-organisateurs.</p>
-  <div class="row" style="margin-top:18px"><button class="btn" value="ok">Créer le repas</button><button class="btn ghost" value="cancel" formnovalidate>Annuler</button></div>
+  <label class="chk"><input type="checkbox" id="nConf"> <span data-i18n="eventDialog.confidential"></span></label>
+  <p class="small muted" style="margin:10px 0 0" data-i18n="eventDialog.youOrganize"></p>
+  <div class="row" style="margin-top:18px"><button class="btn" value="ok" data-i18n="eventDialog.create"></button><button class="btn ghost" value="cancel" formnovalidate data-i18n="common.cancel"></button></div>
 </form></dialog>
 
 <script src="/app.js"></script>

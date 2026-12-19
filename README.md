@@ -2,7 +2,7 @@
 
 *[Version française : LISEZMOI.md](LISEZMOI.md)*
 
-https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app itself is in French.
+https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French and English (see [Languages](#languages)).
 
 Anyone can create a **group** (a family, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
 
@@ -18,13 +18,13 @@ The page refreshes itself every 20 seconds.
 
 ## Two addresses, one app
 
-`menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. To try this skin locally, add `?habillage=noel` to the address (`?habillage=` to remove it).
+`menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. Its names stay French in French ("Menu de Noël") and become "Christmas Menu" in English. To try this skin locally, add `?skin=noel` to the address (`?skin=` to remove it; the older `?habillage=` still works).
 
 With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A session opened on a single address before this sharing is set again for the whole domain on the next visit (the `pl_dom` cookie records that it was done). And when Pigeon asks who is logged in, Potluck looks for the session on every address in `SITES` before asking to log in.
 
 ## Our "Famille" group
 
-The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/historique.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize** so they can log in.
+The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/history.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize** so they can log in.
 
 ## Logging in
 
@@ -56,7 +56,7 @@ The device then stays logged in for 6 months. For another device: **👤 Me → 
 - **Home**: "My meals" (upcoming, with my answer) above "My groups".
 - **Announce**: an email to guests who have an email and did not answer "Absent".
 - **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
-- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`commun/groupes/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
+- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`common/groups/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
 - **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
 
 ## Emails (optional): each group has its own Resend setup
@@ -69,7 +69,7 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 - A person's login code is sent with the setup of one of their groups, preferably a group that has its own key.
 - **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. The "Famille" group is marked from the start; for another of our groups:
   ```bash
-  scripts/courriels-potluck.sh <group-id> on
+  scripts/platform-mail.sh <group-id> on
   ```
   Such a group can still use its own key, which takes priority.
 
@@ -82,15 +82,18 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js`, a generated file that is not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
 | `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
-| `commun/groupes/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests. It is a **copy** of the `descaps-commun` repository: never edit it here; change `descaps-commun`, then copy again (`node ../descaps-commun/scripts/copier.mjs .`). `test/commun.test.ts` checks that the copy is up to date when that repository sits next to this one |
-| `shared/audience.ts` | The guest rules (in `commun/groupes/audience.ts`), tested in `test/audience.test.ts` |
+| `common/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, and their messages in French and English (`common/groups/`), plus the schema they rely on (`common/schema.sql`). It is a **copy** of the `descaps-common` repository (`common/ORIGIN` names the commit): never edit it here; change `descaps-common`, then copy again (`node ../descaps-common/scripts/copy.mjs .`). `test/common.test.ts` checks that the copy is up to date when that repository sits next to this one |
+| `shared/audience.ts` | The guest rules (in `common/groups/audience.ts`), tested in `test/audience.test.ts` |
+| `src/ui/strings/fr.ts`, `en.ts` | Every text of the UI, in French and in English (same keys, checked by tsc) |
+| `server/messages.ts` | The server's own texts, in French and in English: API errors and emails (the shared rules' refusals, default categories and guest lists are in `common/groups/messages.ts`) |
+| `shared/i18n.ts` | Picking the language: the `lang` cookie, else the browser's languages, else French |
 | `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
 | `schema.sql` | The D1 database tables |
 | `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
-| `scripts/historique.json` | The menus copied from the Google Sheets spreadsheet |
-| `scripts/seed.mjs` | Generates `seed.sql` from `historique.json` (`npm run seed`) |
-| `scripts/lien-organisateur.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
-| `scripts/courriels-potluck.sh` | Grants or removes a group's use of the app's Resend key |
+| `scripts/history.json` | The menus copied from the Google Sheets spreadsheet |
+| `scripts/seed.mjs` | Generates `seed.sql` from `history.json` (`npm run seed`) |
+| `scripts/organizer-link.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
+| `scripts/platform-mail.sh` | Grants or removes a group's use of the app's Resend key |
 | `wrangler.toml` | The Cloudflare configuration |
 
 ## Try it locally
@@ -98,11 +101,11 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 ```bash
 npm install
 npm run db:local
-scripts/lien-organisateur.sh "Alex" --local   # prints a link to enter as organizer
+scripts/organizer-link.sh "Julie" --local   # prints a link to enter as organizer
 npm run dev
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simule` as the Resend key.
+Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -132,7 +135,7 @@ This is already done. For reference, here are the first-time steps:
    ```
 5. `npm run deploy`: bundles the UI (`src/ui/` → `public/app.js`), builds `dist/` (a copy of `public/` where `index.html` loads `app.js` and `style.css` with a content hash, `?v=…`, so each deploy is seen right away), then puts it online.
 6. Custom domains: **Workers & Pages → potluck → Custom domains**: `potluck.descaps.ca` and `menu-noel.descaps.ca`.
-7. `scripts/lien-organisateur.sh "Alex"` makes the member "Alex" of the "Famille" group an organizer and prints their personal link. After that, everything happens in the app. For another group, pass its id as the 2nd argument.
+7. `scripts/organizer-link.sh "Julie"` makes the member "Julie" of the "Famille" group an organizer and prints their personal link. After that, everything happens in the app. For another group, pass its id as the 2nd argument.
 
 **For an update**, redo step 5 only: `npm run deploy`.
 
@@ -148,4 +151,22 @@ If `CONFIG_KEY` is lost or changed, the keys already saved by groups can no long
 
 ## One login for the apps of descaps.ca
 
-With `COOKIE_DOMAIN = "descaps.ca"` (in `wrangler.toml`), the session cookie is valid for the whole domain: [Pigeon](https://github.com/jocgir/pigeon) recognizes who is logged in, without logging in again. On pages.dev and locally, each site keeps its own cookie. Browsers that still have the old cookie, valid only for potluck.descaps.ca, get the new one on their next visit. They also get it right away through `/api/auth/partage?retour=…`, the address where Pigeon sends people to log in.
+With `COOKIE_DOMAIN = "descaps.ca"` (in `wrangler.toml`), the session cookie is valid for the whole domain: [Pigeon](https://github.com/jocgir/pigeon) recognizes who is logged in, without logging in again. On pages.dev and locally, each site keeps its own cookie. Browsers that still have the old cookie, valid only for potluck.descaps.ca, get the new one on their next visit. They also get it right away through `/api/auth/share?return=…`, the address where Pigeon sends people to log in.
+
+### Addresses that must keep working
+
+Pigeon and links people already have use the French names of earlier versions. They stay accepted next to the English ones:
+
+| English | Still accepted |
+|---|---|
+| `/api/auth/share?return=…&silent=1&tried=…` | `/api/auth/partage?retour=…&silencieux=1&essaye=…` |
+| `/api/groups/…/members/invite-all` | `…/members/inviter-tous` |
+| `/api/groups/…/events/…/announce` (kind `reminder`) | `…/annoncer` (kind `rappel`) |
+| `#/new`, `#/link/…`, `#/device/…`, `#/<group>/bring`, `who`, `past`, `organize` | `#/nouveau`, `#/lien/…`, `#/appareil/…`, `apporter`, `qui`, `passes`, `organiser` |
+| `?skin=noel` | `?habillage=noel` |
+
+The return address still gets `?pl=0` when nobody is logged in. Database tables, columns and stored values (attendance `oui`/`non`/`peut-etre`, theme keys, diet and tag keys, the `pl_session` cookie) keep their French names.
+
+## Languages
+
+The app speaks French and English. The language comes from the `lang` cookie (`fr` or `en`), else from the browser's languages, else French. The FR/EN button (on the login page and in the header) sets the cookie with `POST /api/lang {"lang":"en"}`; on descaps.ca the cookie is valid for the whole domain, so Pigeon shares it. API errors come as `{ "error": "<text in the request's language>", "code": "<key>" }`: programs should read `code`. Emails go out in the language of the request that sends them, and a new group gets its default categories in its creator's language.

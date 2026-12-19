@@ -2,6 +2,7 @@
 // these responses (server/groups.ts), and the UI reads them (src/ui/). Request bodies are in server/types.ts.
 import type { Audience } from './audience.ts';
 
+/** An answer, as stored in attendance.status: yes, no, maybe. These keys are data; the UI translates them. */
 export type Status = 'oui' | 'non' | 'peut-etre';
 export type DietSection = 'r' | 'a' | 'i';
 
@@ -221,8 +222,10 @@ export interface RemoveMemberResponse {
   ok: true;
   kept: boolean;
 }
-/** Every error: an HTTP status and a French message. `login` asks the browser to show the login screen (401). */
+/** Every error: an HTTP status, a message in the request's language and its key (server/messages.ts).
+ *  `login` asks the browser to show the login screen (401). */
 export interface ErrorResponse {
   error: string;
+  code: string;
   login?: boolean;
 }

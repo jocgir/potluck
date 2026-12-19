@@ -76,7 +76,7 @@ test('adding someone to a family changes upcoming meals only, never past ones', 
 });
 
 test('a new member never appears in past meals', async () => {
-  const r = await api(ADMIN, 'POST', 'groups/G/members', { name: 'Bébé Nouveau' });
+  const r = await api(ADMIN, 'POST', 'groups/G/members', { name: 'New Baby' });
   assert.equal(r.status, 200);
   const fams = (await state(ADMIN, 'next')).families;
   await api(ADMIN, 'PUT', 'groups/G/families', { families: fams.map(f => f.id === 'famA' ? { ...f, members: [...f.members, r.body.id] } : f) });
@@ -118,8 +118,8 @@ test('upcoming meal guests: "some people" keeps exactly that list', async () => 
   const r = await inviteNext({ all: false, families: [], add: ['carl', 'former'], remove: [] });
   assert.equal(r.status, 200);
   assert.deepEqual((await state(ADMIN, 'next')).guests.sort(), ['carl', 'former']);
-  const vide = await inviteNext({ all: false, families: [], add: [], remove: [] });
-  assert.equal(vide.status, 400, 'an empty list is rejected');
+  const empty = await inviteNext({ all: false, families: [], add: [], remove: [] });
+  assert.equal(empty.status, 400, 'an empty list is rejected');
 });
 
 test('an in-memory member is never invited to an upcoming meal', async () => {
@@ -175,32 +175,66 @@ test('partners: only organizers link them; then each acts for the other, until u
 test('malformed requests get a 4xx, not a server error (#16)', async () => {
   assert.equal((await api(ADMIN, 'GET', 'groups')).status, 404, 'no group id');
   assert.equal((await api(ADMIN, 'POST', 'groups/G/dishes', { real_name: 'Tarte' })).status, 404, 'no event_id');
-  const r = await api(ADMIN, 'POST', 'groups/G/events', { title: 'Date en tableau', date: ['2026-12-24'] });
+  const r = await api(ADMIN, 'POST', 'groups/G/events', { title: 'Date as an array', date: ['2026-12-24'] });
   assert.equal(r.status, 200);
   assert.equal((await state(ADMIN, r.body.id)).event.date, null, 'a date that is not a string is dropped');
 });
 
 test('another app of the domain sends people here to log in, and gets them back', async () => {
   const back = encodeURIComponent('http://localhost:8788/');
-  const go = (q, cookie) => fetch(BASE + '/api/auth/partage?' + q, { redirect: 'manual', headers: cookie ? { cookie } : {} });
-  let r = await go('retour=' + back, await as(ADMIN));
+  const go = (q, cookie) => fetch(BASE + '/api/auth/share?' + q, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  let r = await go('return=' + back, await as(ADMIN));
   assert.equal(r.status, 302);
   assert.equal(r.headers.get('location'), 'http://localhost:8788/');
   assert.equal(r.headers.get('set-cookie').split(';')[0], await as(ADMIN)); // the same session, set again
-  r = await go('retour=' + back + '&silencieux=1');
+  r = await go('return=' + back + '&silent=1');
   assert.equal(r.headers.get('location'), 'http://localhost:8788/?pl=0');
-  r = await go('retour=' + back);
-  assert.equal(r.headers.get('location'), '/?retour=' + back);
-  assert.equal((await go('retour=' + encodeURIComponent('https://evil.com/'), await as(ADMIN))).status, 400);
+  r = await go('return=' + back);
+  assert.equal(r.headers.get('location'), '/?return=' + back);
+  assert.equal((await go('return=' + encodeURIComponent('https://evil.com/'), await as(ADMIN))).status, 400);
   // A stale cookie before the good one (the old cookie of this site only) does not log anyone out.
-  const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=perime; ' + await as(ADMIN) } });
+  const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=stale; ' + await as(ADMIN) } });
   assert.equal(me.status, 200);
+});
+
+test('the French route of earlier versions still works (Pigeon in production calls it)', async () => {
+  const back = encodeURIComponent('http://localhost:8788/');
+  const go = (q, cookie) => fetch(BASE + '/api/auth/partage?' + q, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  assert.equal((await go('retour=' + back, await as(ADMIN))).headers.get('location'), 'http://localhost:8788/');
+  assert.equal((await go('retour=' + back + '&silencieux=1')).headers.get('location'), 'http://localhost:8788/?pl=0');
+});
+
+test('errors come in the language of the request, with a stable code', async () => {
+  const ask = (headers) => fetch(BASE + '/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email: 'nope' }) }).then(r => r.json());
+  assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), { error: 'This email does not look valid', code: 'invalidEmail' });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), { error: 'Ce courriel ne semble pas valide', code: 'invalidEmail' });
+  const me = await fetch(BASE + '/api/me', { headers: { 'accept-language': 'en' } });
+  assert.deepEqual(await me.json(), { error: 'Please log in', code: 'loginRequired', login: true });
+});
+
+test('choosing the language sets the lang cookie', async () => {
+  const r = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'en' }) });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('set-cookie'), /^lang=en; Path=\//);
+  const bad = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'de' }) });
+  assert.equal(bad.status, 400);
+});
+
+test('a meal is announced on the English route and on the French one', async () => {
+  const send = (seg, kind) => api(ADMIN, 'POST', `groups/G/events/next/${seg}`, { kind });
+  for (const [seg, kind] of [['announce', ''], ['announce', 'reminder'], ['annoncer', 'rappel']]) {
+    const r = await send(seg, kind);
+    assert.equal(r.status, 200, seg);
+    assert.ok(Array.isArray(r.body.sent), seg);
+  }
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/members/invite-all')).status, 200);
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/members/inviter-tous')).status, 200);
 });
 
 test('a group created in another app has no meal yet: its organizers create the first one here', async () => {
   const r = await api(ADMIN, 'GET', 'groups/Z/state');
   assert.equal(r.status, 409);
-  assert.match(r.body.error, /pas encore de repas/);
-  assert.equal((await api(ADMIN, 'POST', 'groups/Z/events', { title: 'Premier repas', date: '2030-01-01' })).status, 200);
-  assert.equal((await api(ADMIN, 'GET', 'groups/Z/state')).body.event.title, 'Premier repas');
+  assert.equal(r.body.code, 'noMealYet');
+  assert.equal((await api(ADMIN, 'POST', 'groups/Z/events', { title: 'First meal', date: '2030-01-01' })).status, 200);
+  assert.equal((await api(ADMIN, 'GET', 'groups/Z/state')).body.event.title, 'First meal');
 });

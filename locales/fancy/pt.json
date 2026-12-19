@@ -1,0 +1,602 @@
+{
+  "lowercaseForms": true,
+  "articles": "^(a |o |as |os )",
+  "tipsy": "embriaguez|moderação|porre",
+  "motifs": {
+    "caramel": {
+      "forms": [
+        "Tesouro derretido"
+      ],
+      "pluralForms": [
+        "Lingotes",
+        "Tijolinhos dourados",
+        "Quadradinhos"
+      ],
+      "images": [
+        "cor de mel queimado",
+        "da cabana de açúcar",
+        "de coração derretido",
+        "de deixar dentista de cabelo em pé",
+        "do tempo da colheita do bordo"
+      ],
+      "nouns": [
+        "a doçura",
+        "a nostalgia",
+        "a ternura",
+        "o aconchego"
+      ],
+      "meet": [
+        "o bordo",
+        "o caramelo"
+      ],
+      "colors": [
+        "loiro e caramelo",
+        "ouro e âmbar"
+      ],
+      "secret": "da vovó"
+    },
+    "maple": {
+      "images": [
+        "cor de âmbar",
+        "da cabana de açúcar",
+        "com reflexos dourados"
+      ],
+      "nouns": [
+        "a doçura",
+        "a nostalgia",
+        "a ternura"
+      ],
+      "meet": [
+        "o bordo"
+      ],
+      "colors": [
+        "ouro e âmbar"
+      ],
+      "secret": "da cabana de açúcar"
+    },
+    "chocolate": {
+      "images": [
+        "com reflexos de ébano",
+        "cor de cacau",
+        "da floresta negra"
+      ],
+      "nouns": [
+        "a intensidade",
+        "o veludo",
+        "a gulodice"
+      ],
+      "meet": [
+        "o cacau"
+      ],
+      "colors": [
+        "preto e marfim",
+        "ébano e caramelo"
+      ],
+      "secret": "do chocolatier"
+    },
+    "flan": {
+      "forms": [
+        "Nuvem",
+        "Delicadeza",
+        "Suflê de ternura"
+      ],
+      "images": [
+        "leve como uma nuvem",
+        "de dar arrepios de gula"
+      ],
+      "nouns": [
+        "a leveza",
+        "a doçura"
+      ],
+      "meet": [
+        "a leveza"
+      ]
+    },
+    "cream": {
+      "images": [
+        "puro veludo",
+        "leve como uma nuvem",
+        "com textura de seda"
+      ],
+      "nouns": [
+        "a cremosidade",
+        "o veludo",
+        "a doçura"
+      ],
+      "meet": [
+        "o veludo"
+      ],
+      "colors": [
+        "marfim e veludo"
+      ]
+    },
+    "cheese": {
+      "images": [
+        "da roça",
+        "de maturação paciente",
+        "com sotaque de queijaria"
+      ],
+      "nouns": [
+        "o caráter",
+        "o terroir",
+        "a generosidade"
+      ],
+      "meet": [
+        "o terroir"
+      ],
+      "colors": [
+        "marfim e ouro"
+      ],
+      "secret": "do queijeiro"
+    },
+    "seafood": {
+      "images": [
+        "do alto-mar",
+        "com perfume de maresia",
+        "das marés do São Lourenço",
+        "da pesca ao luar"
+      ],
+      "nouns": [
+        "o frescor",
+        "a brisa do mar",
+        "a maresia"
+      ],
+      "meet": [
+        "o oceano",
+        "a maré"
+      ],
+      "colors": [
+        "coral e esmeralda"
+      ],
+      "secret": "dos pescadores"
+    },
+    "drink": {
+      "forms": [
+        "Elixir",
+        "Néctar",
+        "Poção",
+        "Beberagem",
+        "Filtro mágico"
+      ],
+      "images": [
+        "de mil bolhinhas",
+        "para beber com moderação (ou não)",
+        "cor de pôr do sol",
+        "dos grandes reencontros"
+      ],
+      "nouns": [
+        "a efervescência",
+        "a embriaguez",
+        "o frescor",
+        "a festa"
+      ],
+      "meet": [
+        "a efervescência",
+        "o sol"
+      ],
+      "colors": [
+        "rubi e ouro",
+        "coral e sol"
+      ],
+      "secret": "do barman"
+    },
+    "pie": {
+      "forms": [
+        "Coroa crocante",
+        "Disco dourado",
+        "Rosácea gulosa"
+      ],
+      "images": [
+        "de coração macio",
+        "de crosta dourada",
+        "da vovó"
+      ],
+      "nouns": [
+        "a gulodice",
+        "a crocância",
+        "o aconchego"
+      ],
+      "meet": [
+        "a gulodice"
+      ],
+      "colors": [
+        "ouro e caramelo"
+      ],
+      "secret": "da vovó"
+    },
+    "cake": {
+      "forms": [
+        "Monumento",
+        "Edifício guloso",
+        "Arquitetura açucarada"
+      ],
+      "images": [
+        "de vários andares",
+        "de coração macio",
+        "das grandes ocasiões"
+      ],
+      "nouns": [
+        "a gulodice",
+        "a elegância",
+        "a festa"
+      ],
+      "meet": [
+        "a gulodice"
+      ],
+      "colors": [
+        "creme e ouro"
+      ]
+    },
+    "cookie": {
+      "pluralForms": [
+        "Bocadinhos",
+        "Pepitas",
+        "Pequenas maravilhas",
+        "Joias"
+      ],
+      "images": [
+        "para mordiscar",
+        "para gulosos assumidos",
+        "para dividir (em teoria)"
+      ],
+      "nouns": [
+        "a gulodice",
+        "a crocância",
+        "a cumplicidade"
+      ],
+      "meet": [
+        "a gulodice"
+      ]
+    },
+    "dip": {
+      "forms": [
+        "Nuvem cremosa",
+        "Lagoa aveludada",
+        "Veludo para mergulhar"
+      ],
+      "images": [
+        "para dividir sem moderar o apetite",
+        "para legumes em busca de sentido",
+        "das noites de festa"
+      ],
+      "nouns": [
+        "a partilha",
+        "a convivência",
+        "a cremosidade"
+      ],
+      "meet": [
+        "a partilha"
+      ]
+    },
+    "verrine": {
+      "pluralForms": [
+        "Pequenos porta-joias",
+        "Joias de vidro"
+      ],
+      "images": [
+        "em três camadas",
+        "para saborear de colherinha"
+      ],
+      "nouns": [
+        "a elegância",
+        "o frescor"
+      ],
+      "meet": [
+        "a elegância"
+      ]
+    },
+    "salad": {
+      "forms": [
+        "Jardim",
+        "Mosaico",
+        "Horta em festa"
+      ],
+      "images": [
+        "de todas as cores",
+        "da colheita da manhã",
+        "direto da horta"
+      ],
+      "nouns": [
+        "a crocância",
+        "o frescor",
+        "a cor"
+      ],
+      "meet": [
+        "a horta",
+        "o jardim"
+      ],
+      "colors": [
+        "verde e rubi"
+      ]
+    },
+    "squash": {
+      "images": [
+        "cor de pôr do sol",
+        "direto da horta",
+        "em tons de outono"
+      ],
+      "nouns": [
+        "a doçura",
+        "a cor",
+        "o calor"
+      ],
+      "meet": [
+        "a horta"
+      ],
+      "colors": [
+        "laranja e açafrão"
+      ]
+    },
+    "soup": {
+      "forms": [
+        "Creme aveludado",
+        "Tigela de aconchego",
+        "Néctar fumegante"
+      ],
+      "images": [
+        "das noites de tempestade",
+        "de colher",
+        "cozido com paciência"
+      ],
+      "nouns": [
+        "o aconchego",
+        "o calor",
+        "a tradição"
+      ],
+      "meet": [
+        "o calor"
+      ]
+    },
+    "fruit": {
+      "images": [
+        "do pomar",
+        "cor de rubi",
+        "com gosto de sol a pino"
+      ],
+      "nouns": [
+        "o frescor",
+        "o brilho",
+        "a vitalidade"
+      ],
+      "meet": [
+        "o pomar"
+      ],
+      "colors": [
+        "rubi e ouro"
+      ],
+      "secret": "do pomar"
+    },
+    "avocado": {
+      "images": [
+        "verde-esmeralda",
+        "pura cremosidade"
+      ],
+      "nouns": [
+        "o frescor",
+        "a cremosidade"
+      ],
+      "meet": [
+        "o México"
+      ],
+      "colors": [
+        "esmeralda e coral"
+      ]
+    },
+    "bread": {
+      "pluralForms": [
+        "Almofadinhas",
+        "Nuvens no vapor",
+        "Tesouros fofinhos",
+        "Trouxinhas"
+      ],
+      "images": [
+        "da padaria",
+        "de coração generoso",
+        "de outro continente"
+      ],
+      "nouns": [
+        "o calor",
+        "a maciez",
+        "a viagem"
+      ],
+      "meet": [
+        "o Oriente",
+        "o forno a lenha"
+      ]
+    },
+    "meat": {
+      "forms": [
+        "Banquete",
+        "Tesouro de família",
+        "Grande clássico"
+      ],
+      "images": [
+        "da tradição",
+        "cozido com paciência",
+        "das ceias de antigamente"
+      ],
+      "nouns": [
+        "o aconchego",
+        "a tradição",
+        "a generosidade"
+      ],
+      "meet": [
+        "a tradição"
+      ],
+      "colors": [
+        "ouro e cobre"
+      ],
+      "secret": "da família"
+    },
+    "spice": {
+      "images": [
+        "com especiarias do Oriente",
+        "com perfume de caravana",
+        "para paladares ousados"
+      ],
+      "nouns": [
+        "a ousadia",
+        "o calor",
+        "o caráter"
+      ],
+      "meet": [
+        "a ousadia",
+        "o Oriente"
+      ],
+      "colors": [
+        "açafrão e pimenta"
+      ]
+    },
+    "mushroom": {
+      "images": [
+        "do sub-bosque",
+        "com perfume de floresta"
+      ],
+      "nouns": [
+        "o mistério",
+        "a profundidade"
+      ],
+      "meet": [
+        "a floresta"
+      ]
+    }
+  },
+  "forms": {
+    "dessert": [
+      "Docinho",
+      "Pequena maravilha",
+      "Tentação",
+      "Pecado gostoso",
+      "Gostosura"
+    ],
+    "drink": [
+      "Elixir",
+      "Néctar",
+      "Poção"
+    ],
+    "dish": [
+      "Criação",
+      "Tesouro",
+      "Maravilha",
+      "Composição",
+      "Ode à partilha"
+    ]
+  },
+  "plain": {
+    "images": [
+      "da casa",
+      "do chef",
+      "dos grandes dias",
+      "assinatura"
+    ],
+    "nouns": [
+      "a elegância",
+      "a ousadia",
+      "a emoção",
+      "a gulodice",
+      "o requinte",
+      "a generosidade"
+    ],
+    "meet": [
+      "a gulodice",
+      "a elegância"
+    ]
+  },
+  "partners": [
+    "a ternura",
+    "a ousadia",
+    "a elegância",
+    "a festa",
+    "a tradição",
+    "a poesia",
+    "a nostalgia",
+    "a gulodice"
+  ],
+  "openers": [
+    "Sinfonia",
+    "Sonata",
+    "Rapsódia",
+    "Balada",
+    "Valsa",
+    "Fantasia",
+    "Serenata",
+    "Variação",
+    "Prelúdio",
+    "Poema"
+  ],
+  "titles": [
+    "Instante suspenso",
+    "Pura poesia",
+    "Emoção gulosa",
+    "Momento de graça",
+    "Promessa cumprida",
+    "Homenagem",
+    "Devaneio",
+    "Xodó anunciado"
+  ],
+  "art": {
+    "dessert": [
+      "derreter na boca",
+      "derreter corações",
+      "reconciliar os gulosos",
+      "justificar uma segunda porção"
+    ],
+    "drink": [
+      "soltar as línguas",
+      "fazer os primos brindarem",
+      "refrescar os ânimos",
+      "começar a festa"
+    ],
+    "dish": [
+      "encantar o paladar",
+      "dar o que falar à mesa",
+      "roubar a cena",
+      "reunir a família"
+    ]
+  },
+  "scenes": {
+    "neutre": [
+      "à luz de velas",
+      "para os paladares mais exigentes",
+      "no maior segredo",
+      "como no primeiro dia"
+    ],
+    "noel": [
+      "sob a aurora boreal",
+      "ao som dos sininhos",
+      "à luz da árvore de Natal",
+      "antes das doze badaladas",
+      "direto do trenó",
+      "sob uma neve de dezembro",
+      "ao pé da lareira"
+    ],
+    "automne": [
+      "no fundo do bosque em outubro",
+      "à sombra dos bordos vermelhos",
+      "no tempo da colheita do bordo",
+      "sob uma chuva de folhas douradas"
+    ],
+    "ete": [
+      "à beira do lago",
+      "sob o sol de verão",
+      "na hora do aperitivo",
+      "entre dois mergulhos"
+    ],
+    "printemps": [
+      "quando o jardim desperta",
+      "no degelo",
+      "sob as macieiras em flor"
+    ],
+    "halloween": [
+      "à meia-noite em ponto",
+      "sob a lua cheia",
+      "no fundo do caldeirão",
+      "no sótão assombrado"
+    ],
+    "fete": [
+      "entre dois confetes",
+      "na hora de soprar as velinhas",
+      "sob uma chuva de serpentinas"
+    ]
+  }
+}

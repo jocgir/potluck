@@ -4,7 +4,7 @@ import { cookName, dishTitle, groupByCat, tagIcons, TAGS } from './dishes.ts';
 import { cur, M, S, T } from './state.ts';
 import { av } from './avatar.ts';
 import type { Category, Dish } from '../../shared/api.ts';
-import { L, lang } from './i18n.ts';
+import { t, locale } from './i18n.ts';
 
 export type SheetsKind = 'print' | 'tv';
 export type LabelSize = 'large' | 'medium' | 'small' | 'mini' | 'micro';
@@ -32,22 +32,22 @@ export function sheetsDialog(kind: SheetsKind): void {
   const d = document.createElement('dialog');
   const pick = (name: string, list: [string | number, string | number][], cur: string | number) => `<div class="pick">${list.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${String(v) === String(cur) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
   d.innerHTML = `<form method="dialog" class="in">
-    <h2 style="margin:0 0 6px">${tv ? L.print.tv : L.print.print}</h2>
-    ${tv ? '' : `<label class="f">${L.print.what}</label>${pick('what', [['menu', L.print.menu], ['labels', L.print.labels]], o.what)}`}
+    <h2 style="margin:0 0 6px">${tv ? t('print.tv') : t('print.print')}</h2>
+    ${tv ? '' : `<label class="f">${t('print.what')}</label>${pick('what', [['menu', t('print.menu')], ['labels', t('print.labels')]], o.what)}`}
     <div data-for="menu">
-      <p class="small muted" style="margin:${tv ? 0 : '10px'} 0 0">${L.print.fits(tv)}</p>
-      <label class="f">${L.print.count(tv)}</label>${pick('pages', [1, 2, 3, 4].map(n => [n, n]), o.pages)}
-      ${tv ? `<p class="small muted" style="margin:10px 0 0">${L.print.tvHint}</p>`
-        : `<label class="f">${L.print.orientation}</label>${pick('orient', [['portrait', L.print.portrait], ['landscape', L.print.landscape]], o.orient)}`}
+      <p class="small muted" style="margin:${tv ? 0 : '10px'} 0 0">${t(tv ? 'print.fitsScreens' : 'print.fitsPages')}</p>
+      <label class="f">${t(tv ? 'print.countScreens' : 'print.countPages')}</label>${pick('pages', [1, 2, 3, 4].map(n => [n, n]), o.pages)}
+      ${tv ? `<p class="small muted" style="margin:10px 0 0">${t('print.tvHint')}</p>`
+        : `<label class="f">${t('print.orientation')}</label>${pick('orient', [['portrait', t('print.portrait')], ['landscape', t('print.landscape')]], o.orient)}`}
     </div>
     ${tv ? '' : `<div data-for="labels">
-      <p class="small muted" style="margin:10px 0 0">${L.print.labelsHint}</p>
-      <label class="f">${L.print.size}</label>${pick('size', Object.entries(L.print.sizes), o.size)}
-      <label class="row" style="margin-top:12px;gap:8px;font-weight:700;cursor:pointer"><input type="checkbox" name="fold"${o.fold ? ' checked' : ''}> ${L.print.fold}</label>
-      <p class="small muted" data-nofold style="margin:6px 0 0">${L.print.noFold}</p>
+      <p class="small muted" style="margin:10px 0 0">${t('print.labelsHint')}</p>
+      <label class="f">${t('print.size')}</label>${pick('size', (['large', 'medium', 'small', 'mini', 'micro'] as const).map(k => [k, t(`print.sizes.${k}`)]), o.size)}
+      <label class="row" style="margin-top:12px;gap:8px;font-weight:700;cursor:pointer"><input type="checkbox" name="fold"${o.fold ? ' checked' : ''}> ${t('print.fold')}</label>
+      <p class="small muted" data-nofold style="margin:6px 0 0">${t('print.noFold')}</p>
     </div>
-    <p class="small muted" style="margin:10px 0 0">${L.print.letter}</p>`}
-    <div class="row" style="margin-top:18px"><button class="btn" value="ok">${tv ? L.print.show : L.print.print}</button><button class="btn ghost" value="" formnovalidate>${L.common.cancel}</button></div>
+    <p class="small muted" style="margin:10px 0 0">${t('print.letter')}</p>`}
+    <div class="row" style="margin-top:18px"><button class="btn" value="ok">${tv ? t('print.show') : t('print.print')}</button><button class="btn ghost" value="" formnovalidate>${t('common.cancel')}</button></div>
   </form>`;
   document.body.append(d);
   const f = d.querySelector('form') as SheetsForm;
@@ -72,11 +72,11 @@ export const EMOJI = /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\
 export function printLabels(size: LabelSize, fold: boolean): void {
   const [cols, rows, max] = ({ large: [2, 2, 40], medium: [2, 3, 30], small: [2, 5, 20], mini: [3, 6, 15], micro: [3, 8, 12] } as Record<string, [number, number, number]>)[size] || [2, 3, 30];
   const list = groupByCat(cur().dishes).flatMap(g => g.list.map((d): [Category | null, Dish] => [g.c, d]));
-  if (!list.length) return toast(L.print.noDishToLabel, true);
+  if (!list.length) return toast(t('print.noDishToLabel'), true);
   const face = (c: Category | null, d: Dish) => {
     const real = d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase() ? `<div class="lr">${h(d.real_name)}</div>` : '';
     const tags = (d.tags || '').split(',').filter(t => TAGS[t]).map(t => `${TAGS[t][0]} ${h(TAGS[t][1])}`).join(' · ');
-    return `<div class="lf">${c ? `<div class="lc">${h(c.emoji || '')} ${h(c.name)}</div>` : ''}<div class="ln">${h(dishTitle(d))}</div>${real}<div class="lb">${T().icon} ${L.dish.by} ${h(cookName(d))} ${T().icon}</div>${tags ? `<div class="lt">${tags}</div>` : ''}</div>`.replace(EMOJI, '<i class="ej">$&</i>');
+    return `<div class="lf">${c ? `<div class="lc">${h(c.emoji || '')} ${h(c.name)}</div>` : ''}<div class="ln">${h(dishTitle(d))}</div>${real}<div class="lb">${T().icon} ${t('dish.by')} ${h(cookName(d))} ${T().icon}</div>${tags ? `<div class="lt">${tags}</div>` : ''}</div>`.replace(EMOJI, '<i class="ej">$&</i>');
   };
   const per = cols * rows, pages: (typeof list)[] = [];
   for (let i = 0; i < list.length; i += per) pages.push(list.slice(i, i + per));
@@ -112,7 +112,7 @@ export function printLabels(size: LabelSize, fold: boolean): void {
 // drawn, and draws it again when needed).
 export function printNow(host: HTMLElement, css: HTMLStyleElement): void {
   const styles = $$('link[rel=stylesheet],style').map(x => x.outerHTML).join('');
-  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>${h(document.title)}</title>${styles}</head>`
+  const html = `<!DOCTYPE html><html lang="${locale}"><head><meta charset="utf-8"><title>${h(document.title)}</title>${styles}</head>`
     + `<body data-theme="${h(document.body.dataset.theme || '')}" class="printing">${host.outerHTML}</body></html>`;
   host.remove(); css.remove();
   const fr = document.createElement('iframe');
@@ -135,11 +135,11 @@ export function sheetFlow(): string {
   const reveal = store.get('reveal', false);
   return groupByCat(cur().dishes).filter(g => g.list.length).map(g => {
     const e = g.c?.emoji ? `<span class="e">${h(g.c.emoji)}</span>` : '';
-    const dish = (d: Dish) => `<div class="pd"><div class="fn">${h(dishTitle(d))}</div>${reveal && d.real_name && d.fancy ? `<div class="rn">↳ ${h(d.real_name)}</div>` : ''}<div class="by">${L.dish.by} ${av(M(d.member_id), 20)}<b>${h(cookName(d))}</b>${d.tags ? `<span class="tags">${tagIcons(d)}</span>` : ''}</div>${d.note ? `<div class="note">${h(d.note)}</div>` : ''}</div>`;
+    const dish = (d: Dish) => `<div class="pd"><div class="fn">${h(dishTitle(d))}</div>${reveal && d.real_name && d.fancy ? `<div class="rn">↳ ${h(d.real_name)}</div>` : ''}<div class="by">${t('dish.by')} ${av(M(d.member_id), 20)}<b>${h(cookName(d))}</b>${d.tags ? `<span class="tags">${tagIcons(d)}</span>` : ''}</div>${d.note ? `<div class="note">${h(d.note)}</div>` : ''}</div>`;
     const [first, ...rest] = g.list;
     // the category title sticks to its first dish
-    return `<section class="ps"><div class="grp"><h2>${e}${h(g.c ? g.c.name : L.dish.noCategory)}${e}</h2>${dish(first)}</div>${rest.map(dish).join('')}</section>`;
-  }).join('') || `<p style="text-align:center">${L.print.noDishYet}</p>`;
+    return `<section class="ps"><div class="grp"><h2>${e}${h(g.c ? g.c.name : t('dish.noCategory'))}${e}</h2>${dish(first)}</div>${rest.map(dish).join('')}</section>`;
+  }).join('') || `<p style="text-align:center">${t('print.noDishYet')}</p>`;
 }
 // Builds N sheets of W×H in host; returns false if even the smallest text overflows.
 export function buildSheets(host: HTMLElement, W: number, H: number, pages: number, cols: number, o: { head: number; min: number; max: number }): boolean {
@@ -171,7 +171,7 @@ export function printSheets(pages: number, orient: SheetsOptions['orient']): voi
   const host = document.createElement('div'); host.id = 'sheets'; document.body.append(host);
   const css = document.createElement('style'); css.textContent = `@page{size:letter ${orient};margin:0}`; document.head.append(css);
   const ok = buildSheets(host, W, H - 4, pages, orient === 'landscape' ? 3 : 2, { head: 15, min: 6, max: 26 });
-  if (!ok) toast(L.print.tooLong(pages), true);
+  if (!ok) toast(t('print.tooLong', { pages }), true);
   printNow(host, css);
 }
 export function tvMode(pages: number): void {
@@ -185,7 +185,7 @@ export function tvMode(pages: number): void {
   };
   const next = () => { show(k + 1); };
   let rz: ReturnType<typeof setTimeout> | undefined; const onResize = () => { clearTimeout(rz); rz = setTimeout(layout, 150); };
-  const x = document.createElement('button'); x.className = 'btn ghost sm tvExit'; x.textContent = L.print.exitTv;
+  const x = document.createElement('button'); x.className = 'btn ghost sm tvExit'; x.textContent = t('print.exitTv');
   const key = (e: KeyboardEvent) => { if (e.key === 'Escape') exit(); else if (e.key === 'ArrowRight' || e.key === ' ') next(); else if (e.key === 'ArrowLeft') show(k - 1); };
   const fs = () => { if (!document.fullscreenElement) exit(); };
   const exit = () => {

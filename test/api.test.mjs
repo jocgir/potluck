@@ -208,15 +208,19 @@ test('errors come in the language of the request, with a stable code', async () 
   const ask = (headers) => fetch(BASE + '/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email: 'nope' }) }).then(r => r.json());
   assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), { error: 'This email does not look valid', code: 'invalidEmail' });
   assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), { error: 'Ce courriel ne semble pas valide', code: 'invalidEmail' });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=ja' }), { error: 'このメールアドレスは無効のようです', code: 'invalidEmail' });
   const me = await fetch(BASE + '/api/me', { headers: { 'accept-language': 'en' } });
   assert.deepEqual(await me.json(), { error: 'Please log in', code: 'loginRequired', login: true });
 });
 
-test('choosing the language sets the lang cookie', async () => {
-  const r = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'en' }) });
-  assert.equal(r.status, 200);
-  assert.match(r.headers.get('set-cookie'), /^lang=en; Path=\//);
-  const bad = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'de' }) });
+test('choosing the language sets the lang cookie, for any of the eight languages', async () => {
+  const choose = lang => fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang }) });
+  for (const lang of ['en', 'de', 'zh']) {
+    const r = await choose(lang);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`));
+  }
+  const bad = await choose('ko');
   assert.equal(bad.status, 400);
 });
 

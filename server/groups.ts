@@ -1,7 +1,7 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
 import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText } from 'descaps-common';
-import type { Lang } from '../shared/i18n.ts';
-import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits, langOf } from './util.ts';
+import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
+import { pickLang, type Lang } from 'descaps-common/i18n';
 import { parseDiet, dietSummary } from './diet.ts';
 import { mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
@@ -80,7 +80,7 @@ export async function createRequest(env: Env, req: Request, body: CreateRequestB
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'ip:' + ip, LIMITS.perIpHour, 3600000, 'tooManyCodesDevice');
 
-  const code = sixDigits(), lang = langOf(req);
+  const code = sixDigits(), lang = pickLang(req);
   const m = mails(lang).createCode({ code: `${code.slice(0, 3)} ${code.slice(3)}`, group: name as string, memberName: memberName as string, minutes: CODE_MINUTES });
   const res = await sendMail(env, { key, from, own: true }, email, m.subject, mailShell(name as string, m.html, lang), m.text);
   const payload = JSON.stringify({ name, memberName, title, theme: theme(body.theme), date: validDate(body.date), place: clip(body.place, 120), from, key: await encrypt(env, key) });
@@ -106,7 +106,7 @@ export async function createVerify(env: Env, req: Request, body: CodeBody): Prom
   const accountId = await accountByEmail(env, email);
   const sess = await newSession(env, req, accountId);
   // The group, its owner and its categories in the request's language (shared code), then the first meal and the session.
-  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang: langOf(req) });
+  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang: pickLang(req) });
   const g = n.groupId;
   await env.DB.batch([
     env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts,
@@ -124,7 +124,7 @@ export async function createLinkGroup(env: Env, req: Request, user: User | null,
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'create-group:' + ip, 10, 3600000, 'tooManyGroupsDevice');
   const accountId = user ? user.id : await newAccount(env);
-  const n = newGroupStmts(env.DB, { accountId, name, memberName, lang: langOf(req) });
+  const n = newGroupStmts(env.DB, { accountId, name, memberName, lang: pickLang(req) });
   const g = n.groupId;
   const stmts = [...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)')

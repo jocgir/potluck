@@ -1,0 +1,602 @@
+{
+  "lowercaseForms": true,
+  "articles": "^the ",
+  "tipsy": "tipsiness|moderation",
+  "motifs": {
+    "caramel": {
+      "forms": [
+        "Melting treasure"
+      ],
+      "pluralForms": [
+        "Ingots",
+        "Golden bricks",
+        "Little squares"
+      ],
+      "images": [
+        "the color of caramel",
+        "from the sugar shack",
+        "with a melting heart",
+        "that would make dentists blush",
+        "from sugaring season"
+      ],
+      "nouns": [
+        "sweetness",
+        "nostalgia",
+        "tenderness",
+        "comfort"
+      ],
+      "meet": [
+        "maple",
+        "caramel"
+      ],
+      "colors": [
+        "blond and caramel",
+        "gold and amber"
+      ],
+      "secret": "of grandma's kitchen"
+    },
+    "maple": {
+      "images": [
+        "the color of amber",
+        "from the sugar shack",
+        "with golden glints"
+      ],
+      "nouns": [
+        "sweetness",
+        "nostalgia",
+        "tenderness"
+      ],
+      "meet": [
+        "maple"
+      ],
+      "colors": [
+        "gold and amber"
+      ],
+      "secret": "of the sugar shack"
+    },
+    "chocolate": {
+      "images": [
+        "with ebony glints",
+        "the color of cocoa",
+        "from the black forest"
+      ],
+      "nouns": [
+        "intensity",
+        "velvet",
+        "indulgence"
+      ],
+      "meet": [
+        "cocoa"
+      ],
+      "colors": [
+        "black and ivory",
+        "ebony and caramel"
+      ],
+      "secret": "of the chocolatier"
+    },
+    "flan": {
+      "forms": [
+        "Cloud",
+        "Delicacy",
+        "Soufflé of tenderness"
+      ],
+      "images": [
+        "as light as a cloud",
+        "all sweet shivers"
+      ],
+      "nouns": [
+        "lightness",
+        "sweetness"
+      ],
+      "meet": [
+        "lightness"
+      ]
+    },
+    "cream": {
+      "images": [
+        "all velvet",
+        "as light as a cloud",
+        "with a silken texture"
+      ],
+      "nouns": [
+        "smoothness",
+        "velvet",
+        "sweetness"
+      ],
+      "meet": [
+        "velvet"
+      ],
+      "colors": [
+        "ivory and velvet"
+      ]
+    },
+    "cheese": {
+      "images": [
+        "from the land",
+        "patiently aged",
+        "with a cheesemonger accent"
+      ],
+      "nouns": [
+        "character",
+        "terroir",
+        "generosity"
+      ],
+      "meet": [
+        "the land"
+      ],
+      "colors": [
+        "ivory and gold"
+      ],
+      "secret": "of the cheesemonger"
+    },
+    "seafood": {
+      "images": [
+        "from the open sea",
+        "scented with sea spray",
+        "from the tides of the St. Lawrence",
+        "caught by moonlight"
+      ],
+      "nouns": [
+        "freshness",
+        "the sea breeze",
+        "sea spray"
+      ],
+      "meet": [
+        "the ocean",
+        "the tide"
+      ],
+      "colors": [
+        "coral and emerald"
+      ],
+      "secret": "of the fishermen"
+    },
+    "drink": {
+      "forms": [
+        "Elixir",
+        "Nectar",
+        "Potion",
+        "Brew",
+        "Philter"
+      ],
+      "images": [
+        "with a thousand bubbles",
+        "to drink in moderation (or not)",
+        "the color of a sunset",
+        "for grand reunions"
+      ],
+      "nouns": [
+        "sparkle",
+        "tipsiness",
+        "freshness",
+        "celebration"
+      ],
+      "meet": [
+        "effervescence",
+        "the sun"
+      ],
+      "colors": [
+        "ruby and gold",
+        "coral and sunshine"
+      ],
+      "secret": "of the bartender"
+    },
+    "pie": {
+      "forms": [
+        "Crispy crown",
+        "Golden disc",
+        "Gourmet rosette"
+      ],
+      "images": [
+        "with a tender heart",
+        "with a golden crust",
+        "from grandma's kitchen"
+      ],
+      "nouns": [
+        "indulgence",
+        "crunch",
+        "comfort"
+      ],
+      "meet": [
+        "indulgence"
+      ],
+      "colors": [
+        "gold and caramel"
+      ],
+      "secret": "of grandma's kitchen"
+    },
+    "cake": {
+      "forms": [
+        "Monument",
+        "Sweet edifice",
+        "Sugar architecture"
+      ],
+      "images": [
+        "in many layers",
+        "with a tender heart",
+        "for great occasions"
+      ],
+      "nouns": [
+        "indulgence",
+        "elegance",
+        "celebration"
+      ],
+      "meet": [
+        "indulgence"
+      ],
+      "colors": [
+        "cream and gold"
+      ]
+    },
+    "cookie": {
+      "pluralForms": [
+        "Morsels",
+        "Nuggets",
+        "Little wonders",
+        "Jewels"
+      ],
+      "images": [
+        "to nibble",
+        "for proud sweet tooths",
+        "to share (in theory)"
+      ],
+      "nouns": [
+        "indulgence",
+        "crunch",
+        "friendship"
+      ],
+      "meet": [
+        "indulgence"
+      ]
+    },
+    "dip": {
+      "forms": [
+        "Creamy cloud",
+        "Smooth lagoon",
+        "Velvet for dipping"
+      ],
+      "images": [
+        "to share without restraint",
+        "for veggies in search of meaning",
+        "for festive evenings"
+      ],
+      "nouns": [
+        "sharing",
+        "conviviality",
+        "smoothness"
+      ],
+      "meet": [
+        "sharing"
+      ]
+    },
+    "verrine": {
+      "pluralForms": [
+        "Little jewel boxes",
+        "Glass jewels"
+      ],
+      "images": [
+        "in three layers",
+        "to savor with a spoon"
+      ],
+      "nouns": [
+        "elegance",
+        "freshness"
+      ],
+      "meet": [
+        "elegance"
+      ]
+    },
+    "salad": {
+      "forms": [
+        "Garden",
+        "Mosaic",
+        "Festive vegetable patch"
+      ],
+      "images": [
+        "in every color",
+        "from the morning's harvest",
+        "from the vegetable patch"
+      ],
+      "nouns": [
+        "crunch",
+        "freshness",
+        "color"
+      ],
+      "meet": [
+        "the vegetable patch",
+        "the garden"
+      ],
+      "colors": [
+        "green and ruby"
+      ]
+    },
+    "squash": {
+      "images": [
+        "the color of a sunset",
+        "from the vegetable patch",
+        "in autumn hues"
+      ],
+      "nouns": [
+        "sweetness",
+        "color",
+        "warmth"
+      ],
+      "meet": [
+        "the vegetable patch"
+      ],
+      "colors": [
+        "orange and saffron"
+      ]
+    },
+    "soup": {
+      "forms": [
+        "Velouté",
+        "Bowl of comfort",
+        "Steaming nectar"
+      ],
+      "images": [
+        "for stormy evenings",
+        "by the spoonful",
+        "patiently simmered"
+      ],
+      "nouns": [
+        "comfort",
+        "warmth",
+        "tradition"
+      ],
+      "meet": [
+        "warmth"
+      ]
+    },
+    "fruit": {
+      "images": [
+        "from the orchard",
+        "the color of rubies",
+        "tasting of full sunshine"
+      ],
+      "nouns": [
+        "freshness",
+        "radiance",
+        "vitality"
+      ],
+      "meet": [
+        "the orchard"
+      ],
+      "colors": [
+        "ruby and gold"
+      ],
+      "secret": "of the orchard"
+    },
+    "avocado": {
+      "images": [
+        "emerald green",
+        "all smoothness"
+      ],
+      "nouns": [
+        "freshness",
+        "smoothness"
+      ],
+      "meet": [
+        "Mexico"
+      ],
+      "colors": [
+        "emerald and coral"
+      ]
+    },
+    "bread": {
+      "pluralForms": [
+        "Little cushions",
+        "Steamed clouds",
+        "Plump treasures",
+        "Little bundles"
+      ],
+      "images": [
+        "from the bakehouse",
+        "with a generous heart",
+        "from another continent"
+      ],
+      "nouns": [
+        "warmth",
+        "softness",
+        "travel"
+      ],
+      "meet": [
+        "the Orient",
+        "the bakehouse"
+      ]
+    },
+    "meat": {
+      "forms": [
+        "Feast",
+        "Family treasure",
+        "Great classic"
+      ],
+      "images": [
+        "of tradition",
+        "patiently simmered",
+        "from Christmas Eves of old"
+      ],
+      "nouns": [
+        "comfort",
+        "tradition",
+        "generosity"
+      ],
+      "meet": [
+        "tradition"
+      ],
+      "colors": [
+        "gold and copper"
+      ],
+      "secret": "of the family"
+    },
+    "spice": {
+      "images": [
+        "with spices from the Orient",
+        "scented like a caravan",
+        "for daring palates"
+      ],
+      "nouns": [
+        "daring",
+        "warmth",
+        "character"
+      ],
+      "meet": [
+        "daring",
+        "the Orient"
+      ],
+      "colors": [
+        "saffron and chili"
+      ]
+    },
+    "mushroom": {
+      "images": [
+        "from the undergrowth",
+        "with forest scents"
+      ],
+      "nouns": [
+        "mystery",
+        "depth"
+      ],
+      "meet": [
+        "the forest"
+      ]
+    }
+  },
+  "forms": {
+    "dessert": [
+      "Sweet nothing",
+      "Little wonder",
+      "Temptation",
+      "Guilty pleasure",
+      "Indulgence"
+    ],
+    "drink": [
+      "Elixir",
+      "Nectar",
+      "Potion"
+    ],
+    "dish": [
+      "Creation",
+      "Treasure",
+      "Wonder",
+      "Composition",
+      "Ode to sharing"
+    ]
+  },
+  "plain": {
+    "images": [
+      "of the house",
+      "from the chef",
+      "for grand days",
+      "signature"
+    ],
+    "nouns": [
+      "elegance",
+      "daring",
+      "emotion",
+      "indulgence",
+      "refinement",
+      "generosity"
+    ],
+    "meet": [
+      "indulgence",
+      "elegance"
+    ]
+  },
+  "partners": [
+    "tenderness",
+    "daring",
+    "elegance",
+    "celebration",
+    "tradition",
+    "poetry",
+    "nostalgia",
+    "indulgence"
+  ],
+  "openers": [
+    "Symphony",
+    "Sonata",
+    "Rhapsody",
+    "Ballad",
+    "Waltz",
+    "Fantasia",
+    "Serenade",
+    "Variation",
+    "Prelude",
+    "Poem"
+  ],
+  "titles": [
+    "A moment suspended",
+    "Pure poetry",
+    "Delicious emotion",
+    "A moment of grace",
+    "A promise kept",
+    "Homage",
+    "Reverie",
+    "Love at first bite"
+  ],
+  "art": {
+    "dessert": [
+      "melting on the tongue",
+      "melting hearts",
+      "reconciling sweet tooths",
+      "justifying a second helping"
+    ],
+    "drink": [
+      "loosening tongues",
+      "getting the cousins to clink glasses",
+      "refreshing the mind",
+      "starting the party"
+    ],
+    "dish": [
+      "delighting taste buds",
+      "getting the table talking",
+      "stealing the show",
+      "bringing the family together"
+    ]
+  },
+  "scenes": {
+    "neutre": [
+      "by candlelight",
+      "for the most demanding palates",
+      "in the greatest secrecy",
+      "as on the first day"
+    ],
+    "noel": [
+      "under the northern lights",
+      "to the sound of sleigh bells",
+      "by the glow of the tree",
+      "before the stroke of midnight",
+      "straight from the sleigh",
+      "under a December snowfall",
+      "by the fireside"
+    ],
+    "automne": [
+      "deep in the October woods",
+      "in the shade of red maples",
+      "in sugaring season",
+      "under a shower of golden leaves"
+    ],
+    "ete": [
+      "by the lake",
+      "under the July sun",
+      "at happy hour",
+      "between two swims"
+    ],
+    "printemps": [
+      "as the garden wakes",
+      "as the snow melts",
+      "under the apple blossoms"
+    ],
+    "halloween": [
+      "at the stroke of midnight",
+      "under the full moon",
+      "from the bottom of the cauldron",
+      "in the haunted attic"
+    ],
+    "fete": [
+      "between two confetti showers",
+      "just as the candles are blown out",
+      "under a rain of streamers"
+    ]
+  }
+}

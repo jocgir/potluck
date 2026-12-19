@@ -2,7 +2,7 @@
 
 *[English version: README.md](README.md)*
 
-https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français et anglais (voir [Langues](#langues)).
+https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français, anglais, espagnol, portugais, allemand, italien, chinois et japonais (voir [Langues](#langues)).
 
 N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
 
@@ -18,7 +18,7 @@ La page se met à jour toute seule toutes les 20 secondes.
 
 ## Deux adresses, une seule app
 
-`menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Ses noms restent en français en français (« Menu de Noël ») et deviennent « Christmas Menu » en anglais. Pour essayer cet habillage en local, ajoutez `?skin=noel` à l'adresse (`?skin=` pour l'enlever ; l'ancien `?habillage=` fonctionne toujours).
+`menu-noel.descaps.ca` sert exactement la même app et la même base que `potluck.descaps.ca`, mais avec le thème Noël figé partout : l'écran de connexion, l'accueil, les repas et les courriels portent le nom « Menu de Noël », et le choix du thème est caché. Le thème enregistré d'un repas n'est pas modifié. Ses noms sont traduits comme le reste (« Menu de Noël », « Christmas Menu », « Weihnachtsmenü »…). Pour essayer cet habillage en local, ajoutez `?skin=noel` à l'adresse (`?skin=` pour l'enlever ; l'ancien `?habillage=` fonctionne toujours).
 
 Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon). Une session ouverte sur une seule adresse avant ce partage est reposée pour tout le domaine à la visite suivante (le témoin `pl_dom` note que c'est fait). Et quand Pigeon demande qui est connecté, Potluck cherche la session sur chacune des adresses de `SITES` avant de demander de se connecter.
 
@@ -79,13 +79,15 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 |---|---|
 | `public/index.html` | La page (HTML seulement : structure et dialogues) |
 | `public/style.css` | Les styles |
-| `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
+| `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js` (un module ES) et `public/chunks/` (un morceau par catalogue, chargé au besoin), des fichiers générés qui ne sont pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
-| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, et leurs messages en français et en anglais, avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
-| `src/ui/strings/fr.ts`, `en.ts` | Tous les textes de l'interface, en français et en anglais (mêmes clés, vérifiées par tsc) |
-| `server/messages.ts` | Les textes propres au serveur, en français et en anglais : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
-| `shared/i18n.ts` | Le choix de la langue : le témoin `lang`, sinon les langues du navigateur, sinon le français |
+| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
+| `locales/ui/<langue>.json` | Tous les textes de l'interface, un catalogue par langue (ICU MessageFormat) |
+| `locales/server/<langue>.json` | Les textes propres au serveur : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
+| `locales/fancy/<langue>.json` | Les mots du générateur de noms pompeux (`shared/fancy.ts`), par langue |
+| `server/messages.ts`, `src/ui/i18n.ts` | Chargent les catalogues dans le moteur partagé (`createI18n`) et construisent les courriels |
+| `shared/html.ts` | L'échappement HTML, et les messages dont certaines valeurs sont entourées de HTML (`htmlMessage`) |
 | `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
 | `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
@@ -167,4 +169,25 @@ L'adresse de retour reçoit toujours `?pl=0` quand personne n'est connecté. Les
 
 ## Langues
 
-L'app parle français et anglais. La langue vient du témoin `lang` (`fr` ou `en`), sinon des langues du navigateur, sinon c'est le français. Le bouton FR/EN (sur la page de connexion et dans l'en-tête) pose le témoin avec `POST /api/lang {"lang":"en"}` ; sur descaps.ca, le témoin vaut pour tout le domaine, donc Pigeon le partage. Les erreurs de l'API arrivent sous la forme `{ "error": "<texte dans la langue de la requête>", "code": "<clé>" }` : les programmes lisent `code`. Les courriels partent dans la langue de la requête qui les envoie, et un nouveau groupe reçoit ses catégories par défaut dans la langue de qui le crée.
+L'app parle français (la source et la langue de repli), anglais, espagnol, portugais (Brésil), allemand, italien, chinois (simplifié) et japonais, grâce à l'unique moteur de traduction de descaps-common (`descaps-common/i18n`) : cette app n'a aucun code de langue à elle. La langue vient du témoin `lang`, sinon des langues du navigateur, sinon c'est le français. Le menu des langues (sur la page de connexion et dans l'en-tête) présente chaque langue dans sa propre langue et pose le témoin avec `POST /api/lang {"lang":"de"}` ; sur descaps.ca, le témoin vaut pour tout le domaine, donc Pigeon le partage. `<html lang>` suit la locale de la langue. Les erreurs de l'API arrivent sous la forme `{ "error": "<texte dans la langue de la requête>", "code": "<clé>" }` : les programmes lisent `code`. Les courriels partent dans la langue de la requête qui les envoie, et un nouveau groupe reçoit ses catégories par défaut dans la langue de qui le crée.
+
+### Les catalogues
+
+Aucune phrase ne vit dans le code, seulement une clé et ses valeurs. Les phrases sont des catalogues JSON, un fichier par langue, aux clés plates séparées par des points, en [ICU MessageFormat](https://formatjs.github.io/docs/core-concepts/icu-syntax/) :
+
+- `locales/server/<langue>.json` : les erreurs de l'API (`error.<code>`) et les courriels (`mail.*`) ;
+- `locales/ui/<langue>.json` : les pages, y compris les formes des noms pompeux (`fancy.*`) ;
+- `locales/fancy/<langue>.json` : les listes de mots du générateur de noms pompeux.
+
+Les valeurs vont entre accolades (`{name}`), les pluriels passent par ICU (`{n, plural, one {# plat} other {# plats}}`), jamais par `n > 1 ?` dans le code. Les dates, les nombres et les listes passent par Intl (`formatDate`, `formatList`). Les catalogues ne contiennent aucun HTML : quand une valeur a besoin de balises (`<b>`), le code la donne à `htmlMessage`, qui échappe le texte autour. Le français est complet et donne leur type aux clés (une clé erronée ne passe pas tsc) ; une clé absente d'une langue retombe sur le français.
+
+Le paquet de l'interface ne contient aucun catalogue : chacun est un morceau à part, et la page ne charge que le français et sa propre langue (les mots pompeux, au premier clic sur 🎲).
+
+`npm test` vérifie les catalogues avec `checkCatalogs` de descaps-common : chaque langue a toutes les clés du français, pas plus, de l'ICU valide et les mêmes arguments qu'en français.
+
+### Ajouter une langue
+
+1. L'ajouter à descaps-common (`LANGS`, `LANG_NAMES`, sa locale et ses catalogues), publier une version et changer l'étiquette dans `package.json`.
+2. Copier `locales/server/fr.json`, `locales/ui/fr.json` et `locales/fancy/fr.json` en `<langue>.json` et les traduire, en tutoyant.
+3. Importer le catalogue serveur dans `server/messages.ts`.
+4. `npm test` dit ce qui manque.

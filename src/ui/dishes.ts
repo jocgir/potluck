@@ -5,24 +5,24 @@ import { h } from './dom.ts';
 /** What the dish helpers read: a dish of this meal, or one from the history. */
 export type DishLike = Pick<DishFields, 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'tags' | 'url'> & Partial<Pick<DishFields, 'id' | 'created_by' | 'updated_by'>>;
 import { THEMES } from './themes.ts';
-import { fancyNames } from '../../shared/fancy.ts';
+import { fancyNames, type FancyWords } from '../../shared/fancy.ts';
 import { cur, M } from './state.ts';
-import { L, lang } from './i18n.ts';
+import { lang, listOf, t, type UiKey } from './i18n.ts';
 
 // The tag keys are stored with the dishes: they stay French (the labels come from the catalogs).
 const TAG_ICONS: [string, string][] = [['vege', '🌱'], ['sans-gluten', '🌾'], ['sans-noix', '🥜'], ['sans-lactose', '🥛'], ['epice', '🌶️'], ['alcool', '🍸']];
-export const TAGS: Record<string, [string, string]> = Object.fromEntries(TAG_ICONS.map(([k, e]) => [k, [e, L.dish.tags[k]]]));
-export const REACTS: [string, string][] = Object.entries(L.dish.reactions);
-export const cookName = (d: DishLike): string => M(d.member_id)?.name || L.dish.someone;
+export const TAGS: Record<string, [string, string]> = Object.fromEntries(TAG_ICONS.map(([k, e]) => [k, [e, t(`dish.tags.${k}` as UiKey)]]));
+export const REACTS: [string, string][] = ['❤️', '🤤', '😍', '🤔', '🙅'].map(e => [e, t(`dish.reactions.${e}` as UiKey)]);
+export const cookName = (d: DishLike): string => M(d.member_id)?.name || t('dish.someone');
 export const catOf = (id: string | null | undefined): Category | undefined => cur().categories.find(c => c.id === id);
-export const catLabel = (c: Pick<Category, 'name' | 'emoji'> | null | undefined): string => c ? `${c.emoji ? c.emoji + ' ' : ''}${c.name}` : L.dish.noCategory;
-export const dishTitle = (d: DishLike): string => d.fancy || d.real_name || L.dish.mystery;
+export const catLabel = (c: Pick<Category, 'name' | 'emoji'> | null | undefined): string => c ? `${c.emoji ? c.emoji + ' ' : ''}${c.name}` : t('dish.noCategory');
+export const dishTitle = (d: DishLike): string => d.fancy || d.real_name || t('dish.mystery');
 // For past dishes: first what it was, then its fancy name in small print.
-export const plainTitle = (d: DishLike): string => d.real_name || d.fancy || L.dish.mystery;
-export const fancyLine = (d: DishLike): string => d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase() ? `<div class="small muted" style="font-style:italic">${h(L.dish.quoted(d.fancy))}</div>` : '';
+export const plainTitle = (d: DishLike): string => d.real_name || d.fancy || t('dish.mystery');
+export const fancyLine = (d: DishLike): string => d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase() ? `<div class="small muted" style="font-style:italic">${h(t('dish.quoted', { text: d.fancy }))}</div>` : '';
 export const isMine = (d: DishLike): boolean => d.member_id === cur().me.id;
 // Link to the original recipe: opens in a new tab.
-export const recipeLink = (d: DishLike, label = L.dish.recipe): string => d.url && /^https?:\/\//.test(d.url) ? `<a class="recipe" href="${h(d.url)}" target="_blank" rel="noopener noreferrer" title="${h(d.url)}">${label}</a>` : '';
+export const recipeLink = (d: DishLike, label = t('dish.recipe')): string => d.url && /^https?:\/\//.test(d.url) ? `<a class="recipe" href="${h(d.url)}" target="_blank" rel="noopener noreferrer" title="${h(d.url)}">${label}</a>` : '';
 export function groupByCat<D extends DishLike>(dishes: D[]): { c: Category | null; list: D[] }[] {
   const groups: { c: Category | null; list: D[] }[] = cur().categories.map(c => ({ c, list: dishes.filter(d => d.category_id === c.id) }));
   const orphans = dishes.filter(d => !catOf(d.category_id));
@@ -34,8 +34,8 @@ export const tagIcons = (d: DishLike): string => (d.tags || '').split(',').filte
 // Shown only in "My dishes" (to the cook and those who act for them), never on the menu.
 export function byOther(d: DishLike): string {
   const other = (x: string | null | undefined) => x && x !== d.member_id && !(M(d.member_id)?.parents || []).includes(x) && M(d.member_id)?.partner !== x && M(x);
-  if (other(d.created_by)) return L.dish.addedBy(M(d.created_by)!.name.split(' ')[0]);
-  if (other(d.updated_by)) return L.dish.changedBy(M(d.updated_by)!.name.split(' ')[0]);
+  if (other(d.created_by)) return t('dish.addedBy', { name: M(d.created_by)!.name.split(' ')[0] });
+  if (other(d.updated_by)) return t('dish.changedBy', { name: M(d.updated_by)!.name.split(' ')[0] });
   return '';
 }
 // ---------- duplicates ----------
@@ -68,8 +68,14 @@ export function findDupes(real: string | null | undefined, fancy: string | null 
 // ---------- fancy names ----------
 // Three new suggestions per click, never one already shown (shared/fancy.ts).
 const shownFancy = new Set<string>();
-export function inspire(real: string | null | undefined, catId: string | null | undefined): string[] {
+// The words of the page's language are a chunk of their own, loaded at the first click.
+let fancyWords: Promise<FancyWords> | null = null;
+export async function inspire(real: string | null | undefined, catId: string | null | undefined): Promise<string[]> {
+  fancyWords ||= import(`../../locales/fancy/${lang}.json`).then(m => JSON.parse(m.default) as FancyWords);
   // The theme actually shown (menu-noel forces Christmas whatever the meal's theme).
-  const key = document.body.dataset.theme && THEMES[document.body.dataset.theme] ? document.body.dataset.theme : 'neutre', t = THEMES[key];
-  return fancyNames(real || '', 3, shownFancy, { category: catOf(catId), theme: key, sparkle: t.sparkle, themeTemplates: t.fancy, lang });
+  const key = document.body.dataset.theme && THEMES[document.body.dataset.theme] ? document.body.dataset.theme : 'neutre', theme = THEMES[key];
+  return fancyNames(real || '', 3, shownFancy, {
+    words: await fancyWords, say: (shape, parts) => t(`fancy.${shape}`, parts), list: listOf,
+    category: catOf(catId), theme: key, sparkle: theme.sparkle, themeTemplates: theme.fancy
+  });
 }

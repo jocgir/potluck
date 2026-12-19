@@ -3,3 +3,6 @@
   Cache-Control: no-cache
 /style.css
   Cache-Control: no-cache
+# The chunks (catalogs) are named by their content hash: they never change.
+/chunks/*
+  Cache-Control: public, max-age=31536000, immutable

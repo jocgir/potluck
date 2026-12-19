@@ -1,6 +1,7 @@
 // Meals and group settings: meals, families, attendance, announcements, categories, mail settings.
 import { isPast, isInvited, isGuest } from 'descaps-common';
-import { now, rid, json, fail, clip, theme, validDate, langOf } from './util.ts';
+import { now, rid, json, fail, clip, theme, validDate } from './util.ts';
+import { pickLang } from 'descaps-common/i18n';
 import { mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
 import { needAdmin, isChild, canCreate, needManage, manages } from './session.ts';
@@ -84,7 +85,7 @@ export async function setAttendance(env: Env, ctx: Ctx, eventId: string, body: A
 // With body.kind = 'reminder' ('rappel' in earlier versions): the menu is taking shape, come give your opinion
 // (and answer / offer a dish).
 export async function announce(env: Env, req: Request, ctx: Ctx, eventId: string, body: AnnounceBody): Promise<Response> {
-  const reminder = body?.kind === 'reminder' || body?.kind === 'rappel', lang = langOf(req), L = mails(lang);
+  const reminder = body?.kind === 'reminder' || body?.kind === 'rappel', lang = pickLang(req), L = mails(lang);
   const ev = await eventOf(env, ctx, eventId);
   await needManage(env, ctx, ev);
   const sender = await senderOf(env, ctx.g);
@@ -153,7 +154,7 @@ export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody)
   if (!enc) return fail(400, 'groupMailKeyRequired');
   if (!ctx.m.email) return fail(400, 'addEmailForTest');
   const sender = { key: await decrypt(env, enc), from, own: true };
-  const lang = langOf(req), m = mails(lang).testMail({ name: ctx.m.name, group: ctx.g.name, from });
+  const lang = pickLang(req), m = mails(lang).testMail({ name: ctx.m.name, group: ctx.g.name, from });
   await sendMail(env, sender, ctx.m.email, m.subject, mailShell(ctx.g.name, m.html, lang), m.text);
   // Only settings that just worked are saved.
   await env.DB.prepare('UPDATE groups SET mail_key=?, mail_from=? WHERE id=?').bind(enc, from, ctx.g.id).run();

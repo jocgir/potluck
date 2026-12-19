@@ -1,0 +1,602 @@
+{
+  "lowercaseForms": false,
+  "articles": "",
+  "tipsy": "Schwips|Maß",
+  "motifs": {
+    "caramel": {
+      "forms": [
+        "Zartschmelzender Schatz"
+      ],
+      "pluralForms": [
+        "Goldbarren",
+        "Pflastersteine",
+        "Kleine Würfel"
+      ],
+      "images": [
+        "in schimmerndem Goldbraun",
+        "aus der Zuckerhütte",
+        "mit zartschmelzendem Herzen",
+        "zum Erblassen jedes Zahnarztes",
+        "aus der Ahornsaison"
+      ],
+      "nouns": [
+        "Süße",
+        "Nostalgie",
+        "Zärtlichkeit",
+        "Geborgenheit"
+      ],
+      "meet": [
+        "der Ahorn",
+        "das Karamell"
+      ],
+      "colors": [
+        "Blond und Karamell",
+        "Gold und Bernstein"
+      ],
+      "secret": "aus Omas Küche"
+    },
+    "maple": {
+      "images": [
+        "in Bernsteinfarbe",
+        "aus der Zuckerhütte",
+        "mit goldenem Schimmer"
+      ],
+      "nouns": [
+        "Süße",
+        "Nostalgie",
+        "Zärtlichkeit"
+      ],
+      "meet": [
+        "der Ahorn"
+      ],
+      "colors": [
+        "Gold und Bernstein"
+      ],
+      "secret": "der Zuckerhütte"
+    },
+    "chocolate": {
+      "images": [
+        "mit Ebenholzglanz",
+        "in Kakaobraun",
+        "aus dem Schwarzwald"
+      ],
+      "nouns": [
+        "Intensität",
+        "Samt",
+        "Genuss"
+      ],
+      "meet": [
+        "der Kakao"
+      ],
+      "colors": [
+        "Schwarz und Elfenbein",
+        "Ebenholz und Karamell"
+      ],
+      "secret": "des Chocolatiers"
+    },
+    "flan": {
+      "forms": [
+        "Wolke",
+        "Köstlichkeit",
+        "Soufflé der Zärtlichkeit"
+      ],
+      "images": [
+        "leicht wie eine Wolke",
+        "voller süßer Schauer"
+      ],
+      "nouns": [
+        "Leichtigkeit",
+        "Süße"
+      ],
+      "meet": [
+        "die Leichtigkeit"
+      ]
+    },
+    "cream": {
+      "images": [
+        "ganz in Samt",
+        "leicht wie eine Wolke",
+        "mit seidiger Textur"
+      ],
+      "nouns": [
+        "Geschmeidigkeit",
+        "Samt",
+        "Süße"
+      ],
+      "meet": [
+        "der Samt"
+      ],
+      "colors": [
+        "Elfenbein und Samt"
+      ]
+    },
+    "cheese": {
+      "images": [
+        "aus der Region",
+        "mit geduldiger Reifung",
+        "mit dem Duft alter Gewölbekeller"
+      ],
+      "nouns": [
+        "Charakter",
+        "Terroir",
+        "Großzügigkeit"
+      ],
+      "meet": [
+        "die Reife"
+      ],
+      "colors": [
+        "Elfenbein und Gold"
+      ],
+      "secret": "aus dem Gewölbekeller"
+    },
+    "seafood": {
+      "images": [
+        "von der hohen See",
+        "mit einem Hauch Gischt",
+        "aus den Gezeiten des Sankt-Lorenz-Stroms",
+        "im Mondschein gefangen"
+      ],
+      "nouns": [
+        "Frische",
+        "Meeresbrise",
+        "Gischt"
+      ],
+      "meet": [
+        "der Ozean",
+        "die Flut"
+      ],
+      "colors": [
+        "Koralle und Smaragd"
+      ],
+      "secret": "der Fischer"
+    },
+    "drink": {
+      "forms": [
+        "Elixier",
+        "Nektar",
+        "Zaubertrank",
+        "Gebräu",
+        "Liebestrank"
+      ],
+      "images": [
+        "mit tausend Perlen",
+        "mit Maß zu genießen (oder auch nicht)",
+        "in Sonnenuntergangsfarben",
+        "für das große Wiedersehen"
+      ],
+      "nouns": [
+        "Prickeln",
+        "Schwips",
+        "Frische",
+        "Feierlaune"
+      ],
+      "meet": [
+        "das Prickeln",
+        "die Sonne"
+      ],
+      "colors": [
+        "Rubin und Gold",
+        "Koralle und Sonne"
+      ],
+      "secret": "des Barkeepers"
+    },
+    "pie": {
+      "forms": [
+        "Knusprige Krone",
+        "Goldene Scheibe",
+        "Genießer-Rosette"
+      ],
+      "images": [
+        "mit zartem Herzen",
+        "mit goldener Kruste",
+        "nach Omas Art"
+      ],
+      "nouns": [
+        "Genuss",
+        "Knusprigkeit",
+        "Geborgenheit"
+      ],
+      "meet": [
+        "der Genuss"
+      ],
+      "colors": [
+        "Gold und Karamell"
+      ],
+      "secret": "aus Omas Küche"
+    },
+    "cake": {
+      "forms": [
+        "Monument",
+        "Genießer-Bauwerk",
+        "Zuckerarchitektur"
+      ],
+      "images": [
+        "in mehreren Etagen",
+        "mit zartem Herzen",
+        "für große Anlässe"
+      ],
+      "nouns": [
+        "Genuss",
+        "Eleganz",
+        "Feierlaune"
+      ],
+      "meet": [
+        "der Genuss"
+      ],
+      "colors": [
+        "Creme und Gold"
+      ]
+    },
+    "cookie": {
+      "pluralForms": [
+        "Häppchen",
+        "Goldstückchen",
+        "Kleine Wunder",
+        "Juwelen"
+      ],
+      "images": [
+        "zum Knabbern",
+        "für bekennende Naschkatzen",
+        "zum Teilen (theoretisch)"
+      ],
+      "nouns": [
+        "Genuss",
+        "Knusprigkeit",
+        "Freundschaft"
+      ],
+      "meet": [
+        "der Genuss"
+      ]
+    },
+    "dip": {
+      "forms": [
+        "Cremige Wolke",
+        "Samtige Lagune",
+        "Samt zum Eintunken"
+      ],
+      "images": [
+        "zum hemmungslosen Teilen",
+        "für Rohkost auf Sinnsuche",
+        "für festliche Abende"
+      ],
+      "nouns": [
+        "Teilen",
+        "Geselligkeit",
+        "Geschmeidigkeit"
+      ],
+      "meet": [
+        "das Teilen"
+      ]
+    },
+    "verrine": {
+      "pluralForms": [
+        "Kleine Schatullen",
+        "Gläserne Juwelen"
+      ],
+      "images": [
+        "in drei Schichten",
+        "zum Auslöffeln"
+      ],
+      "nouns": [
+        "Eleganz",
+        "Frische"
+      ],
+      "meet": [
+        "die Eleganz"
+      ]
+    },
+    "salad": {
+      "forms": [
+        "Garten",
+        "Mosaik",
+        "Gemüsebeet in Feierlaune"
+      ],
+      "images": [
+        "in allen Farben",
+        "von der Morgenernte",
+        "aus dem Gemüsegarten"
+      ],
+      "nouns": [
+        "Knackigkeit",
+        "Frische",
+        "Farbe"
+      ],
+      "meet": [
+        "der Gemüsegarten",
+        "der Garten"
+      ],
+      "colors": [
+        "Grün und Rubin"
+      ]
+    },
+    "squash": {
+      "images": [
+        "in Sonnenuntergangsfarben",
+        "aus dem Gemüsegarten",
+        "in Herbsttönen"
+      ],
+      "nouns": [
+        "Süße",
+        "Farbe",
+        "Wärme"
+      ],
+      "meet": [
+        "der Gemüsegarten"
+      ],
+      "colors": [
+        "Orange und Safran"
+      ]
+    },
+    "soup": {
+      "forms": [
+        "Velouté",
+        "Schale voller Geborgenheit",
+        "Dampfender Nektar"
+      ],
+      "images": [
+        "für stürmische Abende",
+        "zum Löffeln",
+        "mit Geduld geköchelt"
+      ],
+      "nouns": [
+        "Geborgenheit",
+        "Wärme",
+        "Tradition"
+      ],
+      "meet": [
+        "die Wärme"
+      ]
+    },
+    "fruit": {
+      "images": [
+        "aus dem Obstgarten",
+        "in Rubinrot",
+        "voller Sonnenschein"
+      ],
+      "nouns": [
+        "Frische",
+        "Strahlkraft",
+        "Lebendigkeit"
+      ],
+      "meet": [
+        "der Obstgarten"
+      ],
+      "colors": [
+        "Rubin und Gold"
+      ],
+      "secret": "des Obstgartens"
+    },
+    "avocado": {
+      "images": [
+        "in Smaragdgrün",
+        "voller Geschmeidigkeit"
+      ],
+      "nouns": [
+        "Frische",
+        "Geschmeidigkeit"
+      ],
+      "meet": [
+        "Mexiko"
+      ],
+      "colors": [
+        "Smaragd und Koralle"
+      ]
+    },
+    "bread": {
+      "pluralForms": [
+        "Kleine Kissen",
+        "Dampfwölkchen",
+        "Pralle Schätze",
+        "Kleine Bündel"
+      ],
+      "images": [
+        "aus der Backstube",
+        "mit großzügigem Herzen",
+        "von einem anderen Kontinent"
+      ],
+      "nouns": [
+        "Wärme",
+        "Flaumigkeit",
+        "Fernweh"
+      ],
+      "meet": [
+        "der Orient",
+        "die Backstube"
+      ]
+    },
+    "meat": {
+      "forms": [
+        "Festmahl",
+        "Familienschatz",
+        "Großer Klassiker"
+      ],
+      "images": [
+        "nach alter Tradition",
+        "mit Geduld geschmort",
+        "wie an den Heiligabenden von einst"
+      ],
+      "nouns": [
+        "Geborgenheit",
+        "Tradition",
+        "Großzügigkeit"
+      ],
+      "meet": [
+        "die Tradition"
+      ],
+      "colors": [
+        "Gold und Kupfer"
+      ],
+      "secret": "der Familie"
+    },
+    "spice": {
+      "images": [
+        "mit Gewürzen aus dem Orient",
+        "mit dem Duft einer Karawane",
+        "für mutige Gaumen"
+      ],
+      "nouns": [
+        "Wagemut",
+        "Wärme",
+        "Charakter"
+      ],
+      "meet": [
+        "der Wagemut",
+        "der Orient"
+      ],
+      "colors": [
+        "Safran und Chili"
+      ]
+    },
+    "mushroom": {
+      "images": [
+        "aus dem Unterholz",
+        "mit Walddüften"
+      ],
+      "nouns": [
+        "Geheimnis",
+        "Tiefe"
+      ],
+      "meet": [
+        "der Wald"
+      ]
+    }
+  },
+  "forms": {
+    "dessert": [
+      "Süße Versuchung",
+      "Kleines Wunder",
+      "Verführung",
+      "Süße Sünde",
+      "Naschwerk"
+    ],
+    "drink": [
+      "Elixier",
+      "Nektar",
+      "Zaubertrank"
+    ],
+    "dish": [
+      "Kreation",
+      "Schatz",
+      "Wunderwerk",
+      "Komposition",
+      "Ode an das Teilen"
+    ]
+  },
+  "plain": {
+    "images": [
+      "des Hauses",
+      "vom Küchenchef",
+      "für große Tage",
+      "mit der Handschrift des Hauses"
+    ],
+    "nouns": [
+      "Eleganz",
+      "Wagemut",
+      "Gefühl",
+      "Genuss",
+      "Raffinesse",
+      "Großzügigkeit"
+    ],
+    "meet": [
+      "der Genuss",
+      "die Eleganz"
+    ]
+  },
+  "partners": [
+    "die Zärtlichkeit",
+    "die Kühnheit",
+    "die Eleganz",
+    "das Fest",
+    "die Tradition",
+    "die Poesie",
+    "die Nostalgie",
+    "die Naschlust"
+  ],
+  "openers": [
+    "Sinfonie",
+    "Sonate",
+    "Rhapsodie",
+    "Ballade",
+    "Walzer",
+    "Fantasie",
+    "Serenade",
+    "Variation",
+    "Präludium",
+    "Gedicht"
+  ],
+  "titles": [
+    "Schwebender Augenblick",
+    "Reine Poesie",
+    "Köstliche Rührung",
+    "Moment der Anmut",
+    "Gehaltenes Versprechen",
+    "Hommage",
+    "Träumerei",
+    "Liebe auf den ersten Bissen"
+  ],
+  "art": {
+    "dessert": [
+      "auf der Zunge zu zergehen",
+      "Herzen zum Schmelzen zu bringen",
+      "Naschkatzen zu versöhnen",
+      "einen Nachschlag zu rechtfertigen"
+    ],
+    "drink": [
+      "die Zungen zu lösen",
+      "die Cousins anstoßen zu lassen",
+      "die Gemüter zu erfrischen",
+      "die Party in Schwung zu bringen"
+    ],
+    "dish": [
+      "die Gaumen zu verzaubern",
+      "die ganze Tafel ins Plaudern zu bringen",
+      "allen die Show zu stehlen",
+      "die Familie zu vereinen"
+    ]
+  },
+  "scenes": {
+    "neutre": [
+      "bei Kerzenschein",
+      "für die anspruchsvollsten Gaumen",
+      "unter strengster Geheimhaltung",
+      "wie am ersten Tag"
+    ],
+    "noel": [
+      "unterm Nordlicht",
+      "beim Klang der Schlittenglöckchen",
+      "im Schein des Christbaums",
+      "kurz vor dem Mitternachtsschlag",
+      "direkt vom Schlitten",
+      "im Dezemberschnee",
+      "am Kaminfeuer"
+    ],
+    "automne": [
+      "tief im Oktoberwald",
+      "im Schatten roter Ahornbäume",
+      "zur Ahornsaison",
+      "im goldenen Blätterregen"
+    ],
+    "ete": [
+      "am Seeufer",
+      "unter der Julisonne",
+      "zur Aperitifstunde",
+      "zwischen zwei Sprüngen ins Wasser"
+    ],
+    "printemps": [
+      "beim Erwachen des Gartens",
+      "zur Schneeschmelze",
+      "unter blühenden Apfelbäumen"
+    ],
+    "halloween": [
+      "Punkt Mitternacht",
+      "unter dem Vollmond",
+      "tief aus dem Hexenkessel",
+      "auf dem Spukdachboden"
+    ],
+    "fete": [
+      "im Konfettiregen",
+      "beim Auspusten der Kerzen",
+      "unter einem Regen aus Luftschlangen"
+    ]
+  }
+}

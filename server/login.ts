@@ -1,5 +1,6 @@
 // Logging in: email codes, personal member links and device links.
-import { CODE_MINUTES, LIMITS, SESSION_DAYS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits, safeReturn, redirect, sessionCookie, cookieDomain, langOf } from './util.ts';
+import { CODE_MINUTES, LIMITS, SESSION_DAYS, now, rid, json, fail, normEmail, validEmail, sha256, sixDigits, safeReturn, redirect, sessionCookie, cookieDomain } from './util.ts';
+import { pickLang } from 'descaps-common/i18n';
 import { appName, mailShell, senderOf, senderName, sendMail, throttle, type Sender } from './mail.ts';
 import { mails } from './messages.ts';
 import { newSession, accountByEmail, newAccount, currentUser } from './session.ts';
@@ -33,7 +34,7 @@ export async function requestCode(env: Env, req: Request, body: EmailBody): Prom
        sent=excluded.sent, window_start=excluded.window_start, last_sent=excluded.last_sent`
   ).bind(email, await sha256(`${email}:${code}:${env.PEPPER || ''}`), t + CODE_MINUTES * 60000, sent + 1, windowStart, t).run();
 
-  const lang = langOf(req), app = appName(req, lang);
+  const lang = pickLang(req), app = appName(req, lang);
   const m = mails(lang).loginCode({ code: `${code.slice(0, 3)} ${code.slice(3)}`, app, host: new URL(req.url).host, minutes: CODE_MINUTES });
   const res = await sendMail(env, sender, email, m.subject, mailShell(senderName(sender, app), m.html, lang), m.text);
   return json({ ok: true, devCode: res.simulated ? code : undefined });

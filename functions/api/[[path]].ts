@@ -9,8 +9,8 @@
 // Emails: each group brings ITS OWN Resend key and sender address (creating a group asks for them). The app's
 // key only serves the groups marked platform_mail (ours), with scripts/platform-mail.sh.
 //
-// Languages: French and English (shared/i18n.ts). Errors are { error, code }: the message in the request's
-// language, and its key in server/messages.ts.
+// Languages: the eight of descaps-common (fr, en, es, pt, de, it, zh, ja), picked by pickLang (the `lang` cookie, then
+// Accept-Language). Errors are { error, code }: the message in the request's language (locales/server/<lang>.json), and its key.
 //
 // Environment variables:
 //   CONFIG_KEY      secret that encrypts the groups' Resend keys   — required
@@ -24,9 +24,9 @@
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie, langOf, langCookie } from '../../server/util.ts';
+import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { errorText } from '../../server/messages.ts';
-import { isLang } from '../../shared/i18n.ts';
+import { isLang, langCookie, pickLang } from 'descaps-common/i18n';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
@@ -61,7 +61,7 @@ export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promis
 const ALIASES: Record<string, string> = { partage: 'share', 'inviter-tous': 'invite-all', annoncer: 'announce' };
 async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
   const parts = ([] as string[]).concat(params.path || []).map(p => ALIASES[p] || p);
-  const method = req.method, lang = langOf(req);
+  const method = req.method, lang = pickLang(req);
   try {
     // Untrusted JSON: each handler declares the fields it reads (server/types.ts) and checks them.
     let body: any = {};
@@ -90,7 +90,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     // The language: for the whole domain, like the session. Works logged in or not.
     if (a === 'lang' && !b && method === 'POST') {
       if (!isLang(body.lang)) fail(400, 'unknownLang');
-      return json({ ok: true, lang: body.lang }, 200, { 'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN)) });
+      return json({ ok: true, lang: body.lang }, 200, { 'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN) ?? undefined) });
     }
 
     const user = await currentUser(env, req);

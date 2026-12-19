@@ -3,7 +3,7 @@ import { $, h, store, toast } from './dom.ts';
 import type { LinkLoginResponse, MeResponse } from '../../shared/api.ts';
 import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
-import { L } from './i18n.ts';
+import { t } from './i18n.ts';
 import { cur, go, load, M, S, T, type View } from './state.ts';
 import { av } from './avatar.ts';
 import { loginError, showLogin } from './login.ts';
@@ -39,7 +39,7 @@ export async function start(fresh: boolean): Promise<void> {
     try {
       const r = await post<LinkLoginResponse>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
       history.replaceState(null, '', location.pathname + location.search + (r.group ? `#/${r.group}` : '#/'));
-      toast(kind === 'link' ? L.login.welcomeLink : L.login.deviceLinked);
+      toast(kind === 'link' ? t('login.welcomeLink') : t('login.deviceLinked'));
     } catch (e) {
       history.replaceState(null, '', location.pathname + location.search + '#/');
       showLogin(); loginError((e as Error).message); return;
@@ -84,7 +84,7 @@ export async function route(): Promise<void> {
     applyTheme('neutre'); chromeHome();
     // A group without meals (created elsewhere, e.g. in Pigeon): its first meal is created here.
     if (e.status === 409) return firstMeal(g, e.message);
-    $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">${L.common.backToGroups}</a></p></div>`;
+    $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
     return;
   }
   if (stale() || !S.st) return;
@@ -94,14 +94,14 @@ export async function route(): Promise<void> {
 }
 function firstMeal(g: string, msg: string): void {
   $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><h1>${h(msg)}</h1>
-    <p class="muted">${L.firstMeal.lead}</p>
+    <p class="muted">${t('firstMeal.lead')}</p>
     <form class="card" id="firstMeal" style="margin-top:16px">
-      <label class="f" for="fmTitle" style="margin-top:0">${L.firstMeal.title}</label>
-      <input type="text" id="fmTitle" required maxlength="80" placeholder="${h(L.firstMeal.placeholder(new Date().getFullYear()))}">
-      <label class="f" for="fmDate">${L.common.date}</label><input type="date" id="fmDate">
+      <label class="f" for="fmTitle" style="margin-top:0">${t('firstMeal.title')}</label>
+      <input type="text" id="fmTitle" required maxlength="80" placeholder="${h(t('firstMeal.placeholder', { year: new Date().getFullYear() }))}">
+      <label class="f" for="fmDate">${t('common.date')}</label><input type="date" id="fmDate">
       <p class="banner err" id="fmErr" hidden></p>
-      <button class="btn" style="margin-top:14px">${L.firstMeal.create}</button></form>
-    <p><a href="#/">${L.common.backToGroups}</a></p></div>`;
+      <button class="btn" style="margin-top:14px">${t('firstMeal.create')}</button></form>
+    <p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
   $('#firstMeal').onsubmit = async ev => {
     ev.preventDefault();
     try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
@@ -112,7 +112,7 @@ export function chromeHome(): void {
   $('#brand').innerHTML = `<span class="logo">${SKIN.logo}</span><span><b>${SKIN.name}</b><small>${h(S.me?.email || '')}</small></span>`;
   $<HTMLAnchorElement>('#brand').href = '#/';
   $('#eventSel').hidden = true; $('#groupsBtn').hidden = true;
-  $('#meBtn').textContent = L.header.me; $('#meBtn').hidden = !S.me;
+  $('#meBtn').textContent = t('header.me'); $('#meBtn').hidden = !S.me;
   $('#tabs').className = 'tabs home'; $('#tabs').innerHTML = '';
   document.title = SKIN.name;
 }
@@ -122,13 +122,13 @@ export function chrome(): void {
   $('#brand').innerHTML = `<span class="logo">${T().icon}</span><span><b>${h(st.group.name)}</b><small>${SKIN.name}</small></span>`;
   $<HTMLAnchorElement>('#brand').href = go('menu');
   const sel = $<HTMLSelectElement>('#eventSel'); sel.hidden = false;
-  sel.innerHTML = st.events.map(e => `<option value="${h(e.id)}"${e.id === st.event.id ? ' selected' : ''}>${h(e.title)}${e.locked ? ' 🔒' : ''}${!e.invited ? h(L.header.notInvited) : ''}</option>`).join('')
-    + (st.me.canCreate ? `<option value="__new">${h(L.header.newMeal)}</option>` : '');
+  sel.innerHTML = st.events.map(e => `<option value="${h(e.id)}"${e.id === st.event.id ? ' selected' : ''}>${h(e.title)}${e.locked ? ' 🔒' : ''}${!e.invited ? h(t('header.notInvited')) : ''}</option>`).join('')
+    + (st.me.canCreate ? `<option value="__new">${h(t('header.newMeal'))}</option>` : '');
   $('#groupsBtn').hidden = false;
   $('#meBtn').innerHTML = (M(st.me.id) ? av(M(st.me.id), 24) : '👤 ') + h(M(st.me.id)?.name || st.me.name); $('#meBtn').hidden = false;
   $('#tabs').className = 'tabs';
-  const tab = L.header.tabs;
-  $('#tabs').innerHTML = ([['menu', tab.menu], ['bring', tab.bring], ['who', tab.who], ['past', tab.past], ...(st.me.admin ? [['organize', tab.organize]] : st.me.manage ? [['organize', tab.thisMeal]] : [])] as [View, string][])
+  const tab = (k: 'menu' | 'bring' | 'who' | 'past' | 'organize' | 'thisMeal') => t(`header.tabs.${k}`);
+  $('#tabs').innerHTML = ([['menu', tab('menu')], ['bring', tab('bring')], ['who', tab('who')], ['past', tab('past')], ...(st.me.admin ? [['organize', tab('organize')]] : st.me.manage ? [['organize', tab('thisMeal')]] : [])] as [View, string][])
     .map(([v, l]) => `<a href="${go(v)}" class="${v === S.view ? 'on' : ''}">${l}</a>`).join('');
   document.title = `${st.event.title} · ${st.group.name}`;
 }

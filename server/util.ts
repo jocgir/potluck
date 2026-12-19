@@ -21,17 +21,17 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
 });
 // Refusals of the shared group code (descaps-common) carry their own message key; the router answers them like HttpError.
 import { Refusal } from 'descaps-common';
-import { LANG_COOKIE, pickLang, type Lang } from '../shared/i18n.ts';
-import { errorText, type ErrorKey, type ErrorParams } from './messages.ts';
+import type { Params } from 'descaps-common/i18n';
+import { errorText, type ErrorKey } from './messages.ts';
 export { Refusal };
 /** An error to show to the person: an HTTP status and a message key (server/messages.ts), translated by the router. */
 export class HttpError extends Error {
   status: number;
   key: ErrorKey;
-  params?: object;
-  constructor(status: number, key: ErrorKey, params?: object) { super(errorText('fr', key, params)); this.status = status; this.key = key; this.params = params; }
+  params?: Params;
+  constructor(status: number, key: ErrorKey, params?: Params) { super(errorText('fr', key, params)); this.status = status; this.key = key; this.params = params; }
 }
-export function fail<K extends ErrorKey>(status: number, key: K, ...params: ErrorParams<K>): never { throw new HttpError(status, key, params[0] as object | undefined); }
+export function fail(status: number, key: ErrorKey, params?: Params): never { throw new HttpError(status, key, params); }
 export const clip = (s: unknown, n: number): string | null => (s == null ? null : String(s).trim().slice(0, n)) || null;
 // A link to a recipe: http(s) only; "www.site.com/x" becomes https://www.site.com/x.
 export function cleanUrl(raw: unknown): string | null {
@@ -65,13 +65,6 @@ export function readCookies(req: Request, name: string): string[] {
   }
   return out;
 }
-export function readCookie(req: Request, name: string): string | null {
-  for (const part of (req.headers.get('cookie') || '').split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
-  }
-  return null;
-}
 export const sessionCookie = (token: string, maxAge: number): string => `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
 // ---------- one login for every app of the domain ----------
@@ -98,9 +91,3 @@ export function safeReturn(raw: string | null, req: Request, domain: string | un
 export const redirect = (to: string, cookie?: string): Response =>
   new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) } });
 
-// ---------- language ----------
-/** The language of a request: the `lang` cookie, else Accept-Language, else French. */
-export const langOf = (req: Request): Lang => pickLang(readCookie(req, LANG_COOKIE), req.headers.get('accept-language'));
-/** The `lang` cookie: readable by the page, and set for the whole domain (when there is one) so Pigeon shares it. */
-export const langCookie = (lang: Lang, domain: string | null): string =>
-  `${LANG_COOKIE}=${lang}; Path=/; Secure; SameSite=Lax; Max-Age=${400 * 86400}${domain ? `; Domain=${domain}` : ''}`;

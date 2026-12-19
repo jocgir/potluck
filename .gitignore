@@ -6,3 +6,4 @@ dist/
 backups/
 sauvegardes/
 public/app.js
+public/chunks/

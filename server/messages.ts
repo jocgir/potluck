@@ -1,175 +1,29 @@
-// What the server says to people, in French and English: API errors and emails. Refusals of the shared group
-// code, default category names and the "for whom" line of a meal come from descaps-common. The language comes from the request (shared/i18n.ts, langOf in server/util.ts).
+// What the server says to people: API errors and emails. The sentences are in locales/server/<lang>.json (ICU
+// MessageFormat), translated by the shared runtime of descaps-common; the language comes from the request (pickLang).
+// Refusals of the shared group code, default category names and the "for whom" line of a meal come from descaps-common.
 //
 // Errors are thrown by key (fail(400, 'invalidEmail')); the router answers { error: <message>, code: <key> }
 // in the language of the request. Emails are written in the language of the person who triggers them.
-import type { Lang } from '../shared/i18n.ts';
+import { createI18n, formatDate, type Lang, type Params } from 'descaps-common/i18n';
+import { h as esc, htmlMessage } from '../shared/html.ts';
+import fr from '../locales/server/fr.json' with { type: 'json' };
+import en from '../locales/server/en.json' with { type: 'json' };
+import es from '../locales/server/es.json' with { type: 'json' };
+import pt from '../locales/server/pt.json' with { type: 'json' };
+import de from '../locales/server/de.json' with { type: 'json' };
+import it from '../locales/server/it.json' with { type: 'json' };
+import zh from '../locales/server/zh.json' with { type: 'json' };
+import ja from '../locales/server/ja.json' with { type: 'json' };
+
+export type ServerKey = keyof typeof fr;
+/** The server's catalogs, one per language. */
+export const SERVER_CATALOGS = { fr, en, es, pt, de, it, zh, ja };
+export const { t } = createI18n<ServerKey>(SERVER_CATALOGS);
 
 // ---------- API errors ----------
-
-const fr = {
-  // router and requests
-  jsonExpected: 'JSON attendu',
-  loginRequired: 'Connexion requise',
-  unknownRoute: 'Route inconnue',
-  serverError: 'Erreur du serveur',
-  unknownLang: 'Langue inconnue',
-  // logging in
-  invalidEmail: 'Ce courriel ne semble pas valide',
-  codeJustSent: 'Un code vient d\'être envoyé. Attends 30 secondes avant d\'en demander un autre.',
-  tooManyCodes: 'Trop de codes demandés. Réessaie dans une heure.',
-  tooManyCodesDevice: 'Trop de codes demandés depuis cet appareil. Réessaie dans une heure.',
-  emailInNoGroup: 'Ce courriel ne fait partie d\'aucun groupe. Demande une invitation à un organisateur, ou crée ton propre groupe.',
-  noMailForYourGroups: 'Tes groupes n\'ont pas encore d\'envoi de courriels configuré. Demande à un organisateur de l\'ajouter dans Organiser → Courriels.',
-  codeExpired: 'Ce code est expiré. Demandes-en un nouveau.',
-  tooManyTries: 'Trop d\'essais. Demande un nouveau code.',
-  wrongCodeLast: 'Code incorrect. Demande un nouveau code.',
-  wrongCode: 'Code incorrect. Vérifie et réessaie.',
-  memberLinkUsed: 'Ce lien a déjà servi ou a été remplacé. Demande un nouveau lien à ton organisateur.',
-  deviceLinkExpired: 'Ce lien a expiré ou a déjà servi. Crée-en un nouveau depuis ton autre appareil.',
-  returnRefused: 'Adresse de retour refusée',
-  // creating a group
-  groupNameRequired: 'Donne un nom à ton groupe',
-  yourNameRequired: 'Indique ton nom',
-  firstMealTitleRequired: 'Donne un titre à ton premier repas',
-  createCodeExpired: 'Ce code est expiré. Recommence la création.',
-  createTooManyTries: 'Trop d\'essais. Recommence la création.',
-  tooManyGroupsDevice: 'Trop de groupes créés depuis cet appareil. Réessaie dans une heure.',
-  // email settings and sending
-  configKeyMissing: 'Le secret CONFIG_KEY n\'est pas configuré.',
-  mailFromInvalid: 'L\'adresse d\'envoi doit ressembler à « Nom <repas@mondomaine.ca> »',
-  resendKeyInvalid: 'La clé Resend commence par « re_ ». Copie-la depuis resend.com → API Keys.',
-  noMailConfigured: 'Ce groupe n\'a pas d\'envoi de courriels configuré. Un organisateur peut l\'ajouter dans Organiser → Courriels.',
-  tooManyMailsToday: 'Trop de courriels envoyés aujourd\'hui. Réessaie demain.',
-  resendRefused: (p: { detail: string }) => `Resend a refusé le courriel${p.detail ? ' : ' + p.detail : ''}. Vérifie la clé et que le domaine de l'adresse d'envoi est vérifié chez Resend.`,
-  mailFailed: 'Le courriel n\'a pas pu être envoyé. Réessaie dans un moment.',
-  groupMailKeyRequired: 'Entre la clé Resend du groupe',
-  addEmailForTest: 'Ajoute ton courriel pour recevoir le courriel test',
-  // groups and members
-  noMealYet: 'Ce groupe n\'a pas encore de repas.',
-  noMealForYou: 'Aucun repas de ce groupe ne t\'est destiné pour l\'instant.',
-  ownerCannotLeave: 'Tu es le propriétaire de ce groupe : tu ne peux pas le quitter.',
-  onlyOrganizerLeaving: 'Tu es le seul organisateur : nomme quelqu\'un d\'autre avant de partir.',
-  memberNotFound: 'Membre introuvable',
-  memberNoEmail: 'Ce membre n\'a pas de courriel',
-  memberInactive: 'Ce membre est inactif',
-  photoTooBig: 'Cette photo est trop lourde',
-  avatarInvalid: 'Avatar non valide',
-  noPhoto: 'Pas de photo',
-  nothingToSave: 'Rien à enregistrer',
-  dietSelfOnly: 'Chacun indique lui-même ses besoins alimentaires',
-  // meals
-  mealOrganizersOnly: 'Réservé aux organisateurs de ce repas',
-  cannotOrganize: (p: { name: string }) => `${p.name} ne peut pas organiser un repas`,
-  mealKeepsOrganizer: 'Un repas garde au moins un organisateur',
-  askAdultToCreate: 'Demande à un adulte du groupe de créer ce repas',
-  mealTitleRequired: 'Donne un titre au repas',
-  tooManyMeals: 'Ce groupe a atteint 300 repas',
-  groupKeepsMeal: 'Un groupe garde au moins un repas',
-  notInvited: (p: { name: string }) => `${p.name} n'est pas invité à ce repas`,
-  unknownAnswer: 'Réponse inconnue',
-  audienceEmpty: 'Choisis au moins une famille ou une personne à inviter',
-  mealNotPast: 'Ce repas n\'est pas encore passé',
-  checkSomeone: 'Coche au moins une personne',
-  mealNotFound: 'Ce repas n\'existe pas',
-  mealLocked: 'Ce repas est verrouillé. Demande à un organisateur.',
-  mealGuestsOnly: 'Ce repas est réservé à ses invités',
-  // categories and dishes
-  categoryRequired: 'Il faut au moins une catégorie',
-  categoryNameRequired: 'Chaque catégorie doit avoir un nom',
-  categoryHasDishes: 'Une catégorie qui contient déjà des plats ne peut pas être supprimée',
-  unknownCategory: 'Catégorie inconnue',
-  dishNameRequired: 'Donne au moins un nom à ton plat',
-  dishGone: 'Ce plat n\'existe plus',
-  dishesActForOnly: 'Tu peux seulement gérer tes plats, ceux de ton conjoint et ceux des enfants dont tu es responsable',
-  unknownReaction: 'Réaction inconnue',
-  recipeUrlInvalid: 'Le lien de la recette n\'est pas une adresse web valide',
-  recipeUrlHttp: 'Le lien de la recette doit être une adresse web (https://…)',
-};
-export type ErrorMessages = typeof fr;
-export type ErrorKey = keyof ErrorMessages;
-
-const en: ErrorMessages = {
-  jsonExpected: 'JSON expected',
-  loginRequired: 'Please log in',
-  unknownRoute: 'Unknown route',
-  serverError: 'Server error',
-  unknownLang: 'Unknown language',
-  invalidEmail: 'This email does not look valid',
-  codeJustSent: 'A code was just sent. Wait 30 seconds before asking for another one.',
-  tooManyCodes: 'Too many codes requested. Try again in an hour.',
-  tooManyCodesDevice: 'Too many codes requested from this device. Try again in an hour.',
-  emailInNoGroup: 'This email is not part of any group. Ask an organizer for an invitation, or create your own group.',
-  noMailForYourGroups: 'Your groups do not send emails yet. Ask an organizer to set it up in Organize → Emails.',
-  codeExpired: 'This code has expired. Ask for a new one.',
-  tooManyTries: 'Too many tries. Ask for a new code.',
-  wrongCodeLast: 'Wrong code. Ask for a new code.',
-  wrongCode: 'Wrong code. Check it and try again.',
-  memberLinkUsed: 'This link was already used or was replaced. Ask your organizer for a new link.',
-  deviceLinkExpired: 'This link has expired or was already used. Make a new one from your other device.',
-  returnRefused: 'Return address refused',
-  groupNameRequired: 'Give your group a name',
-  yourNameRequired: 'Enter your name',
-  firstMealTitleRequired: 'Give your first meal a title',
-  createCodeExpired: 'This code has expired. Start the group over.',
-  createTooManyTries: 'Too many tries. Start the group over.',
-  tooManyGroupsDevice: 'Too many groups created from this device. Try again in an hour.',
-  configKeyMissing: 'The CONFIG_KEY secret is not set.',
-  mailFromInvalid: 'The sender address should look like “Name <meals@mydomain.com>”',
-  resendKeyInvalid: 'A Resend key starts with “re_”. Copy it from resend.com → API Keys.',
-  noMailConfigured: 'This group does not send emails. An organizer can set it up in Organize → Emails.',
-  tooManyMailsToday: 'Too many emails sent today. Try again tomorrow.',
-  resendRefused: p => `Resend refused the email${p.detail ? ': ' + p.detail : ''}. Check the key, and that the domain of the sender address is verified at Resend.`,
-  mailFailed: 'The email could not be sent. Try again in a moment.',
-  groupMailKeyRequired: 'Enter the group\'s Resend key',
-  addEmailForTest: 'Add your email to receive the test email',
-  noMealYet: 'This group has no meal yet.',
-  noMealForYou: 'No meal of this group is meant for you yet.',
-  ownerCannotLeave: 'You own this group: you cannot leave it.',
-  onlyOrganizerLeaving: 'You are the only organizer: name someone else before leaving.',
-  memberNotFound: 'Member not found',
-  memberNoEmail: 'This member has no email',
-  memberInactive: 'This member is inactive',
-  photoTooBig: 'This photo is too large',
-  avatarInvalid: 'Invalid avatar',
-  noPhoto: 'No photo',
-  nothingToSave: 'Nothing to save',
-  dietSelfOnly: 'Everyone enters their own dietary needs',
-  mealOrganizersOnly: 'For this meal\'s organizers only',
-  cannotOrganize: p => `${p.name} cannot organize a meal`,
-  mealKeepsOrganizer: 'A meal keeps at least one organizer',
-  askAdultToCreate: 'Ask an adult of the group to create this meal',
-  mealTitleRequired: 'Give the meal a title',
-  tooManyMeals: 'This group has reached 300 meals',
-  groupKeepsMeal: 'A group keeps at least one meal',
-  notInvited: p => `${p.name} is not invited to this meal`,
-  unknownAnswer: 'Unknown answer',
-  audienceEmpty: 'Choose at least one family or one person to invite',
-  mealNotPast: 'This meal is not over yet',
-  checkSomeone: 'Check at least one person',
-  mealNotFound: 'This meal does not exist',
-  mealLocked: 'This meal is locked. Ask an organizer.',
-  mealGuestsOnly: 'This meal is for its guests only',
-  categoryRequired: 'At least one category is needed',
-  categoryNameRequired: 'Every category needs a name',
-  categoryHasDishes: 'A category that already has dishes cannot be deleted',
-  unknownCategory: 'Unknown category',
-  dishNameRequired: 'Give your dish at least one name',
-  dishGone: 'This dish no longer exists',
-  dishesActForOnly: 'You can only manage your dishes, your partner\'s and those of the children you are responsible for',
-  unknownReaction: 'Unknown reaction',
-  recipeUrlInvalid: 'The recipe link is not a valid web address',
-  recipeUrlHttp: 'The recipe link must be a web address (https://…)',
-};
-export const ERRORS: Record<Lang, ErrorMessages> = { fr, en };
-
-/** The parameters an error message takes: none for a plain string. */
-export type ErrorParams<K extends ErrorKey> = ErrorMessages[K] extends (p: infer P) => string ? [P] : [];
-
-export function errorText(lang: Lang, key: ErrorKey, params?: object): string {
-  const m = ERRORS[lang][key] as string | ((p: object) => string);
-  return typeof m === 'function' ? m(params || {}) : m;
-}
+type ErrorOf<K> = K extends `error.${infer E}` ? E : never;
+export type ErrorKey = ErrorOf<ServerKey>;
+export const errorText = (lang: Lang, key: ErrorKey, params?: Params): string => t(lang, `error.${key}`, params);
 
 // ---------- emails ----------
 
@@ -179,150 +33,77 @@ export interface MailText {
   html: string;
   text: string;
 }
-const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 const BIG_CODE = 'font-size:34px;font-weight:bold;letter-spacing:6px;text-align:center;background:#f6efe6;border-radius:12px;padding:14px';
 const SMALL = 'color:#7a6355;font-size:14px';
+const NOTE = 'white-space:pre-line;background:#f6efe6;border-radius:12px;padding:12px';
 const button = (url: string, label: string) => `<p style="text-align:center;margin:26px 0"><a href="${url}" style="background:#c2410c;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:12px;display:inline-block">${esc(label)}</a></p>`;
+const p = (html: string, style?: string) => `<p${style ? ` style="${style}"` : ''}>${html}</p>`;
 
-interface Mails {
-  appName: { potluck: string; christmas: string };
-  loginCode(p: { code: string; app: string; host: string; minutes: number }): MailText;
-  createCode(p: { code: string; group: string; memberName: string; minutes: number }): MailText;
-  invite(p: { name: string; inviter: string; meal: string | null; url: string; email: string; canReply: boolean; group: string }): MailText;
-  /** "jeudi 24 décembre, chez Julie": the date and place of a meal, either may be missing. */
-  when(p: { date: string | null; place: string | null }): string;
-  announce(p: { first: string; inviter: string; title: string; when: string; note: string | null; dishes: number; url: string; email: string; canReply: boolean }): MailText;
-  reminder(p: { first: string; title: string; when: string; dishes: number; answered: boolean; mine: number; url: string; email: string; canReply: boolean }): MailText;
-  testMail(p: { name: string; group: string; from: string }): MailText;
+/** The emails of a language. */
+export function mails(lang: Lang) {
+  const say = (key: ServerKey, params?: Params) => t(lang, key, params);
+  /** A message with some values in bold, as HTML. */
+  const bold = (key: ServerKey, boldParams: Record<string, string>, params: Params = {}) =>
+    htmlMessage(x => say(key, x), Object.fromEntries(Object.entries(boldParams).map(([k, v]) => [k, `<b>${esc(v)}</b>`])), params);
+  /** How to log in, and that a reply reaches the sender. */
+  const login = (email: string, canReply: boolean) => p(esc(say('mail.howToLogin', { email }) + (canReply ? ' ' + say('mail.reply') : '')), SMALL);
+  // "chez Luc" typed as the place: not "chez chez Luc" (nor "en casa de en casa de Luc").
+  const prefix = say('mail.at', { place: '' }).trim().toLowerCase();
+  const unprefixed = (place: string) => (prefix && place.toLowerCase().startsWith(prefix + ' ') ? place.slice(prefix.length) : place).replace(/^(chez|at)\s+/i, '').trim();
+  return {
+    appName: (christmas: boolean): string => say(christmas ? 'mail.appName.christmas' : 'mail.appName.potluck'),
+    loginCode: ({ code, app, host, minutes }: { code: string; app: string; host: string; minutes: number }): MailText => ({
+      subject: say('mail.loginCode.subject', { code }),
+      html: p(esc(say('mail.hello'))) + p(esc(say('mail.loginCode.intro', { app, host }))) + p(code, BIG_CODE)
+        + p(esc(`${say('mail.validFor', { minutes })} ${say('mail.ignore')}`), SMALL),
+      text: `${say('mail.loginCode.text', { app, code })}\n${say('mail.validFor', { minutes })} ${say('mail.ignore')}`
+    }),
+    createCode: ({ code, group, memberName, minutes }: { code: string; group: string; memberName: string; minutes: number }): MailText => ({
+      subject: say('mail.createCode.subject', { group, code }),
+      html: p(esc(say('mail.helloName', { name: memberName }))) + p(esc(say('mail.createCode.intro', { group }))) + p(code, BIG_CODE)
+        + p(esc(`${say('mail.createCode.works')} ${say('mail.validFor', { minutes })}`), SMALL),
+      text: `${say('mail.createCode.subject', { group, code })}\n${say('mail.validFor', { minutes })}`
+    }),
+    invite: ({ name, inviter, meal, url, email, canReply, group }: { name: string; inviter: string; meal: string | null; url: string; email: string; canReply: boolean; group: string }): MailText => {
+      const body = meal ? say('mail.invite.body', { inviter, meal }) : say('mail.invite.bodyNextMeal', { inviter });
+      return {
+        subject: say('mail.invite.subject', { inviter, what: meal || group }),
+        html: p(esc(say('mail.helloName', { name }))) + p(esc(body)) + button(url, say('mail.seeMenu'))
+          + p(esc(`${say('mail.howToLogin', { email })} ${say('mail.noPassword')}`), SMALL) + (canReply ? p(esc(say('mail.replyTo', { name: inviter })), SMALL) : ''),
+        text: `${say('mail.helloName', { name })}\n\n${body}\n${url}\n${say('mail.howToLogin', { email })}${canReply ? `\n${say('mail.replyTo', { name: inviter })}` : ''}`
+      };
+    },
+    /** "jeudi 24 décembre, chez Julie": the date and place of a meal, either may be missing. */
+    when: ({ date, place }: { date: string | null; place: string | null }): string => [
+      date ? formatDate(lang, date, { weekday: 'long', day: 'numeric', month: 'long' }) : '',
+      place ? say('mail.at', { place: unprefixed(place) }) : ''
+    ].filter(Boolean).join(', '),
+    announce: ({ first, inviter, title, when, note, dishes, url, email, canReply }: { first: string; inviter: string; title: string; when: string; note: string | null; dishes: number; url: string; email: string; canReply: boolean }): MailText => {
+      const invites = when ? 'mail.announce.invitesWhen' : 'mail.announce.invites';
+      const opinion = say(dishes ? 'mail.opinion' : 'mail.announce.opinionLater');
+      return {
+        subject: `${title}${when ? ' · ' + when : ''}`,
+        html: p(esc(say('mail.helloName', { name: first }))) + p(bold(invites, { title }, { inviter, when }))
+          + (note ? p(esc(note), NOTE) : '') + p(esc(`${say('mail.announce.tellUs')} ${opinion}`))
+          + button(url, say('mail.seeMeal')) + login(email, canReply),
+        text: `${say('mail.helloName', { name: first })}\n\n${say(invites, { inviter, title, when })}\n${note ? note + '\n' : ''}${say('mail.announce.tellUs')}\n${url}`
+      };
+    },
+    reminder: ({ first, title, when, dishes, answered, mine, url, email, canReply }: { first: string; title: string; when: string; dishes: number; answered: boolean; mine: number; url: string; email: string; canReply: boolean }): MailText => {
+      const shaping = when ? 'mail.reminder.shapingWhen' : 'mail.reminder.shaping';
+      const todo = mine ? '' : say(answered ? 'mail.reminder.todoDish' : 'mail.reminder.todoBoth');
+      return {
+        subject: `${say('mail.reminder.subject', { title })}${when ? ' · ' + when : ''}`,
+        html: p(esc(say('mail.helloName', { name: first }))) + p(bold(shaping, { title }, { when, dishes })) + p(esc(say('mail.opinion')))
+          + (todo ? p(`<b>${esc(todo)}</b>`) : '') + button(url, say('mail.seeMenu')) + login(email, canReply),
+        text: `${say('mail.helloName', { name: first })}\n\n${say(shaping, { title, when, dishes })}\n${say('mail.opinion')}\n${todo ? todo + '\n' : ''}${url}`
+      };
+    },
+    testMail: ({ name, group, from }: { name: string; group: string; from: string }): MailText => ({
+      subject: say('mail.test.subject', { group }),
+      html: p(esc(say('mail.helloName', { name }))) + p(bold('mail.test.body', { from }, { group })),
+      text: say('mail.test.body', { group, from })
+    })
+  };
 }
-
-const MAILS: Record<Lang, Mails> = {
-  fr: {
-    appName: { potluck: 'Potluck', christmas: 'Menu de Noël' },
-    loginCode: ({ code, app, host, minutes }) => ({
-      subject: `Ton code de connexion : ${code}`,
-      html: `<p>Bonjour,</p><p>Voici ton code pour te connecter au site ${esc(app)} (${esc(host)}) :</p>
-<p style="${BIG_CODE}">${code}</p>
-<p style="${SMALL}">Il est valide ${minutes} minutes. Si tu n'as rien demandé, ignore ce courriel.</p>`,
-      text: `Ton code de connexion à ${app} : ${code}\nIl est valide ${minutes} minutes. Si tu n'as rien demandé, ignore ce courriel.`
-    }),
-    createCode: ({ code, group, memberName, minutes }) => ({
-      subject: `Ton code pour créer « ${group} » : ${code}`,
-      html: `<p>Bonjour ${esc(memberName)},</p><p>Voici ton code pour créer le groupe « ${esc(group)} » :</p>
-<p style="${BIG_CODE}">${code}</p>
-<p style="${SMALL}">Ce courriel est parti avec ta propre configuration Resend : elle fonctionne. Le code est valide ${minutes} minutes.</p>`,
-      text: `Ton code pour créer « ${group} » : ${code}\nIl est valide ${minutes} minutes.`
-    }),
-    invite: ({ name, inviter, meal, url, email, canReply, group }) => {
-      const what = meal ? `« ${meal} »` : 'le prochain repas';
-      return {
-        subject: `${inviter} t'invite : ${meal || group}`,
-        html: `<p>Bonjour ${esc(name)},</p>
-<p>${esc(inviter)} t'invite à dire ce que tu apportes pour ${esc(what)}, et à voir ce que les autres préparent.</p>
-${button(url, 'Voir le menu')}
-<p style="${SMALL}">Pour te connecter, entre ton courriel (${esc(email)}) : tu recevras un code à 6 chiffres. Pas de mot de passe.</p>${canReply ? `<p style="${SMALL}">Une question ? Réponds simplement à ce courriel : ${esc(inviter)} le recevra.</p>` : ''}`,
-        text: `Bonjour ${name},\n\n${inviter} t'invite à dire ce que tu apportes pour ${what} : ${url}\nConnecte-toi avec ton courriel (${email}) : tu recevras un code à 6 chiffres.${canReply ? `\nUne question ? Réponds à ce courriel : ${inviter} le recevra.` : ''}`
-      };
-    },
-    when: ({ date, place }) => [date ? new Date(date + 'T12:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
-      place ? `chez ${place.replace(/^chez\s+/i, '')}` : ''].filter(Boolean).join(', '),
-    announce: ({ first, inviter, title, when, note, dishes, url, email, canReply }) => {
-      const opinion = 'Jette un œil aux plats déjà proposés et donne ton avis (❤️ 🤤 😍 🤔 🙅) : selon l\'enthousiasme, chacun peut ajuster ses quantités, ou sa recette.';
-      return {
-        subject: `${title}${when ? ' · ' + when : ''}`,
-        html: `<p>Bonjour ${esc(first)},</p>
-<p>${esc(inviter)} t'invite à <b>${esc(title)}</b>${when ? ` : ${esc(when)}` : ''}.</p>
-${note ? `<p style="white-space:pre-line;background:#f6efe6;border-radius:12px;padding:12px">${esc(note)}</p>` : ''}
-<p>Dis-nous si tu seras là et ce que tu apportes.${dishes ? ` ${esc(opinion)}` : ' Quand les plats arriveront, donne ton avis (❤️ 🤤 😍 🤔 🙅) : selon l\'enthousiasme, chacun pourra ajuster ses quantités.'}</p>
-${button(url, 'Voir le repas')}
-<p style="${SMALL}">Pour te connecter, entre ton courriel (${esc(email)}) : tu recevras un code à 6 chiffres.${canReply ? ' Une question ? Réponds simplement à ce courriel.' : ''}</p>`,
-        text: `Bonjour ${first},\n\n${inviter} t'invite à ${title}${when ? ' : ' + when : ''}.\n${note ? note + '\n' : ''}Dis-nous si tu seras là et ce que tu apportes : ${url}`
-      };
-    },
-    reminder: ({ first, title, when, dishes, answered, mine, url, email, canReply }) => {
-      const opinion = 'Jette un œil aux plats déjà proposés et donne ton avis (❤️ 🤤 😍 🤔 🙅) : selon l\'enthousiasme, chacun peut ajuster ses quantités, ou sa recette.';
-      const todo = [!answered && !mine ? 'Dis-nous si tu seras là' : '', !mine ? 'propose ce que tu apportes' : ''].filter(Boolean);
-      const todoTxt = todo.length ? todo.join(' et ').replace(/^p/, 'P') + '.' : '';
-      const s = dishes > 1 ? 's' : '';
-      return {
-        subject: `Rappel · ${title}${when ? ' · ' + when : ''}`,
-        html: `<p>Bonjour ${esc(first)},</p>
-<p>Le menu de <b>${esc(title)}</b>${when ? ` (${esc(when)})` : ''} prend forme : ${dishes} plat${s} proposé${s} jusqu'ici.</p>
-<p>${esc(opinion)}</p>
-${todoTxt ? `<p><b>${esc(todoTxt)}</b></p>` : ''}
-${button(url, 'Voir le menu')}
-<p style="${SMALL}">Pour te connecter, entre ton courriel (${esc(email)}) : tu recevras un code à 6 chiffres.${canReply ? ' Une question ? Réponds simplement à ce courriel.' : ''}</p>`,
-        text: `Bonjour ${first},\n\nLe menu de ${title}${when ? ' (' + when + ')' : ''} prend forme : ${dishes} plat(s) proposé(s) jusqu'ici.\n${opinion}\n${todoTxt ? todoTxt + '\n' : ''}${url}`
-      };
-    },
-    testMail: ({ name, group, from }) => ({
-      subject: `Courriel test : ${group}`,
-      html: `<p>Bonjour ${esc(name)},</p><p>Ça fonctionne : les codes de connexion et les invitations du groupe « ${esc(group)} » partiront maintenant de <b>${esc(from)}</b>.</p>`,
-      text: `Ça fonctionne : les courriels du groupe « ${group} » partiront de ${from}.`
-    })
-  },
-  en: {
-    appName: { potluck: 'Potluck', christmas: 'Christmas Menu' },
-    loginCode: ({ code, app, host, minutes }) => ({
-      subject: `Your login code: ${code}`,
-      html: `<p>Hello,</p><p>Here is your code to log in to ${esc(app)} (${esc(host)}):</p>
-<p style="${BIG_CODE}">${code}</p>
-<p style="${SMALL}">It is valid for ${minutes} minutes. If you did not ask for it, ignore this email.</p>`,
-      text: `Your login code for ${app}: ${code}\nIt is valid for ${minutes} minutes. If you did not ask for it, ignore this email.`
-    }),
-    createCode: ({ code, group, memberName, minutes }) => ({
-      subject: `Your code to create “${group}”: ${code}`,
-      html: `<p>Hello ${esc(memberName)},</p><p>Here is your code to create the group “${esc(group)}”:</p>
-<p style="${BIG_CODE}">${code}</p>
-<p style="${SMALL}">This email was sent with your own Resend settings: they work. The code is valid for ${minutes} minutes.</p>`,
-      text: `Your code to create “${group}”: ${code}\nIt is valid for ${minutes} minutes.`
-    }),
-    invite: ({ name, inviter, meal, url, email, canReply, group }) => {
-      const what = meal ? `“${meal}”` : 'the next meal';
-      return {
-        subject: `${inviter} invites you: ${meal || group}`,
-        html: `<p>Hello ${esc(name)},</p>
-<p>${esc(inviter)} invites you to say what you are bringing to ${esc(what)}, and to see what the others are making.</p>
-${button(url, 'See the menu')}
-<p style="${SMALL}">To log in, enter your email (${esc(email)}): you will get a 6-digit code. No password.</p>${canReply ? `<p style="${SMALL}">A question? Just reply to this email: ${esc(inviter)} will get it.</p>` : ''}`,
-        text: `Hello ${name},\n\n${inviter} invites you to say what you are bringing to ${what}: ${url}\nLog in with your email (${email}): you will get a 6-digit code.${canReply ? `\nA question? Reply to this email: ${inviter} will get it.` : ''}`
-      };
-    },
-    when: ({ date, place }) => [date ? new Date(date + 'T12:00').toLocaleDateString('en-CA', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
-      place ? `at ${place.replace(/^(chez|at)\s+/i, '')}` : ''].filter(Boolean).join(', '),
-    announce: ({ first, inviter, title, when, note, dishes, url, email, canReply }) => {
-      const opinion = 'Have a look at the dishes already offered and give your opinion (❤️ 🤤 😍 🤔 🙅): depending on the enthusiasm, everyone can adjust their quantities, or their recipe.';
-      return {
-        subject: `${title}${when ? ' · ' + when : ''}`,
-        html: `<p>Hello ${esc(first)},</p>
-<p>${esc(inviter)} invites you to <b>${esc(title)}</b>${when ? `: ${esc(when)}` : ''}.</p>
-${note ? `<p style="white-space:pre-line;background:#f6efe6;border-radius:12px;padding:12px">${esc(note)}</p>` : ''}
-<p>Tell us whether you will be there and what you are bringing.${dishes ? ` ${esc(opinion)}` : ' When the dishes come in, give your opinion (❤️ 🤤 😍 🤔 🙅): depending on the enthusiasm, everyone can adjust their quantities.'}</p>
-${button(url, 'See the meal')}
-<p style="${SMALL}">To log in, enter your email (${esc(email)}): you will get a 6-digit code.${canReply ? ' A question? Just reply to this email.' : ''}</p>`,
-        text: `Hello ${first},\n\n${inviter} invites you to ${title}${when ? ': ' + when : ''}.\n${note ? note + '\n' : ''}Tell us whether you will be there and what you are bringing: ${url}`
-      };
-    },
-    reminder: ({ first, title, when, dishes, answered, mine, url, email, canReply }) => {
-      const opinion = 'Have a look at the dishes already offered and give your opinion (❤️ 🤤 😍 🤔 🙅): depending on the enthusiasm, everyone can adjust their quantities, or their recipe.';
-      const todo = [!answered && !mine ? 'Tell us whether you will be there' : '', !mine ? 'offer what you are bringing' : ''].filter(Boolean);
-      const todoTxt = todo.length ? todo.join(' and ').replace(/^o/, 'O') + '.' : '';
-      return {
-        subject: `Reminder · ${title}${when ? ' · ' + when : ''}`,
-        html: `<p>Hello ${esc(first)},</p>
-<p>The menu of <b>${esc(title)}</b>${when ? ` (${esc(when)})` : ''} is taking shape: ${dishes} dish${dishes === 1 ? '' : 'es'} offered so far.</p>
-<p>${esc(opinion)}</p>
-${todoTxt ? `<p><b>${esc(todoTxt)}</b></p>` : ''}
-${button(url, 'See the menu')}
-<p style="${SMALL}">To log in, enter your email (${esc(email)}): you will get a 6-digit code.${canReply ? ' A question? Just reply to this email.' : ''}</p>`,
-        text: `Hello ${first},\n\nThe menu of ${title}${when ? ' (' + when + ')' : ''} is taking shape: ${dishes} dish(es) offered so far.\n${opinion}\n${todoTxt ? todoTxt + '\n' : ''}${url}`
-      };
-    },
-    testMail: ({ name, group, from }) => ({
-      subject: `Test email: ${group}`,
-      html: `<p>Hello ${esc(name)},</p><p>It works: the login codes and invitations of the group “${esc(group)}” will now be sent from <b>${esc(from)}</b>.</p>`,
-      text: `It works: the emails of the group “${group}” will be sent from ${from}.`
-    })
-  }
-};
-export const mails = (lang: Lang): Mails => MAILS[lang];
+export type Mails = ReturnType<typeof mails>;

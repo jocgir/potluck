@@ -7,24 +7,24 @@ import { actFor, cur, load, M, S } from './state.ts';
 import { av, avatarEditor, bindAvatar, readAvatar } from './avatar.ts';
 import { showLogin } from './login.ts';
 import { render } from './nav.ts';
-import { L } from './i18n.ts';
+import { t } from './i18n.ts';
 
 // ---------- profile ----------
 $('#meBtn').onclick = () => {
   const inGroup = !!S.st;
   $('#meGroup').hidden = !inGroup; $('#meLeave').hidden = !inGroup;
-  if (inGroup) { $<HTMLInputElement>('#meName').value = cur().me.name; $('#meNameLabel').textContent = L.profile.nameIn(cur().group.name); $('#meDiet').innerHTML = dietEditor('mDiet', cur().me.diet);
+  if (inGroup) { $<HTMLInputElement>('#meName').value = cur().me.name; $('#meNameLabel').textContent = t('profile.nameIn', { group: cur().group.name }); $('#meDiet').innerHTML = dietEditor('mDiet', cur().me.diet);
     $('#meAv').innerHTML = avatarEditor('mAv', M(cur().me.id)); bindAvatar('mAv', M(cur().me.id));
-    $('#meKids').innerHTML = actFor().map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(L.profile.kidSummary(c.name))}</summary>
-      <label class="f">${h(L.profile.kidPhoto(M(c.id)?.name || c.name))}</label>${avatarEditor('kAv' + i, M(c.id))}${dietEditor('kDiet' + i, c.diet)}</details>`).join('');
+    $('#meKids').innerHTML = actFor().map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(t('profile.kidSummary', { name: c.name }))}</summary>
+      <label class="f">${h(t('profile.kidPhoto', { name: M(c.id)?.name || c.name }))}</label>${avatarEditor('kAv' + i, M(c.id))}${dietEditor('kDiet' + i, c.diet)}</details>`).join('');
     actFor().forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
-  $('#meEmail').textContent = S.me?.email ? L.profile.loggedInWith(S.me.email) : L.profile.loggedInByLink;
+  $('#meEmail').textContent = S.me?.email ? t('profile.loggedInWith', { email: S.me.email }) : t('profile.loggedInByLink');
   $<HTMLDialogElement>('#meDlg').showModal();
 };
 $('#meSave').onclick = async () => {
   try { await api(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
     for (const [i, c] of actFor().entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
-    await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(L.profile.saved); } catch (e) { fail(e); }
+    await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(t('profile.saved')); } catch (e) { fail(e); }
 };
 $('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin(); };
 /** Shows a link to copy or share (a member's personal link, or one for another device). */
@@ -34,7 +34,7 @@ export function showLink(title: string, text: string, url: string): void {
   $('#linkShare').onclick = () => navigator.share({ title, url }).catch(() => {});
   $('#linkCopy').onclick = async () => {
     try { await navigator.clipboard.writeText(url); } catch { $<HTMLInputElement>('#linkUrl').select(); document.execCommand('copy'); }
-    toast(L.profile.linkCopied);
+    toast(t('profile.linkCopied'));
   };
   if (!$<HTMLDialogElement>('#linkDlg').open) $<HTMLDialogElement>('#linkDlg').showModal();
   $<HTMLInputElement>('#linkUrl').select();
@@ -44,14 +44,14 @@ $('#deviceBtn').onclick = async () => {
   try {
     const r = await api<DeviceLinkResponse>('auth/device-link', { method: 'POST' });
     $<HTMLDialogElement>('#meDlg').close();
-    showLink(L.profile.deviceTitle, L.profile.deviceText(r.minutes), linkUrl('device', r.token));
+    showLink(t('profile.deviceTitle'), t('profile.deviceText', { minutes: r.minutes }), linkUrl('device', r.token));
   } catch (e) { fail(e); }
 };
 $('#logoutAll').onclick = async () => {
-  if (!confirm(L.profile.confirmLogoutOthers)) return;
-  try { await api('auth/logout-all', { method: 'POST' }); toast(L.profile.othersLoggedOut); } catch (e) { fail(e); }
+  if (!confirm(t('profile.confirmLogoutOthers'))) return;
+  try { await api('auth/logout-all', { method: 'POST' }); toast(t('profile.othersLoggedOut')); } catch (e) { fail(e); }
 };
 $('#leave').onclick = async () => {
-  if (!confirm(L.profile.confirmLeave(cur().group.name))) return;
-  try { await api(`groups/${S.gid}/leave`, { method: 'POST' }); $<HTMLDialogElement>('#meDlg').close(); S.me = await api<MeResponse>('me'); S.gid = null; S.st = null; location.hash = '#/'; toast(L.profile.left); } catch (e) { fail(e); }
+  if (!confirm(t('profile.confirmLeave', { group: cur().group.name }))) return;
+  try { await api(`groups/${S.gid}/leave`, { method: 'POST' }); $<HTMLDialogElement>('#meDlg').close(); S.me = await api<MeResponse>('me'); S.gid = null; S.st = null; location.hash = '#/'; toast(t('profile.left')); } catch (e) { fail(e); }
 };

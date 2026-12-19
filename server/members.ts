@@ -1,5 +1,6 @@
 // Members: adding, editing, removing and inviting members.
-import { now, rid, json, fail, sha256, langOf } from './util.ts';
+import { now, rid, json, fail, sha256 } from './util.ts';
+import { pickLang } from 'descaps-common/i18n';
 import { cleanDiet } from './diet.ts';
 import { mailShell, senderOf, sendMail } from './mail.ts';
 import { mails } from './messages.ts';
@@ -24,7 +25,7 @@ export async function inviteAll(env: Env, req: Request, ctx: Ctx): Promise<Respo
 }
 export async function sendInvite(env: Env, req: Request, ctx: Ctx, p: Pick<MemberRow, 'id' | 'name' | 'email'>): Promise<void> {
   if (!p.email) return fail(400, 'memberNoEmail');
-  const sender = await senderOf(env, ctx.g), lang = langOf(req);
+  const sender = await senderOf(env, ctx.g), lang = pickLang(req);
   const url = `${new URL(req.url).origin}/#/${ctx.g.id}`;
   const ev = await env.DB.prepare('SELECT title FROM events WHERE group_id=? ORDER BY COALESCE(date, created) DESC LIMIT 1').bind(ctx.g.id).first<{ title: string }>();
   const m = mails(lang).invite({ name: p.name, inviter: ctx.m.name, meal: ev ? ev.title : null, url, email: p.email, canReply: !!ctx.m.email, group: ctx.g.name });

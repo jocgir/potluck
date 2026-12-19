@@ -6,19 +6,19 @@ import { presenceCard } from './presence.ts';
 import { needsCard } from './diet.ts';
 import { byOther, catLabel, catOf, cookName, dishTitle, fancyLine, findDupes, inspire, isMine, plainTitle, REACTS, recipeLink, TAGS, words } from './dishes.ts';
 import { actFor, boss, canEdit, cur, evOf, go, invitedHere, isOurs, load, loadHistory, locked, myIds, S, type Prefill } from './state.ts';
-import { L } from './i18n.ts';
+import { listOf, t, tHtml } from './i18n.ts';
 
 // ---------- view: what I bring ----------
 export function viewBring(): void {
   const st = cur();
   $('#main').innerHTML = `<div class="grid2"><section class="card" id="formCard"></section><aside class="stack" id="bringSide"></aside></div>`;
   if (locked()) lockedCard();
-  else if (!invitedHere()) $('#formCard').innerHTML = `<h2>${h(st.event.title)}</h2><p class="banner" style="margin-top:12px">${L.bring.notInvited}</p>`;
+  else if (!invitedHere()) $('#formCard').innerHTML = `<h2>${h(st.event.title)}</h2><p class="banner" style="margin-top:12px">${t('bring.notInvited')}</p>`;
   else renderForm();
   renderBringSide();
 }
 export function lockedCard(): void {
-  $('#formCard').innerHTML = `<h2>${h(cur().event.title)}</h2><p class="banner" style="margin-top:12px">${L.bring.locked}${cur().past ? L.bring.lockedPast : ''}</p>`;
+  $('#formCard').innerHTML = `<h2>${h(cur().event.title)}</h2><p class="banner" style="margin-top:12px">${t('bring.locked')}${cur().past ? t('bring.lockedPast') : ''}</p>`;
 }
 export function renderForm(): void {
   if (locked() && !S.edit) return lockedCard();
@@ -27,38 +27,38 @@ export function renderForm(): void {
   const tags = new Set((v.tags || '').split(',').filter(Boolean));
   const people = st.members.filter(p => st.guests.includes(p.id) || p.id === v.member_id || p.id === st.me.id);
   $('#formCard').innerHTML = `
-    <h2>${d ? L.bring.editTitle : L.bring.newTitle}</h2>
+    <h2>${d ? t('bring.editTitle') : t('bring.newTitle')}</h2>
     <p class="small muted" style="margin:4px 0 0">${h(st.event.title)}</p>
     <form id="dishForm" autocomplete="off">
-      ${boss() || actFor().length ? `<label class="f" for="fMember">${L.bring.forWho}</label>
-        <select id="fMember">${(boss() ? people : people.filter(p => myIds().has(p.id) || p.id === v.member_id)).slice().sort((a, b) => Number(b.id === st.me.id) - Number(a.id === st.me.id)).map(p => `<option value="${h(p.id)}"${(v.member_id || st.me.id) === p.id ? ' selected' : ''}>${h(p.name)}${p.id === st.me.id ? L.bring.meSuffix : ''}</option>`).join('')}</select>` : ''}
-      <label class="f">${L.bring.category}</label>
+      ${boss() || actFor().length ? `<label class="f" for="fMember">${t('bring.forWho')}</label>
+        <select id="fMember">${(boss() ? people : people.filter(p => myIds().has(p.id) || p.id === v.member_id)).slice().sort((a, b) => Number(b.id === st.me.id) - Number(a.id === st.me.id)).map(p => `<option value="${h(p.id)}"${(v.member_id || st.me.id) === p.id ? ' selected' : ''}>${h(p.name)}${p.id === st.me.id ? t('bring.meSuffix') : ''}</option>`).join('')}</select>` : ''}
+      <label class="f">${t('bring.category')}</label>
       <div class="catPick" id="catPick"></div>
-      <label class="f" for="fReal">${L.bring.real}</label>
-      <input type="text" id="fReal" maxlength="160" placeholder="${h(L.bring.realPlaceholder)}" value="${h(v.real_name || '')}">
-      <label class="f" for="fFancy">${L.bring.fancy}</label>
-      <textarea id="fFancy" maxlength="400" rows="2" placeholder="${h(L.bring.fancyPlaceholder)}">${h(v.fancy || '')}</textarea>
-      <button type="button" class="btn ghost sm" style="margin-top:8px" id="inspireBtn">${L.bring.inspire}</button>
+      <label class="f" for="fReal">${t('bring.real')}</label>
+      <input type="text" id="fReal" maxlength="160" placeholder="${h(t('bring.realPlaceholder'))}" value="${h(v.real_name || '')}">
+      <label class="f" for="fFancy">${t('bring.fancy')}</label>
+      <textarea id="fFancy" maxlength="400" rows="2" placeholder="${h(t('bring.fancyPlaceholder'))}">${h(v.fancy || '')}</textarea>
+      <button type="button" class="btn ghost sm" style="margin-top:8px" id="inspireBtn">${t('bring.inspire')}</button>
       <div class="fancyPicks" id="fancyPicks" hidden></div>
       <div id="dupes" hidden></div>
-      <label class="f" for="fNote">${L.bring.noteHtml}</label>
-      <input type="text" id="fNote" maxlength="400" placeholder="${h(L.bring.notePlaceholder)}" value="${h(v.note || '')}">
-      <label class="f" for="fUrl">${L.bring.urlHtml}</label>
-      <input type="text" id="fUrl" autocapitalize="off" spellcheck="false" maxlength="600" inputmode="url" placeholder="${h(L.bring.urlPlaceholder)}" value="${h(v.url || '')}">
-      <label class="f">${L.bring.tags}</label>
+      <label class="f" for="fNote">${h(t('bring.note'))} <span class="muted" style="font-weight:600">${h(t('common.optional'))}</span></label>
+      <input type="text" id="fNote" maxlength="400" placeholder="${h(t('bring.notePlaceholder'))}" value="${h(v.note || '')}">
+      <label class="f" for="fUrl">${h(t('bring.url'))} <span class="muted" style="font-weight:600">${h(t('common.optional'))}</span></label>
+      <input type="text" id="fUrl" autocapitalize="off" spellcheck="false" maxlength="600" inputmode="url" placeholder="${h(t('bring.urlPlaceholder'))}" value="${h(v.url || '')}">
+      <label class="f">${t('bring.tags')}</label>
       <div class="catPick" id="tagPick">${Object.entries(TAGS).map(([k, [e, l]]) => `<label><input type="checkbox" value="${k}"${tags.has(k) ? ' checked' : ''}><span>${e} ${h(l)}</span></label>`).join('')}</div>
       <div class="row" style="margin-top:20px">
-        <button class="btn big">${d ? L.common.save : L.bring.add}</button>
-        ${d || S.prefill ? `<button type="button" class="btn ghost big" id="cancelEdit">${L.common.cancel}</button>` : ''}
+        <button class="btn big">${d ? t('common.save') : t('bring.add')}</button>
+        ${d || S.prefill ? `<button type="button" class="btn ghost big" id="cancelEdit">${t('common.cancel')}</button>` : ''}
       </div>
     </form>`;
   renderCatPick(v.category_id);
   $('#fReal').oninput = $('#fFancy').oninput = checkDupes;
   // Inspire me: three ideas to pick from (another click gives three more).
-  $('#inspireBtn').onclick = () => {
+  $('#inspireBtn').onclick = async () => {
     const box = $('#fancyPicks');
-    box.innerHTML = inspire($<HTMLInputElement>('#fReal').value, selectedCat()).map(s => `<button type="button" class="btn ghost sm">${h(s)}</button>`).join('');
-    box.hidden = false; $('#inspireBtn').textContent = L.bring.moreIdeas;
+    box.innerHTML = (await inspire($<HTMLInputElement>('#fReal').value, selectedCat())).map(s => `<button type="button" class="btn ghost sm">${h(s)}</button>`).join('');
+    box.hidden = false; $('#inspireBtn').textContent = t('bring.moreIdeas');
   };
   $('#fancyPicks').onclick = e => {
     const b = (e.target as Element).closest('button'); if (!b) return;
@@ -72,15 +72,15 @@ export function renderForm(): void {
       event_id: st.event.id, category_id: selectedCat(), real_name: $<HTMLInputElement>('#fReal').value, fancy: $<HTMLTextAreaElement>('#fFancy').value, note: $<HTMLInputElement>('#fNote').value, url: $<HTMLInputElement>('#fUrl').value,
       tags: $$<HTMLInputElement>('#tagPick input:checked').map(i => i.value), member_id: $<HTMLSelectElement>('#fMember')?.value
     };
-    if (!body.real_name.trim() && !body.fancy.trim()) { toast(L.bring.nameRequired, true); $('#fReal').focus(); return; }
-    if (!body.category_id) { toast(L.bring.chooseCategory, true); return; }
+    if (!body.real_name.trim() && !body.fancy.trim()) { toast(t('bring.nameRequired'), true); $('#fReal').focus(); return; }
+    if (!body.category_id) { toast(t('bring.chooseCategory'), true); return; }
     const dup = findDupes(body.real_name, body.fancy, S.edit);
-    if (dup.length && !S.edit && !confirm(L.bring.confirmDupe([...new Set(dup.map(cookName))].join(', '), dup.map(x => '• ' + dishTitle(x)).join('\n')))) return;
+    if (dup.length && !S.edit && !confirm(t('bring.confirmDupe', { cooks: [...new Set(dup.map(cookName))].join(', '), list: dup.map(x => '• ' + dishTitle(x)).join('\n') }))) return;
     const btn = e.submitter as HTMLButtonElement | null; if (btn) btn.disabled = true;
     try {
       if (S.edit) await api(`groups/${S.gid}/dishes/${S.edit}`, { method: 'PUT', body });
       else await api(`groups/${S.gid}/dishes`, { method: 'POST', body });
-      toast(S.edit ? L.bring.edited : L.bring.added);
+      toast(S.edit ? t('bring.edited') : t('bring.added'));
       S.edit = null; S.prefill = null;
       await load(st.event.id); renderForm(); renderBringSide();
     } catch (err) { fail(err); } finally { if (btn) btn.disabled = false; }
@@ -105,10 +105,10 @@ export function checkDupes(): void {
   const same = cat ? cur().dishes.filter(d => d.category_id === cat && d.id !== S.edit && !dup.includes(d)) : [];
   const c = catOf(cat);
   let html = '';
-  if (dup.length) html += `<div class="dupes"><b>${L.bring.looksLike}</b><ul>${dup.map(d => `<li>${h(dishTitle(d))}${d.real_name && d.fancy ? ` <span class="muted">(${h(d.real_name)})</span>` : ''} — <b style="display:inline">${h(cookName(d))}</b></li>`).join('')}</ul></div>`;
+  if (dup.length) html += `<div class="dupes"><b>${t('bring.looksLike')}</b><ul>${dup.map(d => `<li>${h(dishTitle(d))}${d.real_name && d.fancy ? ` <span class="muted">(${h(d.real_name)})</span>` : ''} — <b style="display:inline">${h(cookName(d))}</b></li>`).join('')}</ul></div>`;
   if (c) html += same.length
-    ? `<div class="dupes" style="background:var(--tint)"><b>${h(L.bring.alreadyIn(c.name.toLowerCase(), same.length))}</b><ul>${same.map(d => `<li>${h(d.real_name || dishTitle(d))} — ${h(cookName(d))}</li>`).join('')}</ul></div>`
-    : `<div class="dupes" style="background:var(--sec-bg)"><b style="display:inline">${h(L.bring.nothingIn(c.name.toLowerCase()))}</b>${L.bring.goodChoice}</div>`;
+    ? `<div class="dupes" style="background:var(--tint)"><b>${h(t('bring.alreadyIn', { category: c.name.toLowerCase(), n: same.length }))}</b><ul>${same.map(d => `<li>${h(d.real_name || dishTitle(d))} — ${h(cookName(d))}</li>`).join('')}</ul></div>`
+    : `<div class="dupes" style="background:var(--sec-bg)"><b style="display:inline">${h(t('bring.nothingIn', { category: c.name.toLowerCase() }))}</b>${t('bring.goodChoice')}</div>`;
   box.innerHTML = html; box.hidden = !html;
 }
 /** The dishes I (or those I act for) brought to the other meals, once each. */
@@ -127,11 +127,11 @@ export function myClassics(): HistoryDish[] {
 export function feedback(d: Dish): string {
   const r = d.reactions || {}, n = (e: string) => r[e]?.n || 0;
   const shown = REACTS.filter(([e]) => n(e)).map(([e, l]) => `<span title="${h(l)}">${e} ${n(e)}</span>`);
-  if (!shown.length) return cur().past ? '' : `<div class="small muted" style="margin-top:3px">${L.bring.noFeedback}</div>`;
+  if (!shown.length) return cur().past ? '' : `<div class="small muted" style="margin-top:3px">${t('bring.noFeedback')}</div>`;
   const pos = n('❤️') + n('🤤') + n('😍'), doubt = n('🤔') + n('🙅');
   const tip = cur().past ? ''
-    : pos >= 3 && pos >= 2 * doubt ? L.bring.tipMore
-    : doubt >= 2 && doubt > pos ? L.bring.tipLess : '';
+    : pos >= 3 && pos >= 2 * doubt ? t('bring.tipMore')
+    : doubt >= 2 && doubt > pos ? t('bring.tipLess') : '';
   return `<div class="small" style="margin-top:3px;display:flex;gap:10px;flex-wrap:wrap">${shown.join('')}</div>${tip ? `<div class="small" style="margin-top:2px;font-weight:700">${tip}</div>` : ''}`;
 }
 export function renderBringSide(): void {
@@ -139,34 +139,34 @@ export function renderBringSide(): void {
   const mine = st.dishes.filter(isOurs);
   const classics = myClassics();
   const others = st.dishes.filter(d => !isOurs(d));
-  const forWho = (d: HistoryDish) => isMine(d) ? '' : L.bring.forHtml(h(cookName(d)));
+  const forWho = (d: HistoryDish) => isMine(d) ? '' : ' · ' + tHtml('bring.for', { name: `<b>${h(cookName(d))}</b>` });
   const kids = actFor().map(c => c.name.split(' ')[0]);
   el.innerHTML = `
     ${st.guests.includes(st.me.id) && !st.attendance[st.me.id] ? presenceCard() : ''}
     ${needsCard('bring')}
     <section class="card">
-      <h2>${L.bring.myDishes}</h2>
-      ${kids.length ? `<p class="small muted" style="margin:4px 0 0">${h(L.bring.withThose(kids.join(', ').replace(/, ([^,]*)$/, L.common.and + '$1')))}</p>` : ''}
+      <h2>${t('bring.myDishes')}</h2>
+      ${kids.length ? `<p class="small muted" style="margin:4px 0 0">${h(t('bring.withThose', { names: listOf(kids) }))}</p>` : ''}
       ${mine.length ? `<ul class="list" style="margin-top:8px">${mine.map(d => `<li>
         <div class="grow"><div class="t">${h(dishTitle(d))}</div><div class="small muted">${h(catLabel(catOf(d.category_id)))}${d.real_name && d.fancy ? ' · ' + h(d.real_name) : ''}${forWho(d)}${byOther(d) ? ` · <i>${h(byOther(d))}</i>` : ''}${recipeLink(d)}</div>${feedback(d)}</div>
-        ${canEdit(d) ? `<button class="btn ghost sm" data-edit="${h(d.id)}" title="${L.common.edit}">✏️</button>${!locked() ? `<button class="btn ghost sm" data-del="${h(d.id)}" title="${L.common.remove}">🗑️</button>` : ''}` : ''}
-      </li>`).join('')}</ul>` : `<p class="muted">${L.bring.nothingYet}</p>`}
-      ${boss() && others.length ? `<details style="margin-top:14px"><summary class="small" style="font-weight:800;cursor:pointer">${L.bring.othersDishes(others.length)}</summary>
+        ${canEdit(d) ? `<button class="btn ghost sm" data-edit="${h(d.id)}" title="${t('common.edit')}">✏️</button>${!locked() ? `<button class="btn ghost sm" data-del="${h(d.id)}" title="${t('common.remove')}">🗑️</button>` : ''}` : ''}
+      </li>`).join('')}</ul>` : `<p class="muted">${t('bring.nothingYet')}</p>`}
+      ${boss() && others.length ? `<details style="margin-top:14px"><summary class="small" style="font-weight:800;cursor:pointer">${t('bring.othersDishes', { n: others.length })}</summary>
         <ul class="list" style="margin-top:6px">${others.map(d => `<li><div class="grow"><div class="t" style="font-size:15px">${h(dishTitle(d))}</div><div class="small muted">${h(cookName(d))}</div></div>
         <button class="btn ghost sm" data-edit="${h(d.id)}">✏️</button><button class="btn ghost sm" data-del="${h(d.id)}">🗑️</button></li>`).join('')}</ul></details>` : ''}
     </section>
     <section class="card">
-      <h2>${L.bring.classics}</h2>
-      <p class="small muted" style="margin:6px 0 4px">${L.bring.classicsHint}</p>
-      ${S.hist === null ? `<p class="muted">${L.common.loading}</p>` : classics.length ? `<ul class="list">${classics.slice(0, 12).map(d => `<li>
+      <h2>${t('bring.classics')}</h2>
+      <p class="small muted" style="margin:6px 0 4px">${t('bring.classicsHint')}</p>
+      ${S.hist === null ? `<p class="muted">${t('common.loading')}</p>` : classics.length ? `<ul class="list">${classics.slice(0, 12).map(d => `<li>
         <div class="grow"><div class="t">${h(plainTitle(d))}</div>${fancyLine(d)}<div class="small muted">${h(evOf(d.event_id)?.title || '')} · ${h(catLabel(catOf(d.category_id)))}${forWho(d)}${recipeLink(d)}</div></div>
-        ${!locked() ? `<button class="btn ghost sm" data-redo="${h(d.id)}">${L.bring.redo}</button>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${L.bring.noHistory}</p>`}
+        ${!locked() ? `<button class="btn ghost sm" data-redo="${h(d.id)}">${t('bring.redo')}</button>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${t('bring.noHistory')}</p>`}
     </section>`;
   $$('[data-edit]', el).forEach(b => b.onclick = () => { S.edit = b.dataset.edit as string; S.prefill = null; renderForm(); $('#formCard').scrollIntoView({ behavior: 'smooth' }); });
   $$('[data-del]', el).forEach(b => b.onclick = async () => {
     const d = st.dishes.find(x => x.id === b.dataset.del)!;
-    if (!confirm(L.bring.confirmRemove(dishTitle(d)))) return;
-    try { await api(`groups/${S.gid}/dishes/${d.id}`, { method: 'DELETE' }); if (S.edit === d.id) S.edit = null; await load(st.event.id); if (!locked()) renderForm(); renderBringSide(); toast(L.bring.removed); } catch (e) { fail(e); }
+    if (!confirm(t('bring.confirmRemove', { dish: dishTitle(d) }))) return;
+    try { await api(`groups/${S.gid}/dishes/${d.id}`, { method: 'DELETE' }); if (S.edit === d.id) S.edit = null; await load(st.event.id); if (!locked()) renderForm(); renderBringSide(); toast(t('bring.removed')); } catch (e) { fail(e); }
   });
   $$('[data-redo]', el).forEach(b => b.onclick = () => redo(classics.find(x => x.id === b.dataset.redo)));
   if (S.hist === null) loadHistory().then(() => { if (S.view === 'bring') renderBringSide(); });

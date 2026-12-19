@@ -1,7 +1,7 @@
 // Avatars: the round badge of a person, and the photo or emoji picker.
 import { $, $$, colorOf, h, toast } from './dom.ts';
 import { S } from './state.ts';
-import { L } from './i18n.ts';
+import { t } from './i18n.ts';
 
 /** What a badge needs: a photo version, else an emoji, else the initial of the name. */
 export interface AvatarPerson {
@@ -24,10 +24,10 @@ export function av(p: AvatarPerson | null | undefined, s = 22): string {
 export const AV_EMOJIS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🦊', '🐻', '🐱', '🐶', '🦄', '🐧', '🌟', '🧑‍🍳', '🍰', '🍷'];
 export function avatarEditor(id: string, p: AvatarPerson | null | undefined): string {
   return `<div class="avEd" id="${id}"><span class="avPrev">${av(p, 52)}</span>
-    <label class="btn ghost sm" style="cursor:pointer">${L.avatar.photo}<input type="file" accept="image/*" hidden></label>
-    <input class="avEmoji" maxlength="16" placeholder="${h(L.avatar.emojiPlaceholder)}" value="${h(p?.avatar || '')}" aria-label="${h(L.avatar.emoji)}">
-    <button type="button" class="btn ghost sm avClear">${L.avatar.clear}</button>
-    <div class="avPick">${AV_EMOJIS.map(e => `<button type="button" data-av="${e}" title="${h(L.avatar.choose(e))}">${e}</button>`).join('')}</div></div>`;
+    <label class="btn ghost sm" style="cursor:pointer">${t('avatar.photo')}<input type="file" accept="image/*" hidden></label>
+    <input class="avEmoji" maxlength="16" placeholder="${h(t('avatar.emojiPlaceholder'))}" value="${h(p?.avatar || '')}" aria-label="${h(t('avatar.emoji'))}">
+    <button type="button" class="btn ghost sm avClear">${t('avatar.clear')}</button>
+    <div class="avPick">${AV_EMOJIS.map(e => `<button type="button" data-av="${e}" title="${h(t('avatar.choose', { emoji: e }))}">${e}</button>`).join('')}</div></div>`;
 }
 export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void {
   const box = $('#' + id); if (!box) return;
@@ -40,7 +40,7 @@ export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void
       c.width = c.height = 128;
       c.getContext('2d')!.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 128, 128);
       emoji.value = ''; show(c.toDataURL('image/jpeg', .82));
-    } catch { toast(L.avatar.unreadable, true); }
+    } catch { toast(t('avatar.unreadable'), true); }
   };
   emoji.oninput = () => show(emoji.value.trim());
   $('.avClear', box).onclick = () => { emoji.value = ''; show(''); };

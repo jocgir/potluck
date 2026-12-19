@@ -3,7 +3,7 @@ import type { Audience } from 'descaps-common';
 import { $, $$, h } from './dom.ts';
 import { activeMembers, famName, formerMembers, personBoxes } from './people.ts';
 import { cur, M } from './state.ts';
-import { L, locale } from './i18n.ts';
+import { listOf, t, locale } from './i18n.ts';
 
 /** A guest list as the UI reads it: null or undefined is the whole group; missing lists are empty. */
 export type AudienceIn = Partial<Audience> | null | undefined;
@@ -18,9 +18,9 @@ export function audienceSet(a: AudienceIn): Set<string> {
   return new Set(all.filter(p => !(a.remove || []).includes(p.id) && (a.all || (a.add || []).includes(p.id) || cur().families.some(f => fams.has(f.id) && f.members.includes(p.id)))).map(p => p.id).concat(extra));
 }
 export function audienceLabel(a: AudienceIn): string {
-  if (!a) return L.audience.wholeGroup;
-  if (!a.all && !(a.families || []).length) return L.common.people((a.add || []).length);
-  const base = a.all ? L.audience.wholeGroup : (a.families || []).map(famName).filter(Boolean).join(L.common.and) || L.audience.fewPeople;
+  if (!a) return t('audience.wholeGroup');
+  if (!a.all && !(a.families || []).length) return t('common.people', { n: (a.add || []).length });
+  const base = a.all ? t('audience.wholeGroup') : listOf((a.families || []).map(famName).filter((x): x is string => !!x)) || t('audience.fewPeople');
   const plus = (a.add || []).length, minus = (a.remove || []).length;
   return base + (plus ? ` + ${plus}` : '') + (minus ? ` − ${minus}` : '');
 }
@@ -35,9 +35,9 @@ export function audienceEditor(id: string, a: AudienceIn): string {
   const fams = cur().families, mode = audienceMode(a);
   const radio = (v: Mode, label: string, off?: boolean) => `<label class="chk" style="margin:0"><input type="radio" name="${id}Mode" value="${v}"${mode === v ? ' checked' : ''}${off ? ' disabled' : ''}> ${label}</label>`;
   return `<div class="stack" style="gap:6px;margin-top:6px">
-      ${radio('all', L.audience.wholeGroup)}
-      ${radio('fam', L.audience.someFamilies + (fams.length ? '' : L.audience.noFamiliesHtml), !fams.length)}
-      ${radio('people', L.audience.somePeople)}
+      ${radio('all', t('audience.wholeGroup'))}
+      ${radio('fam', t('audience.someFamilies') + (fams.length ? '' : ` <span class="small muted">${h(t('audience.noFamilies'))}</span>`), !fams.length)}
+      ${radio('people', t('audience.somePeople'))}
     </div>
     <div class="catPick" id="${id}Fams" style="margin-top:6px"${mode === 'fam' ? '' : ' hidden'}>${fams.map(f => `<label><input type="checkbox" name="${id}Fam" value="${h(f.id)}"${(a?.families || []).includes(f.id) ? ' checked' : ''}><span>${h(f.name)}</span></label>`).join('')}</div>
     <div class="catPick" id="${id}People" style="margin-top:6px"${mode === 'people' ? '' : ' hidden'}></div>
@@ -49,15 +49,15 @@ export function bindAudience(id: string, a: AudienceIn): () => Audience {
   const famIds = () => $$<HTMLInputElement>(`input[name=${id}Fam]:checked`).map(i => i.value);
   const setOf = (m: Mode) => m === 'all' ? audienceSet(null) : m === 'fam' ? audienceSet({ all: false, families: famIds(), add: [], remove: [] }) : new Set(picked);
   let picked = audienceSet(a), last = mode();
-  const plural = L.common.guestsN;
+  const plural = (n: number) => t('common.guestsN', { n });
   const count = () => {
     const m = mode(), set = setOf(m), names = [...set].map(x => M(x)?.name).filter((x): x is string => !!x).sort((x, y) => x.localeCompare(y, locale));
-    $(`#${id}Count`).textContent = m === 'all' ? L.audience.andFutureMembers(plural(set.size))
-      : m === 'fam' ? (set.size ? `${plural(set.size)} : ${names.join(', ')}` : L.audience.checkFamily)
-      : (set.size ? plural(set.size) : L.audience.checkPerson);
+    $(`#${id}Count`).textContent = m === 'all' ? t('audience.andFutureMembers', { guests: plural(set.size) })
+      : m === 'fam' ? (set.size ? t('common.labeled', { label: plural(set.size), value: names.join(', ') }) : t('audience.checkFamily'))
+      : (set.size ? plural(set.size) : t('audience.checkPerson'));
   };
   const drawPeople = () => {
-    $(`#${id}People`).innerHTML = personBoxes(`${id}P`, activeMembers(), picked, formerMembers(), L.audience.formerMembers);
+    $(`#${id}People`).innerHTML = personBoxes(`${id}P`, activeMembers(), picked, formerMembers(), t('audience.formerMembers'));
     $$<HTMLInputElement>(`input[name=${id}P]`).forEach(i => i.onchange = () => { i.checked ? picked.add(i.value) : picked.delete(i.value); count(); });
   };
   // Switching to "some people" starts from the list we had: only checking or unchecking is left.

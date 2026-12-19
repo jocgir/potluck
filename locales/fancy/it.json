@@ -1,0 +1,602 @@
+{
+  "lowercaseForms": true,
+  "articles": "^(il |lo |la |i |gli |le |l’|l')",
+  "tipsy": "ebbrezza|moderazione",
+  "motifs": {
+    "caramel": {
+      "forms": [
+        "Tesoro fondente"
+      ],
+      "pluralForms": [
+        "Lingotti",
+        "Quadrotti",
+        "Quadratini golosi"
+      ],
+      "images": [
+        "color caramello",
+        "della capanna dello zucchero",
+        "dal cuore morbido",
+        "da far impallidire i dentisti",
+        "della stagione dello sciroppo d’acero"
+      ],
+      "nouns": [
+        "la dolcezza",
+        "la nostalgia",
+        "la tenerezza",
+        "il conforto"
+      ],
+      "meet": [
+        "l’acero",
+        "il caramello"
+      ],
+      "colors": [
+        "biondo e caramello",
+        "oro e ambra"
+      ],
+      "secret": "della nonna"
+    },
+    "maple": {
+      "images": [
+        "color ambra",
+        "della capanna dello zucchero",
+        "dai riflessi dorati"
+      ],
+      "nouns": [
+        "la dolcezza",
+        "la nostalgia",
+        "la tenerezza"
+      ],
+      "meet": [
+        "l’acero"
+      ],
+      "colors": [
+        "oro e ambra"
+      ],
+      "secret": "della capanna"
+    },
+    "chocolate": {
+      "images": [
+        "dai riflessi d’ebano",
+        "color cacao",
+        "della Foresta Nera"
+      ],
+      "nouns": [
+        "l’intensità",
+        "il velluto",
+        "la golosità"
+      ],
+      "meet": [
+        "il cacao"
+      ],
+      "colors": [
+        "nero e avorio",
+        "ebano e caramello"
+      ],
+      "secret": "del maestro cioccolatiere"
+    },
+    "flan": {
+      "forms": [
+        "Nuvola",
+        "Delizia",
+        "Soffio di tenerezza"
+      ],
+      "images": [
+        "dalla leggerezza di nuvola",
+        "che regala brividi golosi"
+      ],
+      "nouns": [
+        "la leggerezza",
+        "la dolcezza"
+      ],
+      "meet": [
+        "la leggerezza"
+      ]
+    },
+    "cream": {
+      "images": [
+        "dalla trama di velluto",
+        "dalla leggerezza di nuvola",
+        "dalla consistenza di seta"
+      ],
+      "nouns": [
+        "l’untuosità",
+        "il velluto",
+        "la dolcezza"
+      ],
+      "meet": [
+        "il velluto"
+      ],
+      "colors": [
+        "avorio e velluto"
+      ]
+    },
+    "cheese": {
+      "images": [
+        "del territorio",
+        "dalla stagionatura paziente",
+        "dai profumi di caseificio"
+      ],
+      "nouns": [
+        "il carattere",
+        "il territorio",
+        "la generosità"
+      ],
+      "meet": [
+        "il territorio"
+      ],
+      "colors": [
+        "avorio e oro"
+      ],
+      "secret": "del casaro"
+    },
+    "seafood": {
+      "images": [
+        "del mare aperto",
+        "dai profumi di salsedine",
+        "delle maree del San Lorenzo",
+        "della pesca al chiaro di luna"
+      ],
+      "nouns": [
+        "la freschezza",
+        "lo iodio",
+        "la salsedine"
+      ],
+      "meet": [
+        "l’oceano",
+        "la marea"
+      ],
+      "colors": [
+        "corallo e smeraldo"
+      ],
+      "secret": "dei pescatori"
+    },
+    "drink": {
+      "forms": [
+        "Elisir",
+        "Nettare",
+        "Pozione",
+        "Bevanda magica",
+        "Filtro d’amore"
+      ],
+      "images": [
+        "dalle mille bollicine",
+        "da bere con moderazione (o forse no)",
+        "color tramonto",
+        "delle grandi rimpatriate"
+      ],
+      "nouns": [
+        "la frizzantezza",
+        "l’ebbrezza",
+        "la freschezza",
+        "la festa"
+      ],
+      "meet": [
+        "l’effervescenza",
+        "il sole"
+      ],
+      "colors": [
+        "rubino e oro",
+        "corallo e sole"
+      ],
+      "secret": "del barman"
+    },
+    "pie": {
+      "forms": [
+        "Corona croccante",
+        "Disco dorato",
+        "Rosone goloso"
+      ],
+      "images": [
+        "dal cuore tenero",
+        "dalla crosta dorata",
+        "della nonna"
+      ],
+      "nouns": [
+        "la golosità",
+        "la croccantezza",
+        "il conforto"
+      ],
+      "meet": [
+        "la golosità"
+      ],
+      "colors": [
+        "oro e caramello"
+      ],
+      "secret": "della nonna"
+    },
+    "cake": {
+      "forms": [
+        "Monumento",
+        "Edificio goloso",
+        "Architettura zuccherina"
+      ],
+      "images": [
+        "a più piani",
+        "dal cuore tenero",
+        "delle grandi occasioni"
+      ],
+      "nouns": [
+        "la golosità",
+        "l’eleganza",
+        "la festa"
+      ],
+      "meet": [
+        "la golosità"
+      ],
+      "colors": [
+        "crema e oro"
+      ]
+    },
+    "cookie": {
+      "pluralForms": [
+        "Bocconcini",
+        "Pepite",
+        "Piccole meraviglie",
+        "Gioielli"
+      ],
+      "images": [
+        "da sgranocchiare",
+        "per golosi dichiarati",
+        "da condividere (in teoria)"
+      ],
+      "nouns": [
+        "la golosità",
+        "la croccantezza",
+        "la complicità"
+      ],
+      "meet": [
+        "la golosità"
+      ]
+    },
+    "dip": {
+      "forms": [
+        "Nuvola cremosa",
+        "Laguna vellutata",
+        "Velluto da intingere"
+      ],
+      "images": [
+        "da condividere senza ritegno",
+        "per verdurine in cerca di senso",
+        "delle sere di festa"
+      ],
+      "nouns": [
+        "la condivisione",
+        "la convivialità",
+        "la cremosità"
+      ],
+      "meet": [
+        "la condivisione"
+      ]
+    },
+    "verrine": {
+      "pluralForms": [
+        "Piccoli scrigni",
+        "Gioielli di vetro"
+      ],
+      "images": [
+        "in tre strati",
+        "da gustare al cucchiaino"
+      ],
+      "nouns": [
+        "l’eleganza",
+        "la freschezza"
+      ],
+      "meet": [
+        "l’eleganza"
+      ]
+    },
+    "salad": {
+      "forms": [
+        "Giardino",
+        "Mosaico",
+        "Orto in festa"
+      ],
+      "images": [
+        "di tutti i colori",
+        "del raccolto del mattino",
+        "dell’orto"
+      ],
+      "nouns": [
+        "la croccantezza",
+        "la freschezza",
+        "il colore"
+      ],
+      "meet": [
+        "l’orto",
+        "il giardino"
+      ],
+      "colors": [
+        "verde e rubino"
+      ]
+    },
+    "squash": {
+      "images": [
+        "color tramonto",
+        "dell’orto",
+        "dalle tinte d’autunno"
+      ],
+      "nouns": [
+        "la dolcezza",
+        "il colore",
+        "il calore"
+      ],
+      "meet": [
+        "l’orto"
+      ],
+      "colors": [
+        "arancio e zafferano"
+      ]
+    },
+    "soup": {
+      "forms": [
+        "Vellutata",
+        "Ciotola di conforto",
+        "Nettare fumante"
+      ],
+      "images": [
+        "delle sere di tempesta",
+        "da gustare al cucchiaio",
+        "a fuoco lento, con pazienza"
+      ],
+      "nouns": [
+        "il conforto",
+        "il calore",
+        "la tradizione"
+      ],
+      "meet": [
+        "il calore"
+      ]
+    },
+    "fruit": {
+      "images": [
+        "del frutteto",
+        "color rubino",
+        "dal sapore di pieno sole"
+      ],
+      "nouns": [
+        "la freschezza",
+        "lo splendore",
+        "la vitalità"
+      ],
+      "meet": [
+        "il frutteto"
+      ],
+      "colors": [
+        "rubino e oro"
+      ],
+      "secret": "del frutteto"
+    },
+    "avocado": {
+      "images": [
+        "verde smeraldo",
+        "dalla cremosità irresistibile"
+      ],
+      "nouns": [
+        "la freschezza",
+        "la cremosità"
+      ],
+      "meet": [
+        "il Messico"
+      ],
+      "colors": [
+        "smeraldo e corallo"
+      ]
+    },
+    "bread": {
+      "pluralForms": [
+        "Cuscinetti",
+        "Nuvole al vapore",
+        "Tesori paffuti",
+        "Fagottini"
+      ],
+      "images": [
+        "del forno",
+        "dal cuore generoso",
+        "da un altro continente"
+      ],
+      "nouns": [
+        "il calore",
+        "la morbidezza",
+        "il viaggio"
+      ],
+      "meet": [
+        "l’Oriente",
+        "il forno"
+      ]
+    },
+    "meat": {
+      "forms": [
+        "Banchetto",
+        "Tesoro di famiglia",
+        "Grande classico"
+      ],
+      "images": [
+        "della tradizione",
+        "a fuoco lento, con pazienza",
+        "delle vigilie di una volta"
+      ],
+      "nouns": [
+        "il conforto",
+        "la tradizione",
+        "la generosità"
+      ],
+      "meet": [
+        "la tradizione"
+      ],
+      "colors": [
+        "oro e rame"
+      ],
+      "secret": "di famiglia"
+    },
+    "spice": {
+      "images": [
+        "alle spezie d’Oriente",
+        "dal profumo di carovana",
+        "per palati audaci"
+      ],
+      "nouns": [
+        "l’audacia",
+        "il calore",
+        "il carattere"
+      ],
+      "meet": [
+        "l’audacia",
+        "l’Oriente"
+      ],
+      "colors": [
+        "zafferano e peperoncino"
+      ]
+    },
+    "mushroom": {
+      "images": [
+        "del sottobosco",
+        "dai profumi di foresta"
+      ],
+      "nouns": [
+        "il mistero",
+        "la profondità"
+      ],
+      "meet": [
+        "il bosco"
+      ]
+    }
+  },
+  "forms": {
+    "dessert": [
+      "Dolcezza",
+      "Piccola meraviglia",
+      "Tentazione",
+      "Peccato di gola",
+      "Golosità"
+    ],
+    "drink": [
+      "Elisir",
+      "Nettare",
+      "Pozione"
+    ],
+    "dish": [
+      "Creazione",
+      "Tesoro",
+      "Meraviglia",
+      "Composizione",
+      "Ode alla condivisione"
+    ]
+  },
+  "plain": {
+    "images": [
+      "della casa",
+      "dello chef",
+      "dei giorni di festa",
+      "d’autore"
+    ],
+    "nouns": [
+      "l’eleganza",
+      "l’audacia",
+      "l’emozione",
+      "la golosità",
+      "la raffinatezza",
+      "la generosità"
+    ],
+    "meet": [
+      "la golosità",
+      "l’eleganza"
+    ]
+  },
+  "partners": [
+    "la tenerezza",
+    "l’audacia",
+    "l’eleganza",
+    "la festa",
+    "la tradizione",
+    "la poesia",
+    "la nostalgia",
+    "la golosità"
+  ],
+  "openers": [
+    "Sinfonia",
+    "Sonata",
+    "Rapsodia",
+    "Ballata",
+    "Valzer",
+    "Fantasia",
+    "Serenata",
+    "Variazione",
+    "Preludio",
+    "Poema"
+  ],
+  "titles": [
+    "Attimo sospeso",
+    "Pura poesia",
+    "Emozione golosa",
+    "Momento di grazia",
+    "Promessa mantenuta",
+    "Omaggio",
+    "Fantasticheria",
+    "Colpo di fulmine annunciato"
+  ],
+  "art": {
+    "dessert": [
+      "sciogliersi in bocca",
+      "far sciogliere i cuori",
+      "mettere d’accordo i golosi",
+      "giustificare il bis"
+    ],
+    "drink": [
+      "sciogliere le lingue",
+      "far brindare i cugini",
+      "rinfrescare gli animi",
+      "dare il via alla festa"
+    ],
+    "dish": [
+      "deliziare il palato",
+      "far chiacchierare la tavolata",
+      "rubare la scena",
+      "riunire la famiglia"
+    ]
+  },
+  "scenes": {
+    "neutre": [
+      "a lume di candela",
+      "per i palati più esigenti",
+      "nel più grande segreto",
+      "come il primo giorno"
+    ],
+    "noel": [
+      "sotto l’aurora boreale",
+      "al suono dei campanellini",
+      "alla luce dell’albero di Natale",
+      "prima dei dodici rintocchi di mezzanotte",
+      "direttamente dalla slitta",
+      "sotto una nevicata di dicembre",
+      "accanto al camino"
+    ],
+    "automne": [
+      "nel cuore del bosco a ottobre",
+      "all’ombra degli aceri rossi",
+      "nella stagione dello sciroppo d’acero",
+      "sotto una pioggia di foglie dorate"
+    ],
+    "ete": [
+      "in riva al lago",
+      "sotto il sole di luglio",
+      "all’ora dell’aperitivo",
+      "tra un tuffo e l’altro"
+    ],
+    "printemps": [
+      "al risveglio del giardino",
+      "al disgelo",
+      "sotto i meli in fiore"
+    ],
+    "halloween": [
+      "a mezzanotte in punto",
+      "sotto la luna piena",
+      "in fondo al calderone",
+      "nella soffitta stregata"
+    ],
+    "fete": [
+      "tra un coriandolo e l’altro",
+      "al momento di spegnere le candeline",
+      "sotto una pioggia di stelle filanti"
+    ]
+  }
+}

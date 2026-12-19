@@ -2,7 +2,7 @@
 
 *[Version française : LISEZMOI.md](LISEZMOI.md)*
 
-https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French and English (see [Languages](#languages)).
+https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French, English, Spanish, Portuguese, German, Italian, Chinese and Japanese (see [Languages](#languages)).
 
 Anyone can create a **group** (a family, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
 
@@ -18,7 +18,7 @@ The page refreshes itself every 20 seconds.
 
 ## Two addresses, one app
 
-`menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. Its names stay French in French ("Menu de Noël") and become "Christmas Menu" in English. To try this skin locally, add `?skin=noel` to the address (`?skin=` to remove it; the older `?habillage=` still works).
+`menu-noel.descaps.ca` serves exactly the same app and the same database as `potluck.descaps.ca`, but with the Christmas theme fixed everywhere: the login screen, the home page, the meals and the emails carry the name "Menu de Noël", and the theme picker is hidden. A meal's saved theme is not changed. Its names are translated like the rest ("Menu de Noël", "Christmas Menu", "Weihnachtsmenü"…). To try this skin locally, add `?skin=noel` to the address (`?skin=` to remove it; the older `?habillage=` still works).
 
 With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A session opened on a single address before this sharing is set again for the whole domain on the next visit (the `pl_dom` cookie records that it was done). And when Pigeon asks who is logged in, Potluck looks for the session on every address in `SITES` before asking to log in.
 
@@ -79,13 +79,15 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 |---|---|
 | `public/index.html` | The page (HTML only: structure and dialogs) |
 | `public/style.css` | The styles |
-| `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js`, a generated file that is not in git |
+| `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js` (an ES module) and `public/chunks/` (one chunk per catalog, loaded on demand), generated files that are not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
 | `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
-| `descaps-common` (dependency) | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, and their messages in French and English, plus the database schema (`node_modules/descaps-common/schema.sql`). It is the npm package of the [descaps-common](https://github.com/jocgir/descaps-common) repository, pinned to a version tag in `package.json`; to change it, change that repository, tag a version, then bump the tag here |
-| `src/ui/strings/fr.ts`, `en.ts` | Every text of the UI, in French and in English (same keys, checked by tsc) |
-| `server/messages.ts` | The server's own texts, in French and in English: API errors and emails (the shared rules' refusals, default categories and guest lists come from descaps-common) |
-| `shared/i18n.ts` | Picking the language: the `lang` cookie, else the browser's languages, else French |
+| `descaps-common` (dependency) | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, their messages in every language, the one i18n runtime of the apps (`descaps-common/i18n`), plus the database schema (`node_modules/descaps-common/schema.sql`). It is the npm package of the [descaps-common](https://github.com/jocgir/descaps-common) repository, pinned to a version tag in `package.json`; to change it, change that repository, tag a version, then bump the tag here |
+| `locales/ui/<lang>.json` | Every text of the UI, one catalog per language (ICU MessageFormat) |
+| `locales/server/<lang>.json` | The server's own texts: API errors and emails (the shared rules' refusals, default categories and guest lists come from descaps-common) |
+| `locales/fancy/<lang>.json` | The words of the fancy-name generator (`shared/fancy.ts`), per language |
+| `server/messages.ts`, `src/ui/i18n.ts` | Load the catalogs into the shared runtime (`createI18n`), and build the emails |
+| `shared/html.ts` | HTML escaping, and messages with HTML around some of their values (`htmlMessage`) |
 | `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
 | `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
 | `scripts/history.json` | The menus copied from the Google Sheets spreadsheet |
@@ -167,4 +169,25 @@ The return address still gets `?pl=0` when nobody is logged in. Database tables,
 
 ## Languages
 
-The app speaks French and English. The language comes from the `lang` cookie (`fr` or `en`), else from the browser's languages, else French. The FR/EN button (on the login page and in the header) sets the cookie with `POST /api/lang {"lang":"en"}`; on descaps.ca the cookie is valid for the whole domain, so Pigeon shares it. API errors come as `{ "error": "<text in the request's language>", "code": "<key>" }`: programs should read `code`. Emails go out in the language of the request that sends them, and a new group gets its default categories in its creator's language.
+The app speaks French (the source and the fallback), English, Spanish, Portuguese (Brazil), German, Italian, Chinese (Simplified) and Japanese, through the one i18n runtime of descaps-common (`descaps-common/i18n`): this app keeps no language code of its own. The language comes from the `lang` cookie, else from the browser's languages, else French. The language menu (on the login page and in the header) lists every language in itself and sets the cookie with `POST /api/lang {"lang":"de"}`; on descaps.ca the cookie is valid for the whole domain, so Pigeon shares it. `<html lang>` follows the language's locale. API errors come as `{ "error": "<text in the request's language>", "code": "<key>" }`: programs should read `code`. Emails go out in the language of the request that sends them, and a new group gets its default categories in its creator's language.
+
+### The catalogs
+
+No sentence lives in the code, only a key and its values. The sentences are JSON catalogs, one file per language, with flat dotted keys, in [ICU MessageFormat](https://formatjs.github.io/docs/core-concepts/icu-syntax/):
+
+- `locales/server/<lang>.json`: API errors (`error.<code>`) and emails (`mail.*`);
+- `locales/ui/<lang>.json`: the pages, including the shapes of fancy names (`fancy.*`);
+- `locales/fancy/<lang>.json`: the word lists of the fancy-name generator.
+
+Values go in braces (`{name}`), plurals through ICU (`{n, plural, one {# dish} other {# dishes}}`), never `n > 1 ?` in the code. Dates, numbers and lists go through Intl (`formatDate`, `formatList`). The catalogs hold no HTML: where a value needs markup (`<b>`), the code passes it to `htmlMessage`, which escapes the text around it. French is complete and gives the keys their type (a wrong key does not typecheck); a key missing in a language falls back to French.
+
+The UI bundle carries no catalog: each one is a chunk of its own, and the page loads French and its own language only (the fancy words, at the first 🎲 click).
+
+`npm test` checks the catalogs with `checkCatalogs` of descaps-common: every language has every French key, no more, valid ICU and the same arguments as French.
+
+### Adding a language
+
+1. Add it to descaps-common (`LANGS`, `LANG_NAMES`, its locale and its catalogs), release a version and bump the tag in `package.json`.
+2. Copy `locales/server/fr.json`, `locales/ui/fr.json` and `locales/fancy/fr.json` to `<lang>.json` and translate them, informally (like the French "tu").
+3. Import the server catalog in `server/messages.ts`.
+4. `npm test` says what is missing.

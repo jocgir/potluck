@@ -1,7 +1,8 @@
 // Email: per-group sender, encrypted Resend keys, sending and throttling.
 import { DAY, LIMITS, fail } from './util.ts';
+import { locale, type Lang } from 'descaps-common/i18n';
+import { h as esc } from '../shared/html.ts';
 import { mails, type ErrorKey } from './messages.ts';
-import type { Lang } from '../shared/i18n.ts';
 import type { Env, GroupRow, ThrottleRow } from './types.ts';
 
 /** Who sends a group's emails: a Resend key and address, or a simulated sender (DEV=1). */
@@ -16,12 +17,11 @@ export interface Sender {
 // Each group sends its emails with ITS OWN Resend key (encrypted in the database).
 // The app's key (RESEND_API_KEY) only serves the groups marked platform_mail (ours).
 // Same app, two addresses: menu-noel.descaps.ca is called "Menu de Noël" (in English, "Christmas Menu").
-export const appName = (req: Request, lang: Lang): string => mails(lang).appName[new URL(req.url).hostname.startsWith('menu-noel.') ? 'christmas' : 'potluck'];
+export const appName = (req: Request, lang: Lang): string => mails(lang).appName(new URL(req.url).hostname.startsWith('menu-noel.'));
 /** The key a local test uses instead of a Resend key (DEV=1): nothing is sent. "simule" is its earlier name. */
 export const isSimulatedKey = (env: Env, key: unknown): boolean => env.DEV === '1' && ['simulated', 'simule'].includes(String(key || '').trim());
-export const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 export function mailShell(title: string, inner: string, lang: Lang): string {
-  return `<!DOCTYPE html><html lang="${lang}"><body style="margin:0;background:#f6efe6;font-family:Arial,Helvetica,sans-serif;color:#2a1a12">
+  return `<!DOCTYPE html><html lang="${locale(lang)}"><body style="margin:0;background:#f6efe6;font-family:Arial,Helvetica,sans-serif;color:#2a1a12">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:18px;overflow:hidden">
 <tr><td style="background:#c2410c;color:#fff;padding:22px 26px;font-size:22px;font-weight:bold">🍲 ${esc(title)}</td></tr>
@@ -49,7 +49,7 @@ export async function decrypt(env: Env, blob: string): Promise<string> {
 export function mailFrom(raw: unknown, fallbackName?: string | null): string {
   const s = String(raw || '').trim();
   const m = s.match(/^(.*?)\s*<\s*([^<>\s]+@[^<>\s]+\.[^<>\s]+)\s*>$/) || s.match(/^()([^<>\s]+@[^<>\s]+\.[^<>\s]+)$/);
-  if (!m) return fail(400, 'mailFromInvalid');
+  if (!m) return fail(400, 'mailFromInvalid', { example: 'Potluck <potluck@example.com>' });
   const name = (m[1] || fallbackName || 'Potluck').replace(/["<>]/g, '').slice(0, 60);
   return `${name} <${m[2].toLowerCase()}>`;
 }
@@ -87,7 +87,7 @@ export async function sendMail(env: Env, sender: Sender | null, to: string, subj
     console.log('Resend', r.status, detail);
     let msg = '';
     try { msg = (JSON.parse(detail) as { message?: string }).message || ''; } catch {}
-    if (sender.own) fail(422, 'resendRefused', { detail: msg });
+    if (sender.own) fail(422, msg ? 'resendRefusedDetail' : 'resendRefused', { detail: msg });
     fail(422, 'mailFailed');
   }
   return {};

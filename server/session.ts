@@ -1,7 +1,7 @@
 // Sessions and permissions: who is logged in, their membership, who may manage what.
 import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
-import * as shared from '../common/groups/index.ts';
-import { membership as sharedMembership } from '../common/groups/index.ts';
+import * as shared from 'descaps-common';
+import { membership as sharedMembership } from 'descaps-common';
 import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
 
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
@@ -53,7 +53,7 @@ export async function membership(env: Env, user: User, groupId: string): Promise
     await env.DB.prepare('UPDATE members SET last_seen=? WHERE id=?').bind(now(), m.id).run();
   return { m: m as MemberRow, g: g as GroupRow, user };
 }
-export { needAdmin, MINE } from '../common/groups/index.ts';
+export { needAdmin, MINE } from 'descaps-common';
 // Meals: the group has organizers (is_admin); each meal also has its own (event_owners).
 export const ownedIds = async (env: Env, memberId: string): Promise<Set<string>> =>
   new Set((await env.DB.prepare('SELECT event_id FROM event_owners WHERE member_id=?').bind(memberId).all<{ event_id: string }>()).results.map(r => r.event_id));

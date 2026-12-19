@@ -1,4 +1,4 @@
-// API tests: start the app with wrangler on a throwaway local database (schema.sql + test/fixture.sql),
+// API tests: start the app with wrangler on a throwaway local database (descaps-common's schema.sql + test/fixture.sql),
 // then use it the way the browser does. Run: npm test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const wrangler = (...args) => execFileSync('npx', ['wrangler', ...args], { stdio
 let server;
 
 before(async () => {
-  for (const file of ['schema.sql', 'test/fixture.sql'])
+  for (const file of ['node_modules/descaps-common/schema.sql', 'test/fixture.sql'])
     wrangler('d1', 'execute', 'potluck', '--local', '--persist-to', DIR, '--file', file);
   server = spawn('npx', ['wrangler', 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', DIR,
     '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });

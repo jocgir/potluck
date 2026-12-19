@@ -1,5 +1,5 @@
 // Meals and group settings: meals, families, attendance, announcements, categories, mail settings.
-import { isPast, isInvited, isGuest } from '../shared/audience.ts';
+import { isPast, isInvited, isGuest } from 'descaps-common';
 import { now, rid, json, fail, clip, theme, validDate, langOf } from './util.ts';
 import { mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMail, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
@@ -7,7 +7,7 @@ import { needAdmin, isChild, canCreate, needManage, manages } from './session.ts
 import { eventOf, needActFor } from './dishes.ts';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
-import * as shared from '../common/groups/index.ts';
+import * as shared from 'descaps-common';
 import type { Env, Ctx, ViewerCtx, MemberRow, CountRow, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from './types.ts';
 
 // Co-organizers: active members who log in, not children.

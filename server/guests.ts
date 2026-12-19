@@ -1,14 +1,13 @@
 // Meal guests: guest lists, past-meal attendees and organizers, and which meals one may see.
-import { normalizeAudience, fixedList, today, isPast, isInvited, inPastList, dependsOnFamilies } from '../shared/audience.ts';
+import { normalizeAudience, fixedList, today, isPast, isInvited, inPastList, dependsOnFamilies, type FamilyMap } from 'descaps-common';
 import { now, json, fail } from './util.ts';
 import { ownedIds, needManage } from './session.ts';
 import { eventOf } from './dishes.ts';
 import { cleanOwners } from './events.ts';
-import type { FamilyMap } from '../shared/audience.ts';
-import * as shared from '../common/groups/index.ts';
+import * as shared from 'descaps-common';
 import type { Env, Ctx, ViewerCtx, EventRow, MemberRow, AttendanceRow, OwnersBody, PresentsBody } from './types.ts';
 
-// The rules (parseAud, isInvited, isGuest, inPastList, audienceText…) live in shared/audience.ts.
+// The rules (parseAud, isInvited, isGuest, inPastList, audienceText…) live in descaps-common.
 export function cleanAudience(a: unknown): string | null {
   const r = normalizeAudience(a);
   if (r === 'empty') fail(400, 'audienceEmpty');

@@ -1,5 +1,5 @@
 // Dishes: adding, editing, removing and reacting to dishes.
-import { isPast, isGuest } from '../shared/audience.ts';
+import { isPast, isGuest } from 'descaps-common';
 import { EMOJIS, DOUBTS, TAGS, now, rid, json, fail, clip, cleanUrl } from './util.ts';
 import { eventOwners, manages, actsFor } from './session.ts';
 import { familyMap, visibleEvents, memberOf } from './guests.ts';

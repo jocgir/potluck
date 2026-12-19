@@ -20,7 +20,7 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
 // Refusals of the shared group code (descaps-common) carry their own message key; the router answers them like HttpError.
-import { Refusal } from '../common/groups/utils.ts';
+import { Refusal } from 'descaps-common';
 import { LANG_COOKIE, pickLang, type Lang } from '../shared/i18n.ts';
 import { errorText, type ErrorKey, type ErrorParams } from './messages.ts';
 export { Refusal };

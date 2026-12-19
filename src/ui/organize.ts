@@ -1,6 +1,6 @@
 // View: organize (members, mail, group, meal, families, categories).
 import type { AddMemberResponse, Diet, IdResponse, MeResponse, RemoveMemberResponse, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
-import type { Audience } from '../../shared/audience.ts';
+import type { Audience } from 'descaps-common';
 import { $, $$, ago, h, lastSeen, store, toast } from './dom.ts';
 import { api, fail } from './api.ts';
 import { activeMembers, byName, editList, namePills, personBoxes } from './people.ts';

@@ -1,12 +1,10 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
-import { parseAud, isPast, isInvited, isGuest, inPastList } from '../shared/audience.ts';
+import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText } from 'descaps-common';
 import type { Lang } from '../shared/i18n.ts';
-import { newGroupStmts } from '../common/groups/index.ts';
 import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits, langOf } from './util.ts';
 import { parseDiet, dietSummary } from './diet.ts';
 import { mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
-import { audienceText } from '../common/groups/index.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
 import type { MyGroup, MyMeal, StateResponse, HistoryDish } from '../shared/api.ts';

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickLang, fromAccept } from '../shared/i18n.ts';
 import { ERRORS, errorText } from '../server/messages.ts';
-import { Refusal, audienceText, pickLang as sharedPickLang } from '../common/groups/index.ts';
+import { Refusal, audienceText, pickLang as sharedPickLang } from 'descaps-common';
 import { langOf, langCookie } from '../server/util.ts';
 
 test('pickLang: the cookie, else Accept-Language by preference, else French', () => {

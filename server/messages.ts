@@ -1,5 +1,5 @@
 // What the server says to people, in French and English: API errors and emails. Refusals of the shared group
-// code, default category names and the "for whom" line of a meal come from common/groups/messages.ts. The language comes from the request (shared/i18n.ts, langOf in server/util.ts).
+// code, default category names and the "for whom" line of a meal come from descaps-common. The language comes from the request (shared/i18n.ts, langOf in server/util.ts).
 //
 // Errors are thrown by key (fail(400, 'invalidEmail')); the router answers { error: <message>, code: <key> }
 // in the language of the request. Emails are written in the language of the person who triggers them.

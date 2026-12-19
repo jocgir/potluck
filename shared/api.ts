@@ -1,6 +1,6 @@
 // What the API sends to the browser: one set of types for both sides. The server's handlers are typed with
 // these responses (server/groups.ts), and the UI reads them (src/ui/). Request bodies are in server/types.ts.
-import type { Audience } from './audience.ts';
+import type { Audience } from 'descaps-common';
 
 /** An answer, as stored in attendance.status: yes, no, maybe. These keys are data; the UI translates them. */
 export type Status = 'oui' | 'non' | 'peut-etre';

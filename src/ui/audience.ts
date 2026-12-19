@@ -1,5 +1,5 @@
 // Who is invited: the guest-list editor of a meal.
-import type { Audience } from '../../shared/audience.ts';
+import type { Audience } from 'descaps-common';
 import { $, $$, h } from './dom.ts';
 import { activeMembers, famName, formerMembers, personBoxes } from './people.ts';
 import { cur, M } from './state.ts';

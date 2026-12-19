@@ -56,7 +56,7 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
 - **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
-- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et familles sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles (`common/groups/`). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
+- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et familles sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
 - **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
@@ -82,13 +82,11 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js`, un fichier généré qui n'est pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
-| `common/` | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, et leurs messages en français et en anglais (`common/groups/`), avec le schéma dont elles dépendent (`common/schema.sql`). C'est une **copie** du dépôt `descaps-common` (`common/ORIGIN` indique le commit) : on ne la modifie pas ici, on modifie `descaps-common` puis on recopie (`node ../descaps-common/scripts/copy.mjs .`). `test/common.test.ts` vérifie que la copie est à jour quand ce dépôt est à côté |
-| `shared/audience.ts` | Les règles des invités (dans `common/groups/audience.ts`), testées dans `test/audience.test.ts` |
+| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, et leurs messages en français et en anglais, avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
 | `src/ui/strings/fr.ts`, `en.ts` | Tous les textes de l'interface, en français et en anglais (mêmes clés, vérifiées par tsc) |
-| `server/messages.ts` | Les textes propres au serveur, en français et en anglais : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités sont dans `common/groups/messages.ts`) |
+| `server/messages.ts` | Les textes propres au serveur, en français et en anglais : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
 | `shared/i18n.ts` | Le choix de la langue : le témoin `lang`, sinon les langues du navigateur, sinon le français |
 | `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
-| `schema.sql` | Les tables de la base D1 |
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
 | `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
 | `scripts/seed.mjs` | Génère `seed.sql` à partir de `history.json` (`npm run seed`) |
@@ -116,7 +114,7 @@ npm test
 npm run typecheck
 ```
 
-Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec `schema.sql` et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 

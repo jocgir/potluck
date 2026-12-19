@@ -6,7 +6,7 @@ import { mails } from './messages.ts';
 import { MEMBER_LINK_SALT } from './login.ts';
 import { needAdmin, actsFor, isPartner } from './session.ts';
 import { memberOf } from './guests.ts';
-import * as shared from '../commun/groupes/index.ts';
+import * as shared from '../common/groups/index.ts';
 import type { Env, Ctx, MemberRow, MemberBody } from './types.ts';
 
 // Those who never came: active members with an email, never logged in and no link used.

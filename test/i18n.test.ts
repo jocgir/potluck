@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickLang, fromAccept } from '../shared/i18n.ts';
-import { ERRORS, errorText, commonRefusal, forWhoText } from '../server/messages.ts';
+import { ERRORS, errorText } from '../server/messages.ts';
+import { Refusal, audienceText, pickLang as sharedPickLang } from '../common/groups/index.ts';
 import { langOf, langCookie } from '../server/util.ts';
 
 test('pickLang: the cookie, else Accept-Language by preference, else French', () => {
@@ -28,16 +29,25 @@ test('every error has a French and an English message', () => {
   assert.equal(errorText('en', 'notInvited', { name: 'Guy' }), 'Guy is not invited to this meal');
 });
 
-test('refusals of the shared group code get a key and an English message', () => {
-  assert.deepEqual(commonRefusal('Ce courriel est déjà utilisé par Maude Gagnon'), { key: 'emailTaken', params: { name: 'Maude Gagnon' } });
-  assert.equal(commonRefusal('Réservé aux organisateurs du groupe')?.key, 'groupOrganizersOnly');
-  assert.equal(commonRefusal('Quelque chose de nouveau'), null);
+test('refusals of the shared group code carry a key and speak both languages', () => {
+  const r = new Refusal(409, 'member.emailTaken', { name: 'Maude Gagnon' });
+  assert.equal(r.key, 'member.emailTaken');
+  assert.equal(r.text('fr'), 'Ce courriel est déjà utilisé par Maude Gagnon');
+  assert.equal(r.text('en'), 'This email is already used by Maude Gagnon');
 });
 
-test('the "for whom" line of a meal, in both languages', () => {
+test('this app and the shared code pick the same language', () => {
+  const cases: [string | null, string][] = [['en', 'fr-CA'], ['de', 'en-US,en;q=0.9'], [null, 'de-DE, en;q=0.5, fr;q=0.8'], [null, 'de-DE'], [null, '']];
+  for (const [cookie, accept] of cases) {
+    const req = new Request('https://potluck.test/', { headers: { ...(cookie ? { cookie: `lang=${cookie}` } : {}), 'accept-language': accept } });
+    assert.equal(pickLang(cookie, accept), sharedPickLang(req), `${cookie} / ${accept}`);
+  }
+});
+
+test('the "for whom" line of a meal, in both languages (shared code)', () => {
   const fams = [{ id: 'f1', name: 'Famille Tremblay' }, { id: 'f2', name: 'Famille Gagnon' }];
-  assert.equal(forWhoText('fr', null, fams), null);
-  assert.equal(forWhoText('fr', { all: false, families: ['f1', 'f2'], add: ['x', 'y'], remove: [] }, fams), 'Famille Tremblay et Famille Gagnon + 2 personnes');
-  assert.equal(forWhoText('en', { all: true, families: [], add: [], remove: ['z'] }, fams), 'The whole group (except 1)');
-  assert.equal(forWhoText('en', { all: false, families: [], add: ['x'], remove: [] }, fams), '1 person');
+  assert.equal(audienceText(null, fams, 'fr'), null);
+  assert.equal(audienceText({ all: false, families: ['f1', 'f2'], add: ['x', 'y'], remove: [] }, fams, 'fr'), 'Famille Tremblay et Famille Gagnon + 2 personnes');
+  assert.equal(audienceText({ all: true, families: [], add: [], remove: ['z'] }, fams, 'en'), 'The whole group (except 1)');
+  assert.equal(audienceText({ all: false, families: [], add: ['x'], remove: [] }, fams, 'en'), '1 person');
 });

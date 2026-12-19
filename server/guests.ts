@@ -5,7 +5,7 @@ import { ownedIds, needManage } from './session.ts';
 import { eventOf } from './dishes.ts';
 import { cleanOwners } from './events.ts';
 import type { FamilyMap } from '../shared/audience.ts';
-import * as shared from '../commun/groupes/index.ts';
+import * as shared from '../common/groups/index.ts';
 import type { Env, Ctx, ViewerCtx, EventRow, MemberRow, AttendanceRow, OwnersBody, PresentsBody } from './types.ts';
 
 // The rules (parseAud, isInvited, isGuest, inPastList, audienceText…) live in shared/audience.ts.

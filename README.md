@@ -56,7 +56,7 @@ The device then stays logged in for 6 months. For another device: **👤 Me → 
 - **Home**: "My meals" (upcoming, with my answer) above "My groups".
 - **Announce**: an email to guests who have an email and did not answer "Absent".
 - **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
-- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`commun/groupes/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
+- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules (`common/groups/`). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
 - **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
 
 ## Emails (optional): each group has its own Resend setup
@@ -82,10 +82,10 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js`, a generated file that is not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
 | `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
-| `commun/groupes/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests. It is a **copy** of the `descaps-common` repository (formerly `descaps-commun`): never edit it here; change `descaps-common`, then copy again (`node ../descaps-common/scripts/copy.mjs .`, which will write `common/groups/` once jocgir/descaps-common#1 merges). `test/common.test.ts` checks that the copy is up to date when that repository sits next to this one |
-| `shared/audience.ts` | The guest rules (in `commun/groupes/audience.ts`), tested in `test/audience.test.ts` |
+| `common/` | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, and their messages in French and English (`common/groups/`), plus the schema they rely on (`common/schema.sql`). It is a **copy** of the `descaps-common` repository (`common/ORIGIN` names the commit): never edit it here; change `descaps-common`, then copy again (`node ../descaps-common/scripts/copy.mjs .`). `test/common.test.ts` checks that the copy is up to date when that repository sits next to this one |
+| `shared/audience.ts` | The guest rules (in `common/groups/audience.ts`), tested in `test/audience.test.ts` |
 | `src/ui/strings/fr.ts`, `en.ts` | Every text of the UI, in French and in English (same keys, checked by tsc) |
-| `server/messages.ts` | Every text of the server, in French and in English: API errors, emails, default category names |
+| `server/messages.ts` | The server's own texts, in French and in English: API errors and emails (the shared rules' refusals, default categories and guest lists are in `common/groups/messages.ts`) |
 | `shared/i18n.ts` | Picking the language: the `lang` cookie, else the browser's languages, else French |
 | `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
 | `schema.sql` | The D1 database tables |

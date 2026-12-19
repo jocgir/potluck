@@ -1,10 +1,9 @@
-// What the server says to people, in French and English: API errors, emails, default category names and the
-// "for whom" line of a meal. The language comes from the request (shared/i18n.ts, langOf in server/util.ts).
+// What the server says to people, in French and English: API errors and emails. Refusals of the shared group
+// code, default category names and the "for whom" line of a meal come from common/groups/messages.ts. The language comes from the request (shared/i18n.ts, langOf in server/util.ts).
 //
 // Errors are thrown by key (fail(400, 'invalidEmail')); the router answers { error: <message>, code: <key> }
 // in the language of the request. Emails are written in the language of the person who triggers them.
 import type { Lang } from '../shared/i18n.ts';
-import type { Audience, FamilyName } from '../shared/audience.ts';
 
 // ---------- API errors ----------
 
@@ -86,22 +85,6 @@ const fr = {
   unknownReaction: 'Réaction inconnue',
   recipeUrlInvalid: 'Le lien de la recette n\'est pas une adresse web valide',
   recipeUrlHttp: 'Le lien de la recette doit être une adresse web (https://…)',
-  // refusals of the shared group code (commun/), translated here until it has message keys of its own
-  groupGone: 'Ce groupe n\'existe plus',
-  notMember: 'Tu ne fais pas partie de ce groupe. Demande une invitation à son organisateur.',
-  groupOrganizersOnly: 'Réservé aux organisateurs du groupe',
-  ownerNotRemovable: 'Le propriétaire du groupe ne peut pas en être retiré.',
-  ownerOnlyDemote: 'Seul le propriétaire du groupe peut se retirer le rôle d\'organisateur ou se désactiver.',
-  familyNameRequired: 'Chaque famille doit avoir un nom',
-  keepOneOrganizer: 'Il doit rester au moins un organisateur',
-  nameRequired: 'Il faut un nom',
-  partnerMustBeActive: 'Le conjoint doit être un membre actif',
-  removeMemoryFirst: 'Retire d\'abord la mention « en mémoire »',
-  notOwnPartner: 'Une personne ne peut pas être son propre conjoint',
-  cannotBeGuardian: (p: { name: string }) => `${p.name} ne peut pas être responsable : il faut un membre actif qui se connecte`,
-  tooManyMembers: (p: { n: string }) => `Ce groupe a atteint ${p.n} membres`,
-  emailTaken: (p: { name: string }) => `Ce courriel est déjà utilisé par ${p.name}`,
-  tooManyGroupsToday: 'Trop de groupes créés aujourd\'hui. Réessaie demain.'
 };
 export type ErrorMessages = typeof fr;
 export type ErrorKey = keyof ErrorMessages;
@@ -177,21 +160,6 @@ const en: ErrorMessages = {
   unknownReaction: 'Unknown reaction',
   recipeUrlInvalid: 'The recipe link is not a valid web address',
   recipeUrlHttp: 'The recipe link must be a web address (https://…)',
-  groupGone: 'This group no longer exists',
-  notMember: 'You are not part of this group. Ask its organizer for an invitation.',
-  groupOrganizersOnly: 'For the group\'s organizers only',
-  ownerNotRemovable: 'The group\'s owner cannot be removed from it.',
-  ownerOnlyDemote: 'Only the group\'s owner can give up the organizer role or deactivate themselves.',
-  familyNameRequired: 'Every family needs a name',
-  keepOneOrganizer: 'At least one organizer must remain',
-  nameRequired: 'A name is needed',
-  partnerMustBeActive: 'The partner must be an active member',
-  removeMemoryFirst: 'First remove the “in memory” mention',
-  notOwnPartner: 'Nobody can be their own partner',
-  cannotBeGuardian: p => `${p.name} cannot be responsible: it takes an active member who logs in`,
-  tooManyMembers: p => `This group has reached ${p.n} members`,
-  emailTaken: p => `This email is already used by ${p.name}`,
-  tooManyGroupsToday: 'Too many groups created today. Try again tomorrow.'
 };
 export const ERRORS: Record<Lang, ErrorMessages> = { fr, en };
 
@@ -201,36 +169,6 @@ export type ErrorParams<K extends ErrorKey> = ErrorMessages[K] extends (p: infer
 export function errorText(lang: Lang, key: ErrorKey, params?: object): string {
   const m = ERRORS[lang][key] as string | ((p: object) => string);
   return typeof m === 'function' ? m(params || {}) : m;
-}
-
-/** The shared group code (commun/) still refuses with French sentences: find their key, until it has keys of its own. */
-const COMMON_REFUSALS: [RegExp, ErrorKey, string?][] = [
-  [/^Ce courriel ne semble pas valide$/, 'invalidEmail'],
-  [/^Chaque famille doit avoir un nom$/, 'familyNameRequired'],
-  [/^Donne un nom à ton groupe$/, 'groupNameRequired'],
-  [/^Il doit rester au moins un organisateur$/, 'keepOneOrganizer'],
-  [/^Il faut un nom$/, 'nameRequired'],
-  [/^Indique ton nom$/, 'yourNameRequired'],
-  [/^Le conjoint doit être un membre actif$/, 'partnerMustBeActive'],
-  [/^Retire d'abord la mention/, 'removeMemoryFirst'],
-  [/^Une personne ne peut pas être son propre conjoint$/, 'notOwnPartner'],
-  [/^(.+) ne peut pas être responsable/, 'cannotBeGuardian', 'name'],
-  [/^Ce groupe a atteint (\d+) membres$/, 'tooManyMembers', 'n'],
-  [/^Le propriétaire du groupe ne peut pas en être retiré/, 'ownerNotRemovable'],
-  [/^Réservé aux organisateurs du groupe$/, 'groupOrganizersOnly'],
-  [/^Seul le propriétaire du groupe peut/, 'ownerOnlyDemote'],
-  [/^Tu ne fais pas partie de ce groupe/, 'notMember'],
-  [/^Ce groupe n'existe plus$/, 'groupGone'],
-  [/^Membre introuvable$/, 'memberNotFound'],
-  [/^Ce courriel est déjà utilisé par (.+)$/, 'emailTaken', 'name'],
-  [/^Trop de groupes créés aujourd'hui/, 'tooManyGroupsToday']
-];
-export function commonRefusal(msg: string): { key: ErrorKey; params?: Record<string, string> } | null {
-  for (const [re, key, param] of COMMON_REFUSALS) {
-    const m = re.exec(msg);
-    if (m) return { key, params: param ? { [param]: m[1] } : undefined };
-  }
-  return null;
 }
 
 // ---------- emails ----------
@@ -388,23 +326,3 @@ ${button(url, 'See the menu')}
   }
 };
 export const mails = (lang: Lang): Mails => MAILS[lang];
-
-// ---------- other text ----------
-
-/** The dish categories of a new group. The shared code creates them in French; an English group gets these names. */
-export const DEFAULT_CATEGORY_NAMES: Record<Lang, string[]> = {
-  fr: ['Entrées', 'Plats principaux', 'Accompagnements', 'Salades', 'Desserts', 'Boissons', 'Autres'],
-  en: ['Appetizers', 'Main dishes', 'Sides', 'Salads', 'Desserts', 'Drinks', 'Other']
-};
-
-/** "Famille Gagnon", "Famille Tremblay + 2 personnes", "3 personnes"; null = the whole group. */
-export function forWhoText(lang: Lang, a: Audience | null, families: FamilyName[]): string | null {
-  if (!a) return null;
-  const fr = lang === 'fr';
-  const people = (n: number) => fr ? `${n} personne${n > 1 ? 's' : ''}` : `${n} ${n === 1 ? 'person' : 'people'}`;
-  if (!a.all && !a.families.length) return people(a.add.length);
-  const names = a.all ? [fr ? 'Tout le groupe' : 'The whole group'] : a.families.map(id => families.find(f => f.id === id)?.name).filter(Boolean);
-  const plus = a.add.length, minus = a.remove.length;
-  return (names.join(fr ? ' et ' : ' and ') || (fr ? 'Quelques personnes' : 'A few people'))
-    + (plus ? ` + ${people(plus)}` : '') + (minus ? (fr ? ` (sauf ${minus})` : ` (except ${minus})`) : '');
-}

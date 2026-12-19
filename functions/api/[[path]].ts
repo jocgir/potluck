@@ -24,8 +24,8 @@
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, Refus, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie, langOf, langCookie } from '../../server/util.ts';
-import { errorText, commonRefusal } from '../../server/messages.ts';
+import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie, langOf, langCookie } from '../../server/util.ts';
+import { errorText } from '../../server/messages.ts';
 import { isLang } from '../../shared/i18n.ts';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
@@ -148,10 +148,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     return res;
   } catch (err) {
     if (err instanceof HttpError) return json({ error: errorText(lang, err.key, err.params), code: err.key }, err.status);
-    if (err instanceof Refus) {
-      const known = commonRefusal(err.message);
-      return json(known ? { error: errorText(lang, known.key, known.params), code: known.key } : { error: err.message, code: 'refused' }, err.status);
-    }
+    if (err instanceof Refusal) return json({ error: err.text(lang), code: err.key }, err.status);
     console.log((err as Error | null)?.stack || err);
     return json({ error: errorText(lang, 'serverError'), code: 'serverError' }, 500);
   }

@@ -19,16 +19,17 @@ export const rid = (n = 12): string => {
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
-// A refusal of the shared group code (descaps-common) is an HttpError too: the router answers both the same way.
-import { Refus } from '../commun/groupes/outils.ts';
+// Refusals of the shared group code (descaps-common) carry their own message key; the router answers them like HttpError.
+import { Refusal } from '../common/groups/utils.ts';
 import { LANG_COOKIE, pickLang, type Lang } from '../shared/i18n.ts';
 import { errorText, type ErrorKey, type ErrorParams } from './messages.ts';
-export { Refus };
+export { Refusal };
 /** An error to show to the person: an HTTP status and a message key (server/messages.ts), translated by the router. */
-export class HttpError extends Refus {
+export class HttpError extends Error {
+  status: number;
   key: ErrorKey;
   params?: object;
-  constructor(status: number, key: ErrorKey, params?: object) { super(status, errorText('fr', key, params)); this.key = key; this.params = params; }
+  constructor(status: number, key: ErrorKey, params?: object) { super(errorText('fr', key, params)); this.status = status; this.key = key; this.params = params; }
 }
 export function fail<K extends ErrorKey>(status: number, key: K, ...params: ErrorParams<K>): never { throw new HttpError(status, key, params[0] as object | undefined); }
 export const clip = (s: unknown, n: number): string | null => (s == null ? null : String(s).trim().slice(0, n)) || null;

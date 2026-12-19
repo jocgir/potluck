@@ -1,11 +1,12 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
 import { parseAud, isPast, isInvited, isGuest, inPastList } from '../shared/audience.ts';
 import type { Lang } from '../shared/i18n.ts';
-import { newGroupStmts } from '../commun/groupes/index.ts';
+import { newGroupStmts } from '../common/groups/index.ts';
 import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits, langOf } from './util.ts';
 import { parseDiet, dietSummary } from './diet.ts';
 import { mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle, isSimulatedKey } from './mail.ts';
-import { mails, forWhoText, DEFAULT_CATEGORY_NAMES } from './messages.ts';
+import { mails } from './messages.ts';
+import { audienceText } from '../common/groups/index.ts';
 import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
 import type { MyGroup, MyMeal, StateResponse, HistoryDish } from '../shared/api.ts';
@@ -106,11 +107,11 @@ export async function createVerify(env: Env, req: Request, body: CodeBody): Prom
   const p: PendingGroupPayload = JSON.parse(row.payload);
   const accountId = await accountByEmail(env, email);
   const sess = await newSession(env, req, accountId);
-  // The group, its owner and its categories (shared code), then the first meal and the session.
-  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from });
+  // The group, its owner and its categories in the request's language (shared code), then the first meal and the session.
+  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang: langOf(req) });
   const g = n.groupId;
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts, ...categoryNames(env, g, langOf(req)),
+    env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)').bind(rid(9), g, p.title, p.theme, p.date, p.place, now()),
     sess.stmt
   ]);
@@ -125,20 +126,15 @@ export async function createLinkGroup(env: Env, req: Request, user: User | null,
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'create-group:' + ip, 10, 3600000, 'tooManyGroupsDevice');
   const accountId = user ? user.id : await newAccount(env);
-  const n = newGroupStmts(env.DB, { accountId, name, memberName });
+  const n = newGroupStmts(env.DB, { accountId, name, memberName, lang: langOf(req) });
   const g = n.groupId;
-  const stmts = [...n.stmts, ...categoryNames(env, g, langOf(req)),
+  const stmts = [...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)')
       .bind(rid(9), g, title, theme(body.theme), validDate(body.date), clip(body.place, 120), now())];
   let cookie: string | undefined;
   if (!user) { const sess = await newSession(env, req, accountId); stmts.push(sess.stmt); cookie = sess.cookie; }
   await env.DB.batch(stmts);
   return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
-}
-// The shared code names a new group's categories in French: a group created in English gets English names.
-function categoryNames(env: Env, groupId: string, lang: Lang): D1PreparedStatement[] {
-  if (lang === 'fr') return [];
-  return DEFAULT_CATEGORY_NAMES.fr.map((fr, i) => env.DB.prepare('UPDATE categories SET name=? WHERE group_id=? AND name=?').bind(DEFAULT_CATEGORY_NAMES[lang][i], groupId, fr));
 }
 export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang: Lang): Promise<StateResponse> {
   const { m, g } = ctx;
@@ -194,7 +190,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang
     families: fams.results.map(f => ({ id: f.id, name: f.name, members: Object.keys(fam).filter(id => fam[id].includes(f.id)) })),
     guests, attendance, implied, past,
     account: { email: ctx.user.email },
-    event: { ...ev, audience: manage ? parseAud(ev.audience) : undefined, forWho: forWhoText(lang, parseAud(ev.audience), fams.results), owners },
+    event: { ...ev, audience: manage ? parseAud(ev.audience) : undefined, forWho: audienceText(parseAud(ev.audience), fams.results, lang), owners },
     events: events.map(e => ({ ...e, audience: undefined, invited: isInvited(e, m.id, fam), restricted: !!e.audience, mine: owned.has(e.id) })),
     categories: cats.results,
     members: members.results.map(p => ({

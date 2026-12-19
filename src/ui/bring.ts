@@ -1,5 +1,5 @@
 // View: what I bring.
-import type { Dish, HistoryDish } from '../../shared/api.ts';
+import type { Dish, DishBody, HistoryDish, Ok } from '../../shared/api.ts';
 import { $, $$, h, toast } from './dom.ts';
 import { api, fail } from './api.ts';
 import { presenceCard } from './presence.ts';
@@ -78,8 +78,8 @@ export function renderForm(): void {
     if (dup.length && !S.edit && !confirm(t('bring.confirmDupe', { cooks: [...new Set(dup.map(cookName))].join(', '), list: dup.map(x => '• ' + dishTitle(x)).join('\n') }))) return;
     const btn = e.submitter as HTMLButtonElement | null; if (btn) btn.disabled = true;
     try {
-      if (S.edit) await api(`groups/${S.gid}/dishes/${S.edit}`, { method: 'PUT', body });
-      else await api(`groups/${S.gid}/dishes`, { method: 'POST', body });
+      if (S.edit) await api<Ok, DishBody>(`groups/${S.gid}/dishes/${S.edit}`, { method: 'PUT', body });
+      else await api<Ok, DishBody>(`groups/${S.gid}/dishes`, { method: 'POST', body });
       toast(S.edit ? t('bring.edited') : t('bring.added'));
       S.edit = null; S.prefill = null;
       await load(st.event.id); renderForm(); renderBringSide();

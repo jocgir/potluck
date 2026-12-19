@@ -1,5 +1,5 @@
 // View: the menu.
-import type { Category, Dish } from '../../shared/api.ts';
+import type { Category, Dish, Ok, ReactBody } from '../../shared/api.ts';
 import { $, $$, fmtDate, h, store } from './dom.ts';
 import { api, fail } from './api.ts';
 import { presenceCard } from './presence.ts';
@@ -60,7 +60,7 @@ export function viewMenu(): void {
   $('#tvBtn').onclick = () => sheetsDialog('tv');
   $('#printBtn').onclick = () => sheetsDialog('print');
   $$('[data-react]').forEach(b => b.onclick = async () => {
-    try { await api(`groups/${S.gid}/dishes/${b.dataset.react}/react`, { method: 'POST', body: { emoji: b.dataset.e } }); await load(st.event.id); render(); } catch (e) { fail(e); }
+    try { await api<Ok, ReactBody>(`groups/${S.gid}/dishes/${b.dataset.react}/react`, { method: 'POST', body: { emoji: b.dataset.e } }); await load(st.event.id); render(); } catch (e) { fail(e); }
   });
   $$('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById('cat-' + a.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }); });
   $$('[data-cat]').forEach(a => a.onclick = () => { S.edit = null; S.prefill = { category_id: a.dataset.cat }; });

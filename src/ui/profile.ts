@@ -1,6 +1,6 @@
 // Profile dialog, personal and device links, logout, leaving a group.
 import { $, h, toast } from './dom.ts';
-import type { DeviceLinkResponse, MeResponse } from '../../shared/api.ts';
+import type { DeviceLinkResponse, MeResponse, MemberBody, Ok } from '../../shared/api.ts';
 import { api, fail } from './api.ts';
 import { dietEditor, readDiet } from './diet.ts';
 import { actFor, cur, load, M, S } from './state.ts';
@@ -22,8 +22,8 @@ $('#meBtn').onclick = () => {
   $<HTMLDialogElement>('#meDlg').showModal();
 };
 $('#meSave').onclick = async () => {
-  try { await api(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
-    for (const [i, c] of actFor().entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
+  try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
+    for (const [i, c] of actFor().entries()) await api<Ok, MemberBody>(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
     await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(t('profile.saved')); } catch (e) { fail(e); }
 };
 $('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin(); };

@@ -1,5 +1,5 @@
 // Login by email code.
-import type { CodeResponse, ErrorResponse } from '../../shared/api.ts';
+import type { CodeBody, CodeResponse, EmailBody, ErrorResponse } from '../../shared/api.ts';
 import { $, h, store, toast } from './dom.ts';
 import { t, tHtml } from './i18n.ts';
 import { applyTheme } from './themes.ts';
@@ -26,7 +26,7 @@ export function showLogin(): void {
 export function loginError(msg: string): void { const e = $('#loginErr'); e.textContent = msg; e.hidden = !msg; }
 export async function askCode(): Promise<boolean> {
   loginError('');
-  const r = await fetch('/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: loginEmail }) });
+  const r = await fetch('/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: loginEmail } satisfies EmailBody) });
   const d: Partial<CodeResponse & ErrorResponse> = await r.json().catch(() => ({}));
   if (!r.ok) { loginError(d.error || t('common.error')); return false; }
   $('#codeSent').innerHTML = tHtml('login.codeSent', { email: `<b>${h(loginEmail)}</b>` });
@@ -46,7 +46,7 @@ $('#otherEmail').onclick = () => { $('#emailForm').hidden = false; $('#codeForm'
 $('#loginCode').oninput = e => { if ((e.target as HTMLInputElement).value.replace(/\D/g, '').length === 6) $<HTMLFormElement>('#codeForm').requestSubmit(); };
 $('#codeForm').onsubmit = async e => {
   e.preventDefault(); loginError('');
-  const r = await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: loginEmail, code: $<HTMLInputElement>('#loginCode').value }) });
+  const r = await fetch('/api/auth/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: loginEmail, code: $<HTMLInputElement>('#loginCode').value } satisfies CodeBody) });
   const d: Partial<ErrorResponse> = await r.json().catch(() => ({}));
   if (!r.ok) { loginError(d.error || t('common.error')); $<HTMLInputElement>('#loginCode').select(); return; }
   if (returnTo) { goBack(); return; }

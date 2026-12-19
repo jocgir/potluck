@@ -1,6 +1,6 @@
 // Creating a group.
 import { $, $$, h, store, toast } from './dom.ts';
-import type { CodeResponse, IdResponse, MeResponse } from '../../shared/api.ts';
+import type { CodeBody, CodeResponse, CreateRequestBody, IdResponse, MeResponse, NewGroupBody } from '../../shared/api.ts';
 import { api, post } from './api.ts';
 import { applyTheme, SKIN, themePicker } from './themes.ts';
 import { S } from './state.ts';
@@ -95,13 +95,13 @@ export function viewCreate(): void {
     const b = e.submitter as HTMLButtonElement | null; if (b) b.disabled = true;
     if (mode() === 'links') {
       try {
-        const r = await post<IdResponse>('auth/create-group', { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme() });
+        const r = await post<IdResponse, NewGroupBody>('auth/create-group', { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme() });
         await done(r.id);
       } catch (err) { toast((err as Error).message, true); if (b) b.disabled = false; }
       return;
     }
     try {
-      const r = await post<CodeResponse>('auth/create-request', { email: $<HTMLInputElement>('#cEmail').value, name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme(), resendKey: $<HTMLInputElement>('#cKey').value, mailFrom: $<HTMLInputElement>('#cFrom').value });
+      const r = await post<CodeResponse, CreateRequestBody>('auth/create-request', { email: $<HTMLInputElement>('#cEmail').value, name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme(), resendKey: $<HTMLInputElement>('#cKey').value, mailFrom: $<HTMLInputElement>('#cFrom').value });
       $('#ccSent').innerHTML = tHtml('create.codeSent', { email: `<b>${h($<HTMLInputElement>('#cEmail').value.trim())}</b>` });
       $('#ccDev').hidden = !r.devCode; $('#ccDev').textContent = r.devCode ? t('login.devCode', { code: r.devCode }) : '';
       $('#createForm').hidden = true; $('#createCode').hidden = false; $<HTMLInputElement>('#ccCode').value = ''; $('#ccCode').focus();
@@ -111,7 +111,7 @@ export function viewCreate(): void {
   $('#createCode').onsubmit = async e => {
     e.preventDefault();
     try {
-      const r = await post<IdResponse>('auth/create-verify', { email: $<HTMLInputElement>('#cEmail').value, code: $<HTMLInputElement>('#ccCode').value });
+      const r = await post<IdResponse, CodeBody>('auth/create-verify', { email: $<HTMLInputElement>('#cEmail').value, code: $<HTMLInputElement>('#ccCode').value });
       setLoginEmail($<HTMLInputElement>('#cEmail').value.trim().toLowerCase()); store.set('email', loginEmail);
       await done(r.id);
     } catch (err) { toast((err as Error).message, true); $<HTMLInputElement>('#ccCode').select(); }

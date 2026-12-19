@@ -81,14 +81,14 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `public/style.css` | The styles |
 | `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js` (an ES module) and `public/chunks/` (one chunk per catalog, loaded on demand), generated files that are not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
-| `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table and request types are in `server/types.ts`) |
+| `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table types are in `server/types.ts`) |
 | `descaps-common` (dependency) | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, their messages in every language, the one i18n runtime of the apps (`descaps-common/i18n`), plus the database schema (`node_modules/descaps-common/schema.sql`). It is the npm package of the [descaps-common](https://github.com/jocgir/descaps-common) repository, pinned to a version tag in `package.json`; to change it, change that repository, tag a version, then bump the tag here |
 | `locales/ui/<lang>.json` | Every text of the UI, one catalog per language (ICU MessageFormat) |
 | `locales/server/<lang>.json` | The server's own texts: API errors and emails (the shared rules' refusals, default categories and guest lists come from descaps-common) |
 | `locales/fancy/<lang>.json` | The words of the fancy-name generator (`shared/fancy.ts`), per language |
 | `server/messages.ts`, `src/ui/i18n.ts` | Load the catalogs into the shared runtime (`createI18n`), and build the emails |
 | `shared/html.ts` | HTML escaping, and messages with HTML around some of their values (`htmlMessage`) |
-| `shared/api.ts` | The API response types, shared by the server (which produces them) and the UI (which reads them): tsc checks that both agree |
+| `shared/api.ts` | The API types, shared by the server and the UI: the responses (the server produces them, the UI reads them) and the request bodies (the UI must name one for each call that sends a body). tsc checks that both sides agree |
 | `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
 | `scripts/history.json` | The menus copied from the Google Sheets spreadsheet |
 | `scripts/seed.mjs` | Generates `seed.sql` from `history.json` (`npm run seed`) |

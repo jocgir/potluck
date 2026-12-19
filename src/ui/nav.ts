@@ -1,6 +1,6 @@
 // Navigation: start, routes, header, rendering and polling.
 import { $, h, store, toast } from './dom.ts';
-import type { LinkLoginResponse, MeResponse } from '../../shared/api.ts';
+import type { EventBody, IdResponse, LinkLoginResponse, MeResponse, TokenBody } from '../../shared/api.ts';
 import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
 import { t } from './i18n.ts';
@@ -37,7 +37,7 @@ export async function start(fresh: boolean): Promise<void> {
   const [, kind, token] = hashParts();
   if ((kind === 'link' || kind === 'device') && token) {
     try {
-      const r = await post<LinkLoginResponse>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
+      const r = await post<LinkLoginResponse, TokenBody>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
       history.replaceState(null, '', location.pathname + location.search + (r.group ? `#/${r.group}` : '#/'));
       toast(kind === 'link' ? t('login.welcomeLink') : t('login.deviceLinked'));
     } catch (e) {
@@ -104,7 +104,7 @@ function firstMeal(g: string, msg: string): void {
     <p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
   $('#firstMeal').onsubmit = async ev => {
     ev.preventDefault();
-    try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
+    try { await api<IdResponse, EventBody>(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
     catch (x) { const el = $('#fmErr'); el.textContent = (x as Error).message; el.hidden = false; }
   };
 }

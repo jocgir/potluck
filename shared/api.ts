@@ -1,5 +1,5 @@
 // What the API sends to the browser: one set of types for both sides. The server's handlers are typed with
-// these responses (server/groups.ts), and the UI reads them (src/ui/). Request bodies are in server/types.ts.
+// these responses (server/groups.ts), and the UI reads them (src/ui/). The request bodies are at the end.
 import type { Audience } from 'descaps-common';
 
 /** An answer, as stored in attendance.status: yes, no, maybe. These keys are data; the UI translates them. */
@@ -228,4 +228,97 @@ export interface ErrorResponse {
   error: string;
   code: string;
   login?: boolean;
+}
+
+// ---------- request bodies ----------
+// Bodies are untrusted JSON from the browser: every field may be missing or of another type.
+// These interfaces say what the UI sends (src/ui/api.ts makes every call name its body); the handlers still
+// check and clean every value.
+
+export interface EmailBody {
+  email?: string;
+}
+export interface CodeBody extends EmailBody {
+  code?: string;
+}
+export interface TokenBody {
+  token?: string;
+}
+export interface NewGroupBody {
+  name?: string;
+  memberName?: string;
+  title?: string;
+  theme?: string;
+  date?: string;
+  place?: string;
+}
+export interface CreateRequestBody extends NewGroupBody, EmailBody {
+  resendKey?: string;
+  mailFrom?: string;
+}
+export interface DishBody {
+  event_id?: string;
+  member_id?: string;
+  category_id?: string | null;
+  real_name?: string;
+  fancy?: string;
+  note?: string;
+  url?: string;
+  tags?: string[];
+}
+export interface ReactBody {
+  emoji?: string;
+}
+export interface OwnersBody {
+  owners?: string[];
+}
+export interface PresentsBody {
+  ids?: string[];
+}
+export interface MemberBody {
+  name?: string;
+  email?: string | null;
+  admin?: boolean;
+  active?: boolean;
+  memory?: boolean;
+  send?: boolean;
+  diet?: Diet | null;
+  avatar?: string | null;
+  parents?: string[];
+  partner?: string | null;
+}
+export interface EventBody {
+  title?: string;
+  theme?: string;
+  date?: string | null;
+  place?: string | null;
+  note?: string | null;
+  locked?: boolean;
+  confidential?: boolean;
+  audience?: Audience | null;
+  owners?: string[];
+}
+export interface FamiliesBody {
+  families?: { id?: string | null; name?: string; members?: string[] }[];
+}
+export interface AttendanceBody {
+  member_id?: string;
+  status?: Status | null;
+}
+export interface AnnounceBody {
+  kind?: string;
+}
+export interface CategoriesBody {
+  categories?: { id?: string | null; name?: string; emoji?: string | null }[];
+}
+export interface LangBody {
+  lang?: string;
+}
+export interface RenameBody {
+  name?: string;
+}
+export interface MailBody {
+  remove?: boolean;
+  mailFrom?: string;
+  resendKey?: string;
 }

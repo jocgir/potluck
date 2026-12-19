@@ -1,5 +1,5 @@
 // View: organize (members, mail, group, meal, families, categories).
-import type { AddMemberResponse, Diet, IdResponse, MeResponse, RemoveMemberResponse, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
+import type { AddMemberResponse, AnnounceBody, CategoriesBody, Diet, EventBody, FamiliesBody, IdResponse, MailBody, MeResponse, MemberBody, Ok, OwnersBody, PresentsBody, RemoveMemberResponse, RenameBody, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
 import type { Audience } from 'descaps-common';
 import { $, $$, ago, h, lastSeen, store, toast } from './dom.ts';
 import { api, fail } from './api.ts';
@@ -136,12 +136,12 @@ export function viewAdmin(): void {
   const reload = async (id: string | null = ev.id) => { await load(id); store.set('ev:' + S.gid, cur().event.id); render(); };
   const readAud = st.past ? () => undefined : bindAudience('eAud', ev.audience);
   // Present people (past meal) and organizers: as with families, ✏️ opens the boxes, "✓ Save" saves, ✕ cancels.
-  if (st.past) editList('ePres', ids => api(`groups/${S.gid}/events/${ev.id}/presents`, { method: 'PUT', body: { ids } }), t('organize.presentSaved'), () => {
+  if (st.past) editList('ePres', ids => api<Ok, PresentsBody>(`groups/${S.gid}/events/${ev.id}/presents`, { method: 'PUT', body: { ids } }), t('organize.presentSaved'), () => {
     const here = cur().guests.filter(x => cur().attendance[x] !== 'non');
     $('#ePresTitle').textContent = t('organize.presentN', { n: here.length });
     return namePills(here.map(M), t('common.nobodyYet'));
   });
-  editList('eOwners', owners => api(`groups/${S.gid}/events/${ev.id}/owners`, { method: 'PUT', body: { owners } }), t('organize.ownersSaved'),
+  editList('eOwners', owners => api<Ok, OwnersBody>(`groups/${S.gid}/events/${ev.id}/owners`, { method: 'PUT', body: { owners } }), t('organize.ownersSaved'),
     () => namePills(cur().event.owners.map(M), t('organize.noOwners')));
   if (admin) {
   drawCats();
@@ -149,7 +149,7 @@ export function viewAdmin(): void {
   famOpen = null; drawFams();
   $('#famAdd').onclick = () => { famOpen = null; drawFams(); famDraft.push({ id: null, name: '', members: [] }); famOpen = famDraft.length - 1; drawFams(); $('#famList input[data-k=name]').focus(); };
   famSave = async (msg: string) => {
-    try { await api(`groups/${S.gid}/families`, { method: 'PUT', body: { families: famDraft } }); famOpen = null; await reload(); toast(msg); } catch (e) { fail(e); }
+    try { await api<Ok, FamiliesBody>(`groups/${S.gid}/families`, { method: 'PUT', body: { families: famDraft } }); famOpen = null; await reload(); toast(msg); } catch (e) { fail(e); }
   };
   }
   const mailOut = (id: string, kind: '' | 'reminder', icon: string) => { if ($('#' + id)) $('#' + id).onclick = async () => {
@@ -158,7 +158,7 @@ export function viewAdmin(): void {
     if (!confirm(t(kind ? 'organize.confirmReminder' : 'organize.confirmAnnounce', { title: ev.title, n }))) return;
     const b = $<HTMLButtonElement>('#' + id), label = b.textContent; b.disabled = true; b.textContent = `${icon} ${t('organize.sending')}`;
     try {
-      const r = await api<SentResponse>(`groups/${S.gid}/events/${ev.id}/announce`, { method: 'POST', body: { kind } });
+      const r = await api<SentResponse, AnnounceBody>(`groups/${S.gid}/events/${ev.id}/announce`, { method: 'POST', body: { kind } });
       toast(r.failed.length ? t('organize.sentSome', { n: r.sent.length, failed: r.failed.join(', ') }) : `${t(kind ? 'organize.reminderSent' : 'organize.announceSent', { n: r.sent.length })} ${icon}`, !!r.failed.length);
     } catch (e) { fail(e); }
     b.disabled = false; b.textContent = label;
@@ -200,21 +200,21 @@ export function viewAdmin(): void {
     const p = M(b.dataset.memory)!, on = b.dataset.on === '1';
     const name = p.full.replace(/ 🕊️$/, '');
     if (!confirm(on ? t('organize.confirmMemory', { name }) : t('organize.confirmUnmemory', { name }))) return;
-    try { await api(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { name, memory: on } }); await reload(); } catch (e) { fail(e); }
+    try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { name, memory: on } }); await reload(); } catch (e) { fail(e); }
   });
   $$('[data-reactivate]').forEach(b => b.onclick = async () => {
     const p = M(b.dataset.reactivate)!;
-    try { await api(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { active: true } }); toast(t('organize.back', { name: p.name })); await reload(); } catch (e) { fail(e); }
+    try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { active: true } }); toast(t('organize.back', { name: p.name })); await reload(); } catch (e) { fail(e); }
   });
   $('#groupForm').onsubmit = async e => {
     e.preventDefault();
-    try { await api(`groups/${S.gid}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#gName').value } }); S.me = await api<MeResponse>('me'); await reload(); toast(t('organize.renamed')); } catch (err) { fail(err); }
+    try { await api<Ok, RenameBody>(`groups/${S.gid}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#gName').value } }); S.me = await api<MeResponse>('me'); await reload(); toast(t('organize.renamed')); } catch (err) { fail(err); }
   };
   }
   $('#eventEdit').onsubmit = async e => {
     e.preventDefault();
     try {
-      await api(`groups/${S.gid}/events/${ev.id}`, { method: 'PUT', body: { title: $<HTMLInputElement>('#eTitle').value, date: $<HTMLInputElement>('#eDate').value, place: $<HTMLInputElement>('#ePlace').value, note: $<HTMLTextAreaElement>('#eNote').value, theme: theme(), locked: $<HTMLInputElement>('#eLocked').checked, confidential: $<HTMLInputElement>('#eConf').checked, audience: readAud() } });
+      await api<Ok, EventBody>(`groups/${S.gid}/events/${ev.id}`, { method: 'PUT', body: { title: $<HTMLInputElement>('#eTitle').value, date: $<HTMLInputElement>('#eDate').value, place: $<HTMLInputElement>('#ePlace').value, note: $<HTMLTextAreaElement>('#eNote').value, theme: theme(), locked: $<HTMLInputElement>('#eLocked').checked, confidential: $<HTMLInputElement>('#eConf').checked, audience: readAud() } });
       await reload(); toast(t('organize.saved'));
     } catch (err) { fail(err); }
   };
@@ -226,7 +226,7 @@ export function viewAdmin(): void {
   if (admin) {
   $('#catAdd').onclick = () => { catDraft.push({ id: null, name: '', emoji: '' }); drawCats(); $$('#catList input[data-k=name]').pop()!.focus(); };
   $('#catSave').onclick = async () => {
-    try { await api(`groups/${S.gid}/categories`, { method: 'PUT', body: { categories: catDraft } }); await reload(); toast(t('organize.categoriesSaved')); } catch (e) { fail(e); }
+    try { await api<Ok, CategoriesBody>(`groups/${S.gid}/categories`, { method: 'PUT', body: { categories: catDraft } }); await reload(); toast(t('organize.categoriesSaved')); } catch (e) { fail(e); }
   };
   }
 }
@@ -247,7 +247,7 @@ $('#eventForm').onsubmit = async e => {
   if ((e.submitter as HTMLButtonElement | null)?.value !== 'ok') return;
   e.preventDefault();
   try {
-    const r = await api<IdResponse>(`groups/${S.gid}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#nTitle').value, date: $<HTMLInputElement>('#nDate').value, theme: $<HTMLSelectElement>('#nThemes select').value, audience: readNew(), confidential: $<HTMLInputElement>('#nConf').checked } });
+    const r = await api<IdResponse, EventBody>(`groups/${S.gid}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#nTitle').value, date: $<HTMLInputElement>('#nDate').value, theme: $<HTMLSelectElement>('#nThemes select').value, audience: readNew(), confidential: $<HTMLInputElement>('#nConf').checked } });
     $<HTMLDialogElement>('#eventDlg').close(); await load(r.id); store.set('ev:' + S.gid, r.id);
     location.hash = go('organize'); render(); toast(t('organize.mealCreated'));
   } catch (err) { fail(err); }
@@ -310,13 +310,13 @@ export function bindMail(): void {
     e.preventDefault();
     const b = e.submitter as HTMLButtonElement | null; if (b) b.disabled = true;
     try {
-      await api(`groups/${S.gid}/mail`, { method: 'PUT', body: { mailFrom: $<HTMLInputElement>('#mFrom').value, resendKey: $<HTMLInputElement>('#mKey').value } });
+      await api<Ok, MailBody>(`groups/${S.gid}/mail`, { method: 'PUT', body: { mailFrom: $<HTMLInputElement>('#mFrom').value, resendKey: $<HTMLInputElement>('#mKey').value } });
       toast(t('organize.testSent')); await load(cur().event.id); render();
     } catch (err) { fail(err); } finally { if (b) b.disabled = false; }
   };
   if ($('#mRemove')) $('#mRemove').onclick = async () => {
     if (!confirm(cur().group.mail?.platform ? t('organize.confirmRemoveKeyPlatform') : t('organize.confirmRemoveKey'))) return;
-    try { await api(`groups/${S.gid}/mail`, { method: 'PUT', body: { remove: true } }); await load(cur().event.id); render(); toast(t('organize.keyRemoved')); } catch (e) { fail(e); }
+    try { await api<Ok, MailBody>(`groups/${S.gid}/mail`, { method: 'PUT', body: { remove: true } }); await load(cur().event.id); render(); toast(t('organize.keyRemoved')); } catch (e) { fail(e); }
   };
 }
 export function drawCats(): void {
@@ -414,9 +414,9 @@ $('#memberForm').onsubmit = async e => {
   if (p) body.partner = $<HTMLSelectElement>('#pPartner').value || null;
   if (!$('#pDietBox').hidden) { body.diet = readDiet('pDietIn'); body.parents = $$<HTMLInputElement>('input[name=pParent]:checked').map(i => i.value); }
   try {
-    if (p) { await api(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body }); toast(t('organize.saved')); }
+    if (p) { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body }); toast(t('organize.saved')); }
     else {
-      const r = await api<AddMemberResponse>(`groups/${S.gid}/members`, { method: 'POST', body });
+      const r = await api<AddMemberResponse, MemberBody>(`groups/${S.gid}/members`, { method: 'POST', body });
       $<HTMLDialogElement>('#memberDlg').close(); await load(cur().event.id); render();
       if (r.mailed) toast(t('organize.invitedMailed', { name: body.name }));
       else await memberLink(M(r.id)!);

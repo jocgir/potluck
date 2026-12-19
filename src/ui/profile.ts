@@ -15,7 +15,7 @@ $('#meBtn').onclick = () => {
   $('#meGroup').hidden = !inGroup; $('#meLeave').hidden = !inGroup;
   if (inGroup) { $<HTMLInputElement>('#meName').value = cur().me.name; $('#meNameLabel').textContent = t('profile.nameIn', { group: cur().group.name }); $('#meDiet').innerHTML = dietEditor('mDiet', cur().me.diet);
     $('#meAv').innerHTML = avatarEditor('mAv', M(cur().me.id)); bindAvatar('mAv', M(cur().me.id));
-    $('#meKids').innerHTML = actFor().map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(t('profile.kidSummary', { name: c.name }))}</summary>
+    $('#meKids').innerHTML = actFor().map((c, i) => `<details class="mt-14"><summary class="pointer w800">${av(M(c.id))}${h(t('profile.kidSummary', { name: c.name }))}</summary>
       <label class="f">${h(t('profile.kidPhoto', { name: M(c.id)?.name || c.name }))}</label>${avatarEditor('kAv' + i, M(c.id))}${dietEditor('kDiet' + i, c.diet)}</details>`).join('');
     actFor().forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
   $('#meEmail').textContent = S.me?.email ? t('profile.loggedInWith', { email: S.me.email }) : t('profile.loggedInByLink');

@@ -18,9 +18,9 @@ export const DIET_INFO: Record<string, { e: string; l: string; cat: string; c: D
 export const DIET_TAG: Record<string, string> = { 'r:vegetarien': 'vege', 'r:vegane': 'vege', 'a:arachides': 'sans-noix', 'a:noix': 'sans-noix', 'a:lait': 'sans-lactose', 'i:lactose': 'sans-lactose', 'a:ble': 'sans-gluten', 'i:gluten': 'sans-gluten' };
 export function dietEditor(id: string, diet: Diet | null | undefined): string {
   const on = new Set(diet?.keys || []);
-  return DIET.map(([c, cat, list]) => `<div class="small" style="font-weight:800;margin:12px 0 4px">${t(`diet.headings.${c}`)}</div>
+  return DIET.map(([c, cat, list]) => `<div class="small w800 m-0 mt-12 mb-4">${t(`diet.headings.${c}`)}</div>
     <div class="catPick">${list.map(([k, e, l]) => `<label><input type="checkbox" name="${id}" value="${c}:${k}"${on.has(`${c}:${k}`) ? ' checked' : ''}><span>${e} ${h(l)}</span></label>`).join('')}</div>
-    <input type="text" id="${id}X${c}" maxlength="200" style="margin-top:6px" value="${h((diet?.extra?.[c] || []).join(', '))}" placeholder="${DIET_OTHER[c]}">`).join('');
+    <input type="text" id="${id}X${c}" maxlength="200" class="mt-6" value="${h((diet?.extra?.[c] || []).join(', '))}" placeholder="${DIET_OTHER[c]}">`).join('');
 }
 export const DIET_OTHER: Record<string, string> = { r: t('diet.other.r'), a: t('diet.other.a'), i: t('diet.other.i') };
 export const DIET_EXTRA_ICON: Record<string, string> = { r: '🍽️', a: '⚠️', i: '🚫' };
@@ -35,20 +35,20 @@ export function needsCard(where: 'menu' | 'bring'): string {
   const ask = `<a href="#" data-mydiet>${cur().me.diet ? t('diet.editMine') : t('diet.addMine')}</a>`;
   const extra = (n.extra || []).sort((a, b) => 'ria'.indexOf(a.c) - 'ria'.indexOf(b.c) || a.label.localeCompare(b.label, locale));
   if (!keys.length && !extra.length)
-    return where === 'bring' ? `<section class="card"><h2>${t('diet.title')}</h2><p class="small muted" style="margin:6px 0 0">${t('diet.nobody')} ${ask}</p></section>` : '';
+    return where === 'bring' ? `<section class="card"><h2>${t('diet.title')}</h2><p class="small muted m-0 mt-6">${t('diet.nobody')} ${ask}</p></section>` : '';
   const people = (c: number) => `<b>${t('common.people', { n: c })}</b>`;
   const tagged = (tag: string) => cur().dishes.filter(d => (d.tags || '').split(',').includes(tag)).length;
   const chip = (k: string) => {
     const i = DIET_INFO[k], c = n.counts[k], tag = DIET_TAG[k];
     const cover = tag ? ` <span class="muted">· ${t('diet.covered', { n: tagged(tag), tag: TAGS[tag][0] })}</span>` : '';
-    return `<span class="pill" style="margin:3px 4px 3px 0">${i.e} ${h(i.c === 'r' ? i.l : t('common.labeled', { label: i.cat, value: i.l }))} · ${people(c)}${cover}</span>`;
+    return `<span class="pill m-3 mr-4 ml-0">${i.e} ${h(i.c === 'r' ? i.l : t('common.labeled', { label: i.cat, value: i.l }))} · ${people(c)}${cover}</span>`;
   };
   return `<section class="card needsCard">
     <h2>${t('diet.keepInMind')}</h2>
-    <p class="small muted" style="margin:6px 0 8px">${t('diet.keepInMindHint')}</p>
+    <p class="small muted m-0 mt-6 mb-8">${t('diet.keepInMindHint')}</p>
     <div>${['r', 'a', 'i'].map(c => keys.filter(k => DIET_INFO[k].c === c).map(chip).join('')
-      + extra.filter(x => x.c === c).map(x => `<span class="pill" style="margin:3px 4px 3px 0">${DIET_EXTRA_ICON[x.c]} ${h(x.c === 'r' ? x.label : t('common.labeled', { label: DIET.find(d => d[0] === x.c)![1], value: x.label }))} · ${people(x.n)}</span>`).join('')).join('')}</div>
-    <p class="small" style="margin:10px 0 0">${ask}</p>
+      + extra.filter(x => x.c === c).map(x => `<span class="pill m-3 mr-4 ml-0">${DIET_EXTRA_ICON[x.c]} ${h(x.c === 'r' ? x.label : t('common.labeled', { label: DIET.find(d => d[0] === x.c)![1], value: x.label }))} · ${people(x.n)}</span>`).join('')).join('')}</div>
+    <p class="small m-0 mt-10">${ask}</p>
   </section>`;
 }
 document.addEventListener('click', e => { const a = (e.target as Element).closest('[data-mydiet]'); if (a) { e.preventDefault(); $('#meBtn').click(); } });

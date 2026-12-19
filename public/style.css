@@ -310,3 +310,19 @@ body.tv{overflow:hidden}
   body.printing #sheets{position:static}
   body.printing .sheet{break-after:page;background:#fff;color-scheme:light;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* ---------- utility classes ----------
+ * The layout tweaks that were inline style="…" attributes. One class per declaration; the name says it:
+ * m/p = margin/padding, t r b l x y = side or axis, the number in px (n = negative); f1 = flex:1, w800 = font-weight:800,
+ * tc/tr = text-align center/right. They are !important so that, like the inline styles they replace, they win over any
+ * other rule (label.f, .dupes b, .hist .t…). An inline display lost to [hidden]{display:none!important}: the last rule
+ * keeps it that way. Computed values (avatar sizes, print sheets) stay inline. */
+/* margins: the shorthand first, then the axes, then the sides, so a side overrides the shorthand */
+.m-0{margin:0!important} .m-auto{margin:auto!important} .m-3{margin:3px!important} .my-0{margin-top:0!important;margin-bottom:0!important} .mb-0{margin-bottom:0!important} .mb-2{margin-bottom:2px!important} .mb-4{margin-bottom:4px!important} .mb-6{margin-bottom:6px!important} .mb-8{margin-bottom:8px!important} .mb-10{margin-bottom:10px!important} .mb-14{margin-bottom:14px!important} .mb-16{margin-bottom:16px!important} .ml-0{margin-left:0!important} .ml-6{margin-left:6px!important} .mr-4{margin-right:4px!important} .mt-n6{margin-top:-6px!important} .mt-0{margin-top:0!important} .mt-2{margin-top:2px!important} .mt-3{margin-top:3px!important} .mt-4{margin-top:4px!important} .mt-6{margin-top:6px!important} .mt-8{margin-top:8px!important} .mt-10{margin-top:10px!important} .mt-12{margin-top:12px!important} .mt-14{margin-top:14px!important} .mt-16{margin-top:16px!important} .mt-18{margin-top:18px!important} .mt-20{margin-top:20px!important} .mt-26{margin-top:26px!important} .mt-28{margin-top:28px!important}
+/* padding (same order) */
+.pl-20{padding-left:20px!important} .pt-0{padding-top:0!important} .pt-12{padding-top:12px!important}
+/* gaps */
+.gap-4{gap:4px!important} .gap-6{gap:6px!important} .gap-8{gap:8px!important} .gap-10{gap:10px!important}
+/* the rest */
+.basis-full{flex-basis:100%!important} .bg-sec{background:var(--sec-bg)!important} .bg-tint{background:var(--tint)!important} .bt{border-top:1px solid var(--line)!important} .c-acc{color:var(--acc)!important} .c-sec{color:var(--sec)!important} .f1{flex:1!important} .f2{flex:2!important} .flex{display:flex!important} .fnowrap{flex-wrap:nowrap!important} .fs-15{font-size:15px!important} .fs-16{font-size:16px!important} .fs-64{font-size:64px!important} .fwrap{flex-wrap:wrap!important} .h-52{height:52px!important} .inline{display:inline!important} .italic{font-style:italic!important} .items-center{align-items:center!important} .items-end{align-items:flex-end!important} .items-start{align-items:flex-start!important} .lh1{line-height:1!important} .maxw-260{max-width:260px!important} .maxw-600{max-width:600px!important} .maxw-680{max-width:680px!important} .maxw-760{max-width:760px!important} .minw-110{min-width:110px!important} .minw-150{min-width:150px!important} .minw-180{min-width:180px!important} .minw-200{min-width:200px!important} .mono{font-family:ui-monospace,monospace!important} .nowrap{white-space:nowrap!important} .o75{opacity:.75!important} .pointer{cursor:pointer!important} .pre-line{white-space:pre-line!important} .scroll-x{overflow-x:auto!important} .tc{text-align:center!important} .tr{text-align:right!important} .w-52{width:52px!important} .w600{font-weight:600!important} .w700{font-weight:700!important} .w800{font-weight:800!important}
+.flex[hidden],.inline[hidden]{display:none!important}

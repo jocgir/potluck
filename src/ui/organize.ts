@@ -37,37 +37,37 @@ export function viewAdmin(): void {
   catDraft = st.categories.map(c => ({ ...c }));
   $('#main').innerHTML = `
     <h1>${admin ? t('organize.title') : t('organize.thisMeal')}</h1>
-    <div class="${admin ? 'grid2' : 'narrow'}" style="margin-top:16px">
+    <div class="${admin ? 'grid2' : 'narrow'} mt-16">
       ${admin ? `<div class="stack">
         <section class="card">
           <div class="spread"><h2>${t('organize.members')}</h2><button class="btn sm" id="addMember">${t('organize.invite')}</button></div>
-          ${(() => { const n = notYet().length; return st.group.canMail && n ? `<button class="btn ghost sm" id="inviteAll" style="margin-top:8px">${t('organize.inviteAll', { n })}</button>` : ''; })()}
-          <p class="small muted" style="margin:6px 0 10px">${t('organize.membersHint')}${st.group.canMail ? t('organize.membersHintMail') : ''}</p>
+          ${(() => { const n = notYet().length; return st.group.canMail && n ? `<button class="btn ghost sm mt-8" id="inviteAll">${t('organize.inviteAll', { n })}</button>` : ''; })()}
+          <p class="small muted m-0 mt-6 mb-10">${t('organize.membersHint')}${st.group.canMail ? t('organize.membersHintMail') : ''}</p>
           ${(() => {
             const n = (k: string) => members.filter(p => loginStatus(p) === k).length;
             const opts = ([['all', t('organize.filters.all'), members.length], ['in', t('organize.filters.in'), n('in')], ['out', t('organize.filters.out'), n('out')], ['parents', t('organize.filters.parents'), n('parents')]] as [string, string, number][])
               .filter(([k, , c]) => k === 'all' || k === 'in' || c);
             if (!opts.some(o => o[0] === memberFilter)) memberFilter = 'all';
-            return `<div class="catPick" id="memberFilter" style="margin-bottom:10px">${opts.map(([k, l, c]) => `<label><input type="radio" name="memberFilter" value="${k}"${memberFilter === k ? ' checked' : ''}><span>${l} (${c})</span></label>`).join('')}</div>`;
+            return `<div class="catPick mb-10" id="memberFilter">${opts.map(([k, l, c]) => `<label><input type="radio" name="memberFilter" value="${k}"${memberFilter === k ? ' checked' : ''}><span>${l} (${c})</span></label>`).join('')}</div>`;
           })()}
-          <div style="overflow-x:auto"><table class="t">
+          <div class="scroll-x"><table class="t">
             <thead><tr><th>${t('organize.name')}</th><th>${t('organize.login')}</th><th></th></tr></thead>
             <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
               <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}
                 <div class="small muted">${p.email ? h(p.email) : p.parents.length ? h(t('organize.managedBy', { names: p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', ') })) : t('organize.noEmail')}</div>${p.partner && M(p.partner) ? `<div class="small muted">💞 ${h(M(p.partner)!.name.split(' ')[0])}</div>` : ''}</td>
               <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `<span title="${h(t('organize.lastLogin'))}">✅ ${lastSeen(p.lastSeen)}</span>` : p.linkPending ? t('organize.linkNotOpened') : p.invited ? t('organize.invited', { ago: ago(p.invited) }) : viaParents(p) ? `<span class="muted">${t('organize.viaParents')}</span>` : `<span class="muted">${t('organize.notInvitedYet')}</span>`}</td>
-              <td style="white-space:nowrap;text-align:right">
+              <td class="nowrap tr">
                 ${p.active && !viaParents(p) ? `<button class="btn ghost sm" data-link="${h(p.id)}" title="${h(t('organize.linkTitle'))}">🔗</button>` : ''}
                 ${p.email && p.active && st.group.canMail ? `<button class="btn ghost sm" data-invite="${h(p.id)}" title="${h(t('organize.inviteTitle'))}">✉️</button>` : ''}
                 <button class="btn ghost sm" data-member="${h(p.id)}" title="${t('common.edit')}">✏️</button>
                 ${p.id !== st.me.id ? `<button class="btn ghost sm" data-remove="${h(p.id)}" title="${t('common.remove')}">🗑️</button>` : ''}
               </td></tr>`).join('')}</tbody>
           </table></div>
-          ${former.length ? `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${t('organize.formerMembers', { n: former.length })}</summary>
-            <p class="small muted" style="margin:6px 0 8px">${t('organize.formerHint')}</p>
-            <table class="t"><tbody>${former.map(p => `<tr style="opacity:.75">
+          ${former.length ? `<details class="mt-14"><summary class="pointer w800">${t('organize.formerMembers', { n: former.length })}</summary>
+            <p class="small muted m-0 mt-6 mb-8">${t('organize.formerHint')}</p>
+            <table class="t"><tbody>${former.map(p => `<tr class="o75">
               <td><b>${h(p.full)}</b><div class="small muted">${p.used ? t('organize.dishesInHistory', { n: p.used }) : t('organize.noDish')}</div></td>
-              <td style="white-space:nowrap;text-align:right">
+              <td class="nowrap tr">
                 ${p.memory ? `<span class="small muted">${t('organize.inMemory')}</span> <button class="btn ghost sm" data-memory="${h(p.id)}" data-on="0" title="${h(t('organize.removeMemory'))}">↩︎</button>`
                   : `<button class="btn ghost sm" data-reactivate="${h(p.id)}">${t('organize.reactivate')}</button>
                      <button class="btn ghost sm" data-memory="${h(p.id)}" data-on="1" title="${h(t('organize.memoryTitle'))}">🕊️</button>
@@ -80,8 +80,8 @@ export function viewAdmin(): void {
         </section>
         <section class="card">
           <h2>${t('organize.group')}</h2>
-          <form id="groupForm" class="row" style="margin-top:10px;align-items:flex-end">
-            <div style="flex:1;min-width:200px"><label class="f" for="gName" style="margin-top:0">${t('organize.groupName')}</label><input type="text" id="gName" maxlength="80" value="${h(st.group.name)}" required></div>
+          <form id="groupForm" class="row items-end mt-10">
+            <div class="f1 minw-200"><label class="f mt-0" for="gName">${t('organize.groupName')}</label><input type="text" id="gName" maxlength="80" value="${h(st.group.name)}" required></div>
             <button class="btn">${t('organize.rename')}</button>
           </form>
         </section>
@@ -91,42 +91,42 @@ export function viewAdmin(): void {
           <div class="spread"><h2>${admin ? t('organize.thisMeal') : h(ev.title)}</h2>${st.me.canCreate ? `<button type="button" class="btn ghost sm" id="newEvent">${t('organize.newMeal')}</button>` : ''}</div>
           <form id="eventEdit">
             <label class="f" for="eTitle">${t('common.title')}</label><input type="text" id="eTitle" maxlength="80" required value="${h(ev.title)}">
-            <div class="row" style="align-items:flex-start">
-              <div style="flex:1;min-width:150px"><label class="f" for="eDate">${t('common.date')}</label><input type="date" id="eDate" value="${h(ev.date || '')}"></div>
-              <div style="flex:2;min-width:180px"><label class="f" for="ePlace">${t('common.place')}</label><input type="text" id="ePlace" maxlength="120" value="${h(ev.place || '')}" placeholder="${h(t('common.placePlaceholder'))}"></div>
+            <div class="row items-start">
+              <div class="f1 minw-150"><label class="f" for="eDate">${t('common.date')}</label><input type="date" id="eDate" value="${h(ev.date || '')}"></div>
+              <div class="f2 minw-180"><label class="f" for="ePlace">${t('common.place')}</label><input type="text" id="ePlace" maxlength="120" value="${h(ev.place || '')}" placeholder="${h(t('common.placePlaceholder'))}"></div>
             </div>
             <label class="f">${t('common.theme')}</label>
             <div class="themes" id="eThemes"></div>
             <label class="f" for="eNote">${t('organize.noteToGuests')}</label><textarea id="eNote" maxlength="1000" rows="4" placeholder="${h(t('organize.notePlaceholder'))}">${h(ev.note || '')}</textarea>
-            ${st.past ? `<div class="spread" style="margin-top:14px"><label class="f" style="margin:0" id="ePresTitle">${t('organize.present')}</label>
-              <span class="row" style="gap:6px"><button type="button" class="btn ghost sm" id="ePresEdit" title="${h(t('organize.editPresent'))}">✏️</button>
-              <span id="ePresActs" class="row" style="gap:6px" hidden><button type="button" class="btn sm" id="ePresOk">${t('organize.saveList')}</button><button type="button" class="btn ghost sm" id="ePresCancel" title="${t('common.cancel')}">✕</button></span></span></div>
-            <div id="ePresView" style="margin-top:6px"></div>
-            <div class="catPick" id="ePres" style="margin-top:6px" hidden>${personBoxes('ePresP', activeMembers(), new Set(st.guests.filter(x => st.attendance[x] !== 'non')),
+            ${st.past ? `<div class="spread mt-14"><label class="f m-0" id="ePresTitle">${t('organize.present')}</label>
+              <span class="row gap-6"><button type="button" class="btn ghost sm" id="ePresEdit" title="${h(t('organize.editPresent'))}">✏️</button>
+              <span id="ePresActs" class="row gap-6" hidden><button type="button" class="btn sm" id="ePresOk">${t('organize.saveList')}</button><button type="button" class="btn ghost sm" id="ePresCancel" title="${t('common.cancel')}">✕</button></span></span></div>
+            <div id="ePresView" class="mt-6"></div>
+            <div class="catPick mt-6" id="ePres" hidden>${personBoxes('ePresP', activeMembers(), new Set(st.guests.filter(x => st.attendance[x] !== 'non')),
               st.members.filter(p => !p.active).sort(byName), t('organize.formerAndMemory'))}</div>`
             : `<label class="f">${t('common.guests')}</label>${audienceEditor('eAud', ev.audience)}`}
             <label class="chk"><input type="checkbox" id="eConf"${ev.confidential ? ' checked' : ''}> ${t('organize.confidential')}</label>
-            <div class="spread" style="margin-top:14px"><label class="f" style="margin:0" id="eOwnersTitle">${t('organize.owners')}</label>
-              <span class="row" style="gap:6px"><button type="button" class="btn ghost sm" id="eOwnersEdit" title="${h(t('organize.editOwners'))}">✏️</button>
-              <span id="eOwnersActs" class="row" style="gap:6px" hidden><button type="button" class="btn sm" id="eOwnersOk">${t('organize.saveList')}</button><button type="button" class="btn ghost sm" id="eOwnersCancel" title="${t('common.cancel')}">✕</button></span></span></div>
-            <div id="eOwnersView" style="margin-top:6px"></div>
-            <div class="catPick" id="eOwners" style="margin-top:6px" hidden>${personBoxes('eOwner', st.members.filter(p => p.canOwn).sort(byName), new Set(ev.owners))}</div>
-            <p class="small muted" style="margin:4px 0 0">${t('organize.ownersHint')}${admin ? '' : t('organize.ownersHintGroup')}</p>
+            <div class="spread mt-14"><label class="f m-0" id="eOwnersTitle">${t('organize.owners')}</label>
+              <span class="row gap-6"><button type="button" class="btn ghost sm" id="eOwnersEdit" title="${h(t('organize.editOwners'))}">✏️</button>
+              <span id="eOwnersActs" class="row gap-6" hidden><button type="button" class="btn sm" id="eOwnersOk">${t('organize.saveList')}</button><button type="button" class="btn ghost sm" id="eOwnersCancel" title="${t('common.cancel')}">✕</button></span></span></div>
+            <div id="eOwnersView" class="mt-6"></div>
+            <div class="catPick mt-6" id="eOwners" hidden>${personBoxes('eOwner', st.members.filter(p => p.canOwn).sort(byName), new Set(ev.owners))}</div>
+            <p class="small muted m-0 mt-4">${t('organize.ownersHint')}${admin ? '' : t('organize.ownersHintGroup')}</p>
             <label class="chk"><input type="checkbox" id="eLocked"${ev.locked ? ' checked' : ''}> ${t('organize.lock')}</label>
-            <div class="row" style="margin-top:16px"><button class="btn">${t('common.save')}</button>${st.group.canMail ? `<button type="button" class="btn ghost" id="announce">${t('organize.announce')}</button>${!st.past ? `<button type="button" class="btn ghost" id="remind" title="${h(t('organize.remindTitle'))}">${t('organize.remind')}</button>` : ''}` : ''}${st.events.length > 1 ? `<button type="button" class="btn danger" id="delEvent">${t('organize.deleteMeal')}</button>` : ''}</div>
+            <div class="row mt-16"><button class="btn">${t('common.save')}</button>${st.group.canMail ? `<button type="button" class="btn ghost" id="announce">${t('organize.announce')}</button>${!st.past ? `<button type="button" class="btn ghost" id="remind" title="${h(t('organize.remindTitle'))}">${t('organize.remind')}</button>` : ''}` : ''}${st.events.length > 1 ? `<button type="button" class="btn danger" id="delEvent">${t('organize.deleteMeal')}</button>` : ''}</div>
           </form>
         </section>
         ${admin ? `<section class="card">
           <h2>${t('organize.families')}</h2>
-          <p class="small muted" style="margin:6px 0 0">${t('organize.familiesHint')}</p>
+          <p class="small muted m-0 mt-6">${t('organize.familiesHint')}</p>
           <div id="famList"></div>
-          <div class="row" style="margin-top:14px"><button type="button" class="btn ghost sm" id="famAdd">${t('organize.addFamily')}</button></div>
+          <div class="row mt-14"><button type="button" class="btn ghost sm" id="famAdd">${t('organize.addFamily')}</button></div>
         </section>
         <section class="card">
           <h2>${t('organize.categories')}</h2>
-          <p class="small muted" style="margin:6px 0 0">${t('organize.categoriesHint')}</p>
+          <p class="small muted m-0 mt-6">${t('organize.categoriesHint')}</p>
           <div id="catList"></div>
-          <div class="row" style="margin-top:14px"><button type="button" class="btn ghost sm" id="catAdd">${t('organize.add')}</button><button type="button" class="btn sm" id="catSave">${t('organize.saveCategories')}</button></div>
+          <div class="row mt-14"><button type="button" class="btn ghost sm" id="catAdd">${t('organize.add')}</button><button type="button" class="btn sm" id="catSave">${t('organize.saveCategories')}</button></div>
         </section>` : ''}
       </div>
     </div>`;
@@ -259,18 +259,18 @@ export function drawFams(): void {
   const people = activeMembers();
   const count = (f: FamDraft) => f.members.filter(id => M(id)?.active).length;
   $('#famList').innerHTML = famDraft.length ? famDraft.map((f, i) => famOpen === i
-    ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-      <div class="row" style="gap:6px"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="${h(t('organize.familyPlaceholder'))}" style="flex:1">
+    ? `<div class="bt mt-14 pt-12">
+      <div class="row gap-6"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="${h(t('organize.familyPlaceholder'))}" class="f1">
         <button type="button" class="btn sm" id="famOk">${t('organize.saveList')}</button>
         <button type="button" class="btn ghost sm" id="famCancel" title="${t('common.cancel')}">✕</button></div>
-      <div class="catPick" style="margin-top:6px">${personBoxes('famP', people, new Set(f.members))}</div>
-      <div class="spread" style="margin-top:6px"><span class="small muted" id="famCount">${t('organize.familyCount', { n: count(f) })}</span>
-        ${f.id ? `<button type="button" class="link small" id="famDel" style="color:var(--acc)">${t('organize.deleteFamily')}</button>` : ''}</div></div>`
-    : `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <div class="catPick mt-6">${personBoxes('famP', people, new Set(f.members))}</div>
+      <div class="spread mt-6"><span class="small muted" id="famCount">${t('organize.familyCount', { n: count(f) })}</span>
+        ${f.id ? `<button type="button" class="link small c-acc" id="famDel">${t('organize.deleteFamily')}</button>` : ''}</div></div>`
+    : `<div class="bt mt-14 pt-12">
       <div class="spread"><b>${h(f.name || t('organize.noName'))} <span class="small muted">(${count(f)})</span></b>
         <button type="button" class="btn ghost sm" data-famedit="${i}" title="${h(t('organize.editFamily'))}">✏️</button></div>
-      <div style="margin-top:6px">${namePills(f.members.map(M).filter(p => p?.active), t('common.nobodyYet'))}</div></div>`).join('')
-    : `<p class="muted" style="margin-top:10px">${t('organize.noFamilies')}</p>`;
+      <div class="mt-6">${namePills(f.members.map(M).filter(p => p?.active), t('common.nobodyYet'))}</div></div>`).join('')
+    : `<p class="muted mt-10">${t('organize.noFamilies')}</p>`;
   const f = famOpen === null ? undefined : famDraft[famOpen];
   $$('#famList [data-famedit]').forEach(b => b.onclick = () => { famOpen = null; drawFams(); famOpen = +(b.dataset.famedit as string); drawFams(); });
   if (!f) return;
@@ -292,17 +292,17 @@ export function drawFams(): void {
   };
 }
 export function mailCard(m: MailInfo): string {
-  const status = m.own ? `<p class="banner" style="background:var(--sec-bg);color:var(--sec);margin-top:10px">${tHtml('organize.mailOwn', { from: `<b>${h(m.from)}</b>` })}</p>`
-    : m.platform ? `<p class="banner" style="background:var(--sec-bg);color:var(--sec);margin-top:10px">${h(t('organize.mailPlatform', { app: SKIN.name }))}</p>`
-    : `<p class="banner" style="margin-top:10px">${t('organize.mailLinks')}</p>`;
+  const status = m.own ? `<p class="banner bg-sec c-sec mt-10">${tHtml('organize.mailOwn', { from: `<b>${h(m.from)}</b>` })}</p>`
+    : m.platform ? `<p class="banner bg-sec c-sec mt-10">${h(t('organize.mailPlatform', { app: SKIN.name }))}</p>`
+    : `<p class="banner mt-10">${t('organize.mailLinks')}</p>`;
   return `${status}
     <form id="mailForm">
       <label class="f" for="mFrom">${t('create.sender')}</label>
       <input type="text" id="mFrom" maxlength="120" required value="${h(m.from || '')}" placeholder="${h(SENDER_EXAMPLE)}">
       <label class="f" for="mKey">${t('create.resendKey')}</label>
-      <input type="text" id="mKey" autocomplete="off" spellcheck="false" placeholder="${m.own ? h(t('organize.keySaved')) : 're_…'}" style="font-family:ui-monospace,monospace">
+      <input type="text" id="mKey" autocomplete="off" spellcheck="false" placeholder="${m.own ? h(t('organize.keySaved')) : 're_…'}" class="mono">
       ${RESEND_HELP}
-      <div class="row" style="margin-top:14px"><button class="btn">${t('organize.saveAndTest')}</button>${m.own ? `<button type="button" class="btn danger" id="mRemove">${t('common.remove')}</button>` : ''}</div>
+      <div class="row mt-14"><button class="btn">${t('organize.saveAndTest')}</button>${m.own ? `<button type="button" class="btn danger" id="mRemove">${t('common.remove')}</button>` : ''}</div>
     </form>`;
 }
 export function bindMail(): void {
@@ -322,9 +322,9 @@ export function bindMail(): void {
 export function drawCats(): void {
   $('#catList').innerHTML = catDraft.map((c, i) => `<div class="catRow" data-i="${i}">
     <button type="button" class="grip" aria-label="${h(t('organize.move'))}" title="${h(t('organize.dragToMove'))}">⠿</button>
-    <input type="text" data-i="${i}" data-k="emoji" value="${h(c.emoji || '')}" maxlength="16" aria-label="${h(t('organize.emoji'))}" style="text-align:center">
+    <input type="text" data-i="${i}" data-k="emoji" value="${h(c.emoji || '')}" maxlength="16" aria-label="${h(t('organize.emoji'))}" class="tc">
     <input type="text" data-i="${i}" data-k="name" value="${h(c.name)}" maxlength="40" aria-label="${h(t('organize.name'))}">
-    <div class="row" style="gap:4px;flex-wrap:nowrap">
+    <div class="row gap-4 fnowrap">
       <button type="button" class="btn ghost sm" data-rm="${i}" aria-label="${h(t('common.delete'))}">✕</button>
     </div></div>`).join('');
   $$<HTMLInputElement>('#catList input').forEach(inp => inp.oninput = () => { catDraft[+(inp.dataset.i as string)][inp.dataset.k as 'name' | 'emoji'] = inp.value; });

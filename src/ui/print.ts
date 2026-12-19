@@ -32,22 +32,22 @@ export function sheetsDialog(kind: SheetsKind): void {
   const d = document.createElement('dialog');
   const pick = (name: string, list: [string | number, string | number][], cur: string | number) => `<div class="pick">${list.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${String(v) === String(cur) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
   d.innerHTML = `<form method="dialog" class="in">
-    <h2 style="margin:0 0 6px">${tv ? t('print.tv') : t('print.print')}</h2>
+    <h2 class="m-0 mb-6">${tv ? t('print.tv') : t('print.print')}</h2>
     ${tv ? '' : `<label class="f">${t('print.what')}</label>${pick('what', [['menu', t('print.menu')], ['labels', t('print.labels')]], o.what)}`}
     <div data-for="menu">
-      <p class="small muted" style="margin:${tv ? 0 : '10px'} 0 0">${t(tv ? 'print.fitsScreens' : 'print.fitsPages')}</p>
+      <p class="small muted m-0${tv ? '' : ' mt-10'}">${t(tv ? 'print.fitsScreens' : 'print.fitsPages')}</p>
       <label class="f">${t(tv ? 'print.countScreens' : 'print.countPages')}</label>${pick('pages', [1, 2, 3, 4].map(n => [n, n]), o.pages)}
-      ${tv ? `<p class="small muted" style="margin:10px 0 0">${t('print.tvHint')}</p>`
+      ${tv ? `<p class="small muted m-0 mt-10">${t('print.tvHint')}</p>`
         : `<label class="f">${t('print.orientation')}</label>${pick('orient', [['portrait', t('print.portrait')], ['landscape', t('print.landscape')]], o.orient)}`}
     </div>
     ${tv ? '' : `<div data-for="labels">
-      <p class="small muted" style="margin:10px 0 0">${t('print.labelsHint')}</p>
+      <p class="small muted m-0 mt-10">${t('print.labelsHint')}</p>
       <label class="f">${t('print.size')}</label>${pick('size', (['large', 'medium', 'small', 'mini', 'micro'] as const).map(k => [k, t(`print.sizes.${k}`)]), o.size)}
-      <label class="row" style="margin-top:12px;gap:8px;font-weight:700;cursor:pointer"><input type="checkbox" name="fold"${o.fold ? ' checked' : ''}> ${t('print.fold')}</label>
-      <p class="small muted" data-nofold style="margin:6px 0 0">${t('print.noFold')}</p>
+      <label class="row gap-8 w700 pointer mt-12"><input type="checkbox" name="fold"${o.fold ? ' checked' : ''}> ${t('print.fold')}</label>
+      <p class="small muted m-0 mt-6" data-nofold>${t('print.noFold')}</p>
     </div>
-    <p class="small muted" style="margin:10px 0 0">${t('print.letter')}</p>`}
-    <div class="row" style="margin-top:18px"><button class="btn" value="ok">${tv ? t('print.show') : t('print.print')}</button><button class="btn ghost" value="" formnovalidate>${t('common.cancel')}</button></div>
+    <p class="small muted m-0 mt-10">${t('print.letter')}</p>`}
+    <div class="row mt-18"><button class="btn" value="ok">${tv ? t('print.show') : t('print.print')}</button><button class="btn ghost" value="" formnovalidate>${t('common.cancel')}</button></div>
   </form>`;
   document.body.append(d);
   const f = d.querySelector('form') as SheetsForm;

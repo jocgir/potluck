@@ -15,13 +15,13 @@ export function presenceCard(): string {
   const by: Record<Status | 'none', string[]> = { oui: [], 'peut-etre': [], non: [], none: [] };
   for (const id of st.guests) (by[st.attendance[id]] || by.none).push(M(id)?.name || '?');
   const btns = (id: string) => Object.entries(STATUS).map(([k, [e, l]]) => `<button class="btn sm ${st.attendance[id] === k ? '' : 'ghost'}" data-pres="${h(id)}" data-st="${k}" aria-pressed="${st.attendance[id] === k}">${e} ${l}</button>`).join('');
-  const list = (k: Status | 'none', label: string) => by[k].length ? `<p class="small" style="margin:4px 0 0">${tHtml('common.labeled', { label: `<b>${h(label)} (${by[k].length})</b>` }, { value: by[k].sort((a, b) => a.localeCompare(b, locale)).join(', ') })}</p>` : '';
+  const list = (k: Status | 'none', label: string) => by[k].length ? `<p class="small m-0 mt-4">${tHtml('common.labeled', { label: `<b>${h(label)} (${by[k].length})</b>` }, { value: by[k].sort((a, b) => a.localeCompare(b, locale)).join(', ') })}</p>` : '';
   return `<section class="card presenceCard">
     <h2>${st.past ? t('presence.whoWasThere') : t('presence.whoWillBeThere')}</h2>
-    ${mine.length ? mine.map(id => `<div class="row" style="align-items:center;margin-top:10px;gap:6px"><b style="min-width:110px">${id === st.me.id ? t('presence.me') : h(M(id)!.name.split(' ')[0])}</b>${btns(id)}</div>`).join('')
-      : `<p class="small muted" style="margin:6px 0 0">${t('presence.notInvited')}</p>`}
-    <p class="small" style="margin:12px 0 0">✅ ${by.oui.length} · 🤔 ${by['peut-etre'].length} · ❌ ${by.non.length} · ${t('presence.noAnswer', { n: by.none.length })}${st.events.find(e => e.id === st.event.id)?.restricted ? ` · <span class="muted">${h(t('presence.guests', { who: boss() ? audienceLabel(st.event.audience) : t('common.people', { n: st.guests.length }) }))}</span>` : ''}</p>
-    <details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:800">${t('presence.showNames')}</summary>
+    ${mine.length ? mine.map(id => `<div class="row items-center gap-6 mt-10"><b class="minw-110">${id === st.me.id ? t('presence.me') : h(M(id)!.name.split(' ')[0])}</b>${btns(id)}</div>`).join('')
+      : `<p class="small muted m-0 mt-6">${t('presence.notInvited')}</p>`}
+    <p class="small m-0 mt-12">✅ ${by.oui.length} · 🤔 ${by['peut-etre'].length} · ❌ ${by.non.length} · ${t('presence.noAnswer', { n: by.none.length })}${st.events.find(e => e.id === st.event.id)?.restricted ? ` · <span class="muted">${h(t('presence.guests', { who: boss() ? audienceLabel(st.event.audience) : t('common.people', { n: st.guests.length }) }))}</span>` : ''}</p>
+    <details class="mt-6"><summary class="small pointer w800">${t('presence.showNames')}</summary>
       ${list('oui', t('status.presentN'))}${list('peut-etre', t('status.maybeN'))}${list('non', t('status.absentN'))}${list('none', t('status.none'))}</details>
   </section>`;
 }

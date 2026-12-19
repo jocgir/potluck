@@ -24,7 +24,7 @@ export function av(p: AvatarPerson | null | undefined, s = 22): string {
 export const AV_EMOJIS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🦊', '🐻', '🐱', '🐶', '🦄', '🐧', '🌟', '🧑‍🍳', '🍰', '🍷'];
 export function avatarEditor(id: string, p: AvatarPerson | null | undefined): string {
   return `<div class="avEd" id="${id}"><span class="avPrev">${av(p, 52)}</span>
-    <label class="btn ghost sm" style="cursor:pointer">${t('avatar.photo')}<input type="file" accept="image/*" hidden></label>
+    <label class="btn ghost sm pointer">${t('avatar.photo')}<input type="file" accept="image/*" hidden></label>
     <input class="avEmoji" maxlength="16" placeholder="${h(t('avatar.emojiPlaceholder'))}" value="${h(p?.avatar || '')}" aria-label="${h(t('avatar.emoji'))}">
     <button type="button" class="btn ghost sm avClear">${t('avatar.clear')}</button>
     <div class="avPick">${AV_EMOJIS.map(e => `<button type="button" data-av="${e}" title="${h(t('avatar.choose', { emoji: e }))}">${e}</button>`).join('')}</div></div>`;
@@ -32,7 +32,7 @@ export function avatarEditor(id: string, p: AvatarPerson | null | undefined): st
 export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void {
   const box = $('#' + id); if (!box) return;
   const emoji = $<HTMLInputElement>('.avEmoji', box);
-  const show = (v: string) => { box.dataset.val = v; $('.avPrev', box).innerHTML = v.startsWith('data:') ? `<img class="av" style="width:52px;height:52px;margin:0" src="${v}" alt="">` : av({ ...p, photo: null, avatar: v }, 52); };
+  const show = (v: string) => { box.dataset.val = v; $('.avPrev', box).innerHTML = v.startsWith('data:') ? `<img class="av w-52 h-52 m-0" src="${v}" alt="">` : av({ ...p, photo: null, avatar: v }, 52); };
   $<HTMLInputElement>('input[type=file]', box).onchange = async e => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
     try {

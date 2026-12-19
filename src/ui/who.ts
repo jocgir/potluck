@@ -39,14 +39,14 @@ export function guestTable(guests: Member[], by: Map<string, Dish[]>): string {
       : `<span title="${h(tip)}">${e}</span>`;
   };
   const others = st.past && boss() ? st.members.filter(p => !guests.some(g => g.id === p.id)).sort(byName) : [];
-  return `<section class="card" style="margin-bottom:16px">
+  return `<section class="card mb-16">
     <div class="spread"><h3>${st.past ? t('who.whoWasThere') : t('who.guestsAndAnswers')}</h3><span class="small">✅ ${count('oui')} · 🤔 ${count('peut-etre')} · ❌ ${count('non')} · ${t('presence.noAnswer', { n: none })}</span></div>
-    <div style="overflow-x:auto;margin-top:8px"><table class="t guests">
-      <tr><th>${t('who.guest')}</th><th style="text-align:center">${t('who.attendance')}</th>${cols.map(c => { const n = total(c.id); return `<th class="dslot${n ? '' : ' none'}" title="${h(t('common.labeled', { label: c.name, value: n ? t('common.dishes', { n }) : t('who.noDishYet') }))}"><span class="ic">${h(c.emoji || '🍽️')}<small class="n">×${n}</small></span></th>`; }).join('')}</tr>
+    <div class="scroll-x mt-8"><table class="t guests">
+      <tr><th>${t('who.guest')}</th><th class="tc">${t('who.attendance')}</th>${cols.map(c => { const n = total(c.id); return `<th class="dslot${n ? '' : ' none'}" title="${h(t('common.labeled', { label: c.name, value: n ? t('common.dishes', { n }) : t('who.noDishYet') }))}"><span class="ic">${h(c.emoji || '🍽️')}<small class="n">×${n}</small></span></th>`; }).join('')}</tr>
       ${rows.map(p => `<tr${st.attendance[p.id] === 'non' ? ' class="absent"' : ''}><td>${av(p)}${h(p.name)}${p.active || p.memory ? '' : ` <span class="pill">${t('who.formerMember')}</span>`}</td>
         <td class="pres">${answer(p)}</td>${dishes(p)}</tr>`).join('')}
     </table></div>
-    ${others.length ? `<div class="row" style="margin-top:12px;gap:6px"><select id="pastAdd"><option value="">${t('who.addPresent')}</option>${others.map(p => `<option value="${h(p.id)}">${h(p.name)}</option>`).join('')}</select></div>` : ''}
+    ${others.length ? `<div class="row gap-6 mt-12"><select id="pastAdd"><option value="">${t('who.addPresent')}</option>${others.map(p => `<option value="${h(p.id)}">${h(p.name)}</option>`).join('')}</select></div>` : ''}
     </section>`;
 }
 // A small answer menu under the clicked icon.
@@ -82,8 +82,8 @@ export function viewWho(): void {
   const expected = guests.filter(p => st.attendance[p.id] !== 'non');
   const waiting = expected.filter(p => !by.has(p.id));
   $('#main').innerHTML = `
-    <div class="spread" style="margin-bottom:14px"><h1>${t('who.title')}</h1><span class="pill sec">${st.past ? t('who.present', { n: expected.length }) : t('who.haveDish', { n: expected.length - waiting.length, total: expected.length })}</span></div>
-    ${st.event.forWho ? `<p class="muted" style="margin:-6px 0 14px">${h(t('who.forWho', { who: st.event.forWho }))}</p>` : ''}
+    <div class="spread mb-14"><h1>${t('who.title')}</h1><span class="pill sec">${st.past ? t('who.present', { n: expected.length }) : t('who.haveDish', { n: expected.length - waiting.length, total: expected.length })}</span></div>
+    ${st.event.forWho ? `<p class="muted m-0 mt-n6 mb-14">${h(t('who.forWho', { who: st.event.forWho }))}</p>` : ''}
     ${guestTable(guests, by)}
     ${cards.length ? `<div class="people">${cards.map(c => `<section class="card person">
       <h3>${M(c.id) ? av(M(c.id), 34) : `<span class="avatar" style="background:${colorOf(c.name)}">${h(initial(c.name))}</span>`}${h(c.name)}${c.me ? ` <span class="pill gold">${t('common.me')}</span>` : ''}</h3>

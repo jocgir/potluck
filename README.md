@@ -85,6 +85,20 @@ A group's emails (invitations, announcements, reminders) are sent through [Resen
   ```
   Such a group can still use its own key, which takes priority.
 
+## Install it on a phone or tablet
+
+Potluck installs like an app, with its own icon, full screen, without an app store:
+
+- **iPhone, iPad**: open potluck.descaps.ca in Safari, tap Share (the square with an arrow), then **Add to Home Screen**. Since iOS 16.4, Chrome, Edge and Firefox offer it in their Share menu too.
+- **Android**: open it in Chrome, open the ⋮ menu, then **Install app** (or **Add to Home screen**). Chrome may also offer it in a banner.
+- **Computer**: Chrome and Edge show an install button in the address bar.
+
+Sign in once inside the installed app. On iPhone and iPad an installed app keeps its own cookies, apart from Safari: being signed in in Safari does not carry over, and each installed app of descaps.ca (Potluck, Pigeon, Popote) asks once. On Android it shares Chrome's. The code arrives by email: iOS offers it above the keyboard, or switch to Mail and back, the app stays on the code step. Personal links received by email open in the browser, not in the installed app (an iOS rule); they work there as before.
+
+When a new version is online, the app says « A new version is ready » with a Reload button: nothing changes under your feet. Offline, it still opens (the last version kept) and says so; the data (meals, dishes, guests) need the internet.
+
+How it works: `scripts/pwa.mjs` holds the name, the colours and the logo; `public/icons/` the icons drawn from that logo (`node node_modules/descaps-common/scripts/pwa-icons.mjs scripts/pwa.mjs public/icons`, with Chrome; committed, so the build does not need it). `npm run build` writes into `dist/` one manifest per language (`manifest.<lang>.webmanifest`, the page picks its own), the offline page and the service worker (`sw.js`), versioned by the content of what it keeps. That worker is descaps-common's (`descaps-common/pwa/build`, `descaps-common/ui/pwa`): it keeps only the app shell (the page, `app.js`, `style.css`, the chunks, the icons, the fonts), never anything under `/api`, never a request other than GET, never a response that could carry the session. `npm run dev` serves `public/`, without a worker: to try it, `npm run build && npx wrangler pages dev dist`.
+
 ## Layout
 
 | File | Role |
@@ -132,6 +146,8 @@ npm run typecheck
 ```
 
 The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, shared accounts (sign-up by code or password through the shared form's routes, reset, added addresses, personal links, old link-only ties, group creation), « My account » on `/api/account` (401 without a session, its view, an image served without a session) and members' account images (shown instead of the avatar, the others keeping theirs). They also run on GitHub for every PR.
+
+`test/pwa.test.mjs` checks the installable app: the icons' sizes, a manifest per language from the build, and the service worker run against a fake network: no `/api` response (with a session cookie, even with cacheable headers, GET or not, a navigation or not) is ever cached or answered by the worker.
 
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 

@@ -85,6 +85,20 @@ Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](
   ```
   Un tel groupe peut quand même utiliser sa propre clé, qui a priorité.
 
+## L'installer sur un téléphone ou une tablette
+
+Potluck s'installe comme une app, avec son icône, en plein écran, sans magasin d'applications :
+
+- **iPhone, iPad** : ouvrez potluck.descaps.ca dans Safari, touchez Partager (le carré avec une flèche), puis **Sur l'écran d'accueil**. Depuis iOS 16.4, Chrome, Edge et Firefox l'offrent aussi dans leur menu Partager.
+- **Android** : ouvrez-la dans Chrome, ouvrez le menu ⋮, puis **Installer l'application** (ou **Ajouter à l'écran d'accueil**). Chrome peut aussi le proposer dans un bandeau.
+- **Ordinateur** : Chrome et Edge montrent un bouton d'installation dans la barre d'adresse.
+
+Connectez-vous une fois dans l'app installée. Sur iPhone et iPad, une app installée garde ses propres témoins, à part de Safari : être connecté dans Safari ne suit pas, et chaque app installée de descaps.ca (Potluck, Pigeon, Popote) le demande une fois. Sur Android, elle partage ceux de Chrome. Le code arrive par courriel : iOS l'offre au-dessus du clavier, ou passez à Mail et revenez, l'app reste à l'étape du code. Les liens personnels reçus par courriel s'ouvrent dans le navigateur, pas dans l'app installée (une règle d'iOS) ; ils y fonctionnent comme avant.
+
+Quand une nouvelle version est en ligne, l'app affiche « Une nouvelle version est prête » avec un bouton Recharger : rien ne change sous vos doigts. Hors ligne, elle s'ouvre quand même (la dernière version gardée) et le dit ; les données (repas, plats, invités) ont besoin d'Internet.
+
+Comment ça marche : `scripts/pwa.mjs` contient le nom, les couleurs et le logo ; `public/icons/` les icônes tirées de ce logo (`node node_modules/descaps-common/scripts/pwa-icons.mjs scripts/pwa.mjs public/icons`, avec Chrome ; versionnées, donc le build n'en a pas besoin). `npm run build` écrit dans `dist/` un manifeste par langue (`manifest.<lang>.webmanifest`, la page choisit le sien), la page hors ligne et le service worker (`sw.js`), versionné par le contenu de ce qu'il garde. Ce worker est celui de descaps-common (`descaps-common/pwa/build`, `descaps-common/ui/pwa`) : il ne garde que la coquille de l'app (la page, `app.js`, `style.css`, les morceaux, les icônes, les polices), jamais rien sous `/api`, jamais une requête autre que GET, jamais une réponse qui pourrait porter la session. `npm run dev` sert `public/`, sans worker : pour l'essayer, `npm run build && npx wrangler pages dev dist`.
+
 ## Structure
 
 | Fichier | Rôle |
@@ -132,6 +146,8 @@ npm run typecheck
 ```
 
 Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, comptes partagés (inscription par code ou mot de passe par les routes du formulaire partagé, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe), « Mon compte » sur `/api/account` (401 sans session, sa vue, une image servie sans session) et les images de compte des membres (affichées à la place de l'avatar, les autres gardant le leur). Ils roulent aussi sur GitHub à chaque PR.
+
+`test/pwa.test.mjs` vérifie l'app installable : la taille des icônes, un manifeste par langue au build, et le service worker lancé contre un faux réseau : aucune réponse de `/api` (avec un témoin de session, même avec des en-têtes qui permettent le cache, GET ou non, navigation ou non) n'est jamais gardée ni servie par le worker.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 

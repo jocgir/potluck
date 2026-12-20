@@ -24,6 +24,12 @@ import './who.ts';
 import './history.ts';
 import './organize.ts';
 import './apps.ts';
+import { startPwa } from 'descaps-common/ui/pwa';
+import { choice } from './i18n.ts';
+
+// Installable: the service worker (dist/sw.js), the « new version » bar, the manifest in the page's language (a
+// language change reloads the page, so this choice holds).
+startPwa({ lang: choice, name: 'Potluck', classes: { button: 'btn sm', secondary: 'btn ghost sm' } });
 
 // Sent by another app to log in: if that is already done, go straight back.
 if (returnTo) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());

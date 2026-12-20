@@ -4,7 +4,7 @@
 
 https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français, anglais, espagnol, portugais, allemand, italien, chinois, japonais, russe, coréen, hindi et créole haïtien (voir [Langues](#langues)).
 
-N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
+N'importe qui peut créer un **groupe** (une famille, des amis, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
 
 - **Le menu** : le menu du repas, groupé par catégorie, avec les noms pompeux en vedette. On peut révéler les vrais noms, réagir (❤️ J'adore, 🤤 J'ai hâte, 😍 Coup de cœur, 🤔 Pas certain, 🙅 Pas pour moi), imprimer ou passer en **mode télé**. Chaque plat peut avoir un **lien vers sa recette** (📖 Recette, ouvert dans un nouvel onglet) ; le cuisinier l'ajoute ou le corrige aussi sur ses plats des repas passés (✏️ dans « Repas passés »). Les deux n'affichent que le menu stylisé, ajusté au nombre de pages (ou d'écrans) choisi : la taille du texte s'adapte pour que tout entre. À l'impression, on choisit aussi portrait ou paysage (format lettre) ; en mode télé, plusieurs écrans défilent toutes les 20 secondes. L'impression offre aussi des **étiquettes** : une carte par plat (nom pompeux, vrai nom, cuisinier, particularités), 4, 6, 10, 18 ou 24 par page, avec pointillés pour découper, simples ou à plier en chevalet (sauf les 24, trop petites).
 - **J'apporte** : proposer un plat (catégorie, vrai nom, nom pompeux, note, particularités comme végé ou sans noix). L'app avertit si ça ressemble à un plat déjà proposé, montre ce qui est déjà dans la catégorie et signale les catégories vides. Le bouton 🎲 *Inspire-moi* propose trois noms pompeux à choisir, qui évoquent le plat sans le nommer (sa forme, ses ingrédients, sa catégorie) selon le thème, sans jamais répéter une idée déjà vue (`shared/fancy.ts`). *Mes classiques* refait en un clic un plat apporté à un autre repas du groupe.
@@ -22,9 +22,6 @@ La page se met à jour toute seule toutes les 20 secondes.
 
 Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon). Une session ouverte sur une seule adresse avant ce partage est reposée pour tout le domaine à la visite suivante (le témoin `pl_dom` note que c'est fait). Et quand Pigeon demande qui est connecté, Potluck cherche la session sur chacune des adresses de `SITES` avant de demander de se connecter.
 
-## Notre groupe « Famille »
-
-Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/history.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser**, ou leur envoie un lien personnel, pour qu'ils puissent se connecter.
 
 ## Connexion
 
@@ -44,10 +41,10 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - Retirer quelqu'un d'un groupe lui en retire l'accès. Ses plats passés restent dans l'historique.
 - Un membre sans courriel (un enfant, par exemple) ne peut pas se connecter, mais un organisateur peut apporter des plats pour lui.
 
-## Familles, invités et présences
+## Sous-groupes, invités et présences
 
-- **Familles** (Organiser → Familles) : des sous-ensembles du groupe, par exemple dans une famille recomposée. Une personne peut faire partie de plusieurs familles.
-- **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certaines familles, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les familles ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
+- **Sous-groupes** (Organiser → Sous-groupes) : des parties du groupe, chacune avec son nom (« Les Gagnon », « L'équipe de hockey »), par exemple une maisonnée dans une famille recomposée, ou les amis parmi la parenté. Une personne peut faire partie de plusieurs sous-groupes. La base garde ses noms d'origine (`families`, `member_families`), pour que Pigeon et Popote les lisent sans changement.
+- **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certains sous-groupes, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les sous-groupes ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
 - **Thème** : une liste déroulante ; on ne voit que le thème choisi.
 - **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
 - **Avis sur les plats** : une légende au-dessus du menu explique les réactions ; dans « Mes plats », le cuisinier voit les avis reçus et un conseil sur la quantité. « 📬 Rappel : venez voir le menu » (Organiser → Ce repas) envoie un courriel invitant à donner son avis, et à répondre ou proposer un plat si ce n'est pas fait.
@@ -58,7 +55,7 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
 - **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
-- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et familles sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
+- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et sous-groupes sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
 - **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
@@ -68,7 +65,7 @@ Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](
 - **Créer un groupe** (connecté, avec une adresse confirmée) propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; un code de confirmation part avec cette config à l'adresse du créateur, ce qui prouve qu'elle fonctionne). L'adresse confirmée du créateur devient son courriel de membre.
 - **Organiser → Courriels** : un organisateur change l'adresse ou la clé. La nouvelle config n'est enregistrée qu'après l'envoi réussi d'un courriel test.
 - Les clés sont chiffrées dans la base (AES-GCM, avec le secret `CONFIG_KEY`) et ne sont jamais renvoyées au navigateur.
-- **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Le groupe « Famille » l'est d'office ; pour un autre de nos groupes :
+- **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Pour marquer un de nos groupes :
   ```bash
   scripts/platform-mail.sh <identifiant-du-groupe> on
   ```
@@ -82,17 +79,14 @@ Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](
 | `public/style.css` | Les styles |
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js` (un module ES) et `public/chunks/` (un morceau par catalogue, chargé au besoin), des fichiers générés qui ne sont pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
-| `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
-| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
+| `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables sont dans `server/types.ts`) |
+| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, sous-groupes (`families` dans la base), gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
 | `locales/ui/<langue>.json` | Tous les textes de l'interface, un catalogue par langue (ICU MessageFormat) |
 | `locales/server/<langue>.json` | Les textes propres au serveur : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
 | `locales/fancy/<langue>.json` | Les mots du générateur de noms pompeux (`shared/fancy.ts`), par langue |
 | `server/messages.ts`, `src/ui/i18n.ts` | Chargent les catalogues dans le moteur partagé (`createI18n`) et construisent les courriels |
 | `shared/html.ts` | L'échappement HTML, et les messages dont certaines valeurs sont entourées de HTML (`htmlMessage`) |
-| `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
-| `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
-| `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
-| `scripts/seed.mjs` | Génère `seed.sql` à partir de `history.json` (`npm run seed`) |
+| `shared/api.ts` | Les types de l'API, partagés par le serveur et l'interface : les réponses (le serveur les produit, l'interface les lit) et les corps des requêtes (l'interface doit en nommer un pour chaque appel qui envoie un corps). tsc vérifie que les deux côtés s'accordent |
 | `src/ui/apps.ts` | Les autres apps de descaps.ca (la liste de descaps-common), dans le menu 👤 Moi et au bas de la page de connexion |
 | `scripts/organizer-link.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
 | `scripts/platform-mail.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
@@ -102,12 +96,11 @@ Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](
 
 ```bash
 npm install
-npm run db:local
-scripts/organizer-link.sh "Julie" --local   # affiche un lien pour entrer comme organisateur
+npm run db:local   # les tables, et le groupe de test (personnes fictives) de test/fixture.sql
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars`), les courriels de compte et ceux du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars`), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -118,7 +111,7 @@ npm test
 npm run typecheck
 ```
 
-Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs, et comptes partagés (inscription par code ou mot de passe, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe). Ils roulent aussi sur GitHub à chaque PR.
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, et comptes partagés (inscription par code ou mot de passe, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe). Ils roulent aussi sur GitHub à chaque PR.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
@@ -127,7 +120,7 @@ Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, rempl
 C'est déjà fait. Pour référence, voici les étapes de la première fois :
 
 1. `npx wrangler d1 create potluck`, puis copier le `database_id` dans `wrangler.toml`.
-2. `npm run db:remote` : crée les tables et importe le groupe « Famille ».
+2. `npm run db:remote` : crée les tables.
 3. `npx wrangler pages project create potluck --production-branch main`
 4. Secrets :
    ```bash
@@ -138,7 +131,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    ```
 5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
-7. `scripts/organizer-link.sh "Julie"` nomme organisateur le membre « Julie » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
+7. `scripts/organizer-link.sh "Alex" <identifiant du groupe>` nomme organisateur le membre « Alex » de ce groupe et affiche son lien personnel (pour reprendre un groupe importé où personne n'a encore de compte). Ensuite, tout se fait dans l'app.
 
 **Pour une mise à jour**, refaites seulement l'étape 5 : `npm run deploy`.
 

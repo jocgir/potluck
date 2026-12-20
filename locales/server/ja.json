@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "グループには食事会を少なくとも1つ残す必要があります",
   "error.notInvited": "{name} はこの食事会に招待されていません",
   "error.unknownAnswer": "不明な回答です",
-  "error.audienceEmpty": "招待する家族か人を少なくとも1つ選んでね",
+  "error.audienceEmpty": "招待するサブグループか人を少なくとも1つ選んでね",
   "error.mealNotPast": "この食事会はまだ終わっていません",
   "error.checkSomeone": "少なくとも1人にチェックを入れてね",
   "error.mealNotFound": "この食事会は存在しません",

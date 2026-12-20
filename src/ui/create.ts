@@ -1,7 +1,7 @@
 // Creating a group.
 import { $, $$, h, toast } from './dom.ts';
-import type { CreateCodeResponse, IdResponse, MeResponse } from '../../shared/api.ts';
-import { api } from './api.ts';
+import type { CodeBody, CreateCodeResponse, CreateRequestBody, IdResponse, MeResponse, NewGroupBody } from '../../shared/api.ts';
+import { api, post } from './api.ts';
 import { applyTheme, SKIN, themePicker } from './themes.ts';
 import { S } from './state.ts';
 import { openAccount } from './account.ts';
@@ -14,14 +14,14 @@ export const SENDER_EXAMPLE = `${t('create.senderName')} <${t('create.senderAddr
 const RESEND_LINK = (label: string) => `<a href="https://resend.com" target="_blank" rel="noopener">${label}</a>`;
 /** How to get a Resend key, step by step. */
 export const RESEND_HELP = `
-  <details class="small" style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">${h(t('create.help.summary'))}</summary>
-    <ol style="margin:8px 0 0;padding-left:20px">
+  <details class="small mt-10"><summary class="pointer w800">${h(t('create.help.summary'))}</summary>
+    <ol class="m-0 mt-8 pl-20">
       <li>${tHtml('create.help.account', { site: RESEND_LINK('resend.com') })}</li>
       <li>${tHtml('create.help.domain', { menu: '<b>Domains → Add domain</b>', domain: '<i>tremblay.ca</i>' })}</li>
       <li>${tHtml('create.help.key', { menu: '<b>API Keys → Create API key</b>', permission: '<i>Sending access</i>' })}</li>
       <li>${tHtml('create.help.sender', { example: `<i>${h(SENDER_EXAMPLE)}</i>` })}</li>
     </ol>
-    <p class="muted" style="margin:6px 0 0">${h(t('create.help.private'))}</p>
+    <p class="muted m-0 mt-6">${h(t('create.help.private'))}</p>
   </details>`;
 export function viewCreate(): void {
   S.gid = null; S.st = null;
@@ -29,49 +29,49 @@ export function viewCreate(): void {
   const myName = S.me?.groups[0]?.member_name || '';
   const year = new Date().getFullYear();
   $('#main').innerHTML = `
-    <div class="narrow" style="margin:0 auto">
+    <div class="narrow m-auto my-0">
       <p><a href="#/">${t('common.backToGroups')}</a></p>
       <h1>${t('create.title')}</h1>
       <p class="muted">${t('create.lead')}</p>
-      ${S.me?.needsEmail ? `<div class="banner" style="margin-top:12px">${h(t('create.needsEmail'))}
-        <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="cAddEmail">${h(t('home.addEmailButton'))}</button></div></div>` : ''}
-      <form class="card" id="createForm" style="margin-top:16px">
-        <label class="f" for="cName" style="margin-top:0">${t('create.groupName')}</label>
+      ${S.me?.needsEmail ? `<div class="banner mt-12">${h(t('create.needsEmail'))}
+        <div class="row mt-10"><button class="btn sm" type="button" id="cAddEmail">${h(t('home.addEmailButton'))}</button></div></div>` : ''}
+      <form class="card mt-16" id="createForm">
+        <label class="f mt-0" for="cName">${t('create.groupName')}</label>
         <input type="text" id="cName" maxlength="80" required placeholder="${h(t('create.groupNamePlaceholder'))}">
-        <div class="row" style="align-items:flex-start">
-          <div style="flex:1;min-width:180px"><label class="f" for="cMe">${t('create.yourName')}</label><input type="text" id="cMe" maxlength="60" required value="${h(myName)}" placeholder="${h(t('create.yourNamePlaceholder'))}"></div>
+        <div class="row items-start">
+          <div class="f1 minw-180"><label class="f" for="cMe">${t('create.yourName')}</label><input type="text" id="cMe" maxlength="60" required value="${h(myName)}" placeholder="${h(t('create.yourNamePlaceholder'))}"></div>
         </div>
-        <h2 style="margin-top:26px">${t('create.firstMeal')}</h2>
+        <h2 class="mt-26">${t('create.firstMeal')}</h2>
         <label class="f" for="cTitle">${t('common.title')}</label>
         <input type="text" id="cTitle" maxlength="80" required placeholder="${h(t('create.mealPlaceholder', { year }))}">
-        <div class="row" style="align-items:flex-start">
-          <div style="flex:1;min-width:150px"><label class="f" for="cDate">${t('common.date')}</label><input type="date" id="cDate"></div>
-          <div style="flex:2;min-width:180px"><label class="f" for="cPlace">${t('common.place')}</label><input type="text" id="cPlace" maxlength="120" placeholder="${h(t('common.placePlaceholder'))}"></div>
+        <div class="row items-start">
+          <div class="f1 minw-150"><label class="f" for="cDate">${t('common.date')}</label><input type="date" id="cDate"></div>
+          <div class="f2 minw-180"><label class="f" for="cPlace">${t('common.place')}</label><input type="text" id="cPlace" maxlength="120" placeholder="${h(t('common.placePlaceholder'))}"></div>
         </div>
         <label class="f">${t('common.theme')}</label>
         <div class="themes" id="cThemes"></div>
-        <h2 style="margin-top:26px">${t('create.howMembersEnter')}</h2>
-        <div class="stack" style="margin-top:10px">
-          <label class="chk" style="align-items:flex-start;margin:0"><input type="radio" name="cmode" value="links" checked style="margin-top:3px"><span><b>${h(t('create.links'))}</b> <span class="pill sec">${h(t('create.simplest'))}</span><br><span class="small muted" style="font-weight:600">${t('create.linksHint')}</span></span></label>
-          <label class="chk" style="align-items:flex-start;margin:0"><input type="radio" name="cmode" value="resend" style="margin-top:3px"><span><b>${h(t('create.resendTitle'))}</b><br><span class="small muted" style="font-weight:600">${tHtml('create.resendHint', { resend: RESEND_LINK('Resend') })}</span></span></label>
+        <h2 class="mt-26">${t('create.howMembersEnter')}</h2>
+        <div class="stack mt-10">
+          <label class="chk items-start m-0"><input type="radio" name="cmode" value="links" checked class="mt-3"><span><b>${h(t('create.links'))}</b> <span class="pill sec">${h(t('create.simplest'))}</span><br><span class="small muted w600">${t('create.linksHint')}</span></span></label>
+          <label class="chk items-start m-0"><input type="radio" name="cmode" value="resend" class="mt-3"><span><b>${h(t('create.resendTitle'))}</b><br><span class="small muted w600">${tHtml('create.resendHint', { resend: RESEND_LINK('Resend') })}</span></span></label>
         </div>
         <p class="hint">${t('create.switchLater')}</p>
         <div id="cResend" hidden>
         <label class="f" for="cKey">${t('create.resendKey')}</label>
-        <input type="text" id="cKey" autocomplete="off" spellcheck="false" placeholder="re_…" style="font-family:ui-monospace,monospace">
+        <input type="text" id="cKey" autocomplete="off" spellcheck="false" placeholder="re_…" class="mono">
         <label class="f" for="cFrom">${t('create.sender')}</label>
         <input type="text" id="cFrom" maxlength="120" placeholder="${h(SENDER_EXAMPLE)}">
         ${RESEND_HELP}
         <p class="hint">${t('create.codeCheck')}</p>
         </div>
-        <button class="btn big" style="margin-top:18px" id="cSubmit">${t('create.submit')}</button>
+        <button class="btn big mt-18" id="cSubmit">${t('create.submit')}</button>
       </form>
-      <form class="card" id="createCode" style="margin-top:16px" hidden>
-        <p style="margin-top:0" id="ccSent"></p>
+      <form class="card mt-16" id="createCode" hidden>
+        <p class="mt-0" id="ccSent"></p>
         <label class="f" for="ccCode">${t('login.code')}</label>
         <input type="text" id="ccCode" class="codeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000">
         <p id="ccDev" class="hint" hidden></p>
-        <div class="row" style="margin-top:14px"><button class="btn big">${t('create.submit')}</button><button type="button" class="btn ghost big" id="ccBack">${t('create.change')}</button></div>
+        <div class="row mt-14"><button class="btn big">${t('create.submit')}</button><button type="button" class="btn ghost big" id="ccBack">${t('create.change')}</button></div>
       </form>
     </div>`;
   themePicker($('#cThemes'), 'ctheme', SKIN.theme || 'neutre');
@@ -98,13 +98,13 @@ export function viewCreate(): void {
     const b = e.submitter as HTMLButtonElement | null; if (b) b.disabled = true;
     if (mode() === 'links') {
       try {
-        const r = await api<IdResponse>('groups', { method: 'POST', body: { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme() } });
+        const r = await post<IdResponse, NewGroupBody>('groups', { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme() });
         await done(r.id);
       } catch (err) { toast((err as Error).message, true); if (b) b.disabled = false; }
       return;
     }
     try {
-      const r = await api<CreateCodeResponse>('groups/create-request', { method: 'POST', body: { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme(), resendKey: $<HTMLInputElement>('#cKey').value, mailFrom: $<HTMLInputElement>('#cFrom').value } });
+      const r = await post<CreateCodeResponse, CreateRequestBody>('groups/create-request', { name: $<HTMLInputElement>('#cName').value, memberName: $<HTMLInputElement>('#cMe').value, title: $<HTMLInputElement>('#cTitle').value, date: $<HTMLInputElement>('#cDate').value, place: $<HTMLInputElement>('#cPlace').value, theme: theme(), resendKey: $<HTMLInputElement>('#cKey').value, mailFrom: $<HTMLInputElement>('#cFrom').value });
       $('#ccSent').innerHTML = tHtml('create.codeSent', { email: `<b>${h(r.email)}</b>` });
       $('#ccDev').hidden = !r.devCode; $('#ccDev').textContent = r.devCode ? t('login.devCode', { code: r.devCode }) : '';
       $('#createForm').hidden = true; $('#createCode').hidden = false; $<HTMLInputElement>('#ccCode').value = ''; $('#ccCode').focus();
@@ -114,7 +114,7 @@ export function viewCreate(): void {
   $('#createCode').onsubmit = async e => {
     e.preventDefault();
     try {
-      const r = await api<IdResponse>('groups/create-verify', { method: 'POST', body: { code: $<HTMLInputElement>('#ccCode').value } });
+      const r = await post<IdResponse, CodeBody>('groups/create-verify', { code: $<HTMLInputElement>('#ccCode').value });
       await done(r.id);
     } catch (err) { toast((err as Error).message, true); $<HTMLInputElement>('#ccCode').select(); }
   };

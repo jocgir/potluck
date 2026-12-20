@@ -1,19 +1,19 @@
 // The account dialog: its addresses (each one counts once confirmed by a code; groups go by them) and its password.
-import type { AccountResponse, CodeResponse, MeResponse } from '../../shared/api.ts';
+import type { AccountBody, AccountResponse, CodeBody, CodeResponse, EmailBody, MeResponse, Ok } from '../../shared/api.ts';
 import { $, h, toast } from './dom.ts';
-import { api, fail } from './api.ts';
+import { api, fail, post } from './api.ts';
 import { S } from './state.ts';
 import { t } from './i18n.ts';
 
 let confirming = '';
 function render(a: AccountResponse): void {
-  $('#accEmails').innerHTML = a.emails.length ? a.emails.map(e => `<div class="spread" style="gap:8px">
+  $('#accEmails').innerHTML = a.emails.length ? a.emails.map(e => `<div class="spread gap-8">
       <span><b>${h(e.email)}</b> ${e.primary ? `<span class="pill sec">${h(t('account.primary'))}</span>` : ''}</span>
-      ${e.primary ? '' : `<span class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-primary="${h(e.email)}">${h(t('account.makePrimary'))}</button>
+      ${e.primary ? '' : `<span class="row gap-6"><button type="button" class="btn ghost sm" data-primary="${h(e.email)}">${h(t('account.makePrimary'))}</button>
         <button type="button" class="btn ghost sm" data-remove="${h(e.email)}">${h(t('common.remove'))}</button></span>`}</div>`).join('')
-    + a.pending.map(p => `<div class="spread" style="gap:8px"><span class="muted">${h(p)} · ${h(t('account.waiting'))}</span>
+    + a.pending.map(p => `<div class="spread gap-8"><span class="muted">${h(p)} · ${h(t('account.waiting'))}</span>
       <button type="button" class="btn ghost sm" data-code="${h(p)}">${h(t('account.enterCode'))}</button></div>`).join('')
-    : `<p class="banner" style="margin:0">${h(t('account.noEmail'))}</p>`;
+    : `<p class="banner m-0">${h(t('account.noEmail'))}</p>`;
   $('#accPwState').textContent = t(a.password ? 'account.hasPassword' : 'account.noPassword');
   $('#accCurrentBox').hidden = !a.password;
   $('#accPwBtn').textContent = t(a.password ? 'account.changePassword' : 'account.setPassword');
@@ -39,9 +39,9 @@ $('#accEmails').onclick = async e => {
   const b = (e.target as Element).closest('button');
   if (!b) return;
   try {
-    if (b.dataset.primary) await refresh(await api<AccountResponse>('account/emails/primary', { method: 'POST', body: { email: b.dataset.primary } }));
+    if (b.dataset.primary) await refresh(await post<AccountResponse, EmailBody>('account/emails/primary', { email: b.dataset.primary }));
     if (b.dataset.remove && confirm(t('account.confirmRemove', { email: b.dataset.remove })))
-      await refresh(await api<AccountResponse>('account/emails/remove', { method: 'POST', body: { email: b.dataset.remove } }));
+      await refresh(await post<AccountResponse, EmailBody>('account/emails/remove', { email: b.dataset.remove }));
     if (b.dataset.code) askCode(b.dataset.code);
   } catch (err) { fail(err); }
 };
@@ -49,7 +49,7 @@ $('#accAdd').onsubmit = async e => {
   e.preventDefault();
   const email = $<HTMLInputElement>('#accNew').value.trim().toLowerCase();
   try {
-    const r = await api<CodeResponse>('account/emails', { method: 'POST', body: { email } });
+    const r = await post<CodeResponse, EmailBody>('account/emails', { email });
     $<HTMLInputElement>('#accNew').value = '';
     await refresh();
     askCode(email, r.devCode);
@@ -59,7 +59,7 @@ $('#accCode').oninput = e => { if ((e.target as HTMLInputElement).value.replace(
 $('#accConfirm').onsubmit = async e => {
   e.preventDefault();
   try {
-    await refresh(await api<AccountResponse>('account/emails/confirm', { method: 'POST', body: { email: confirming, code: $<HTMLInputElement>('#accCode').value } }));
+    await refresh(await post<AccountResponse, CodeBody>('account/emails/confirm', { email: confirming, code: $<HTMLInputElement>('#accCode').value }));
     $('#accConfirm').hidden = true;
     toast(t('account.confirmed', { email: confirming }));
   } catch (err) { fail(err); $<HTMLInputElement>('#accCode').select(); }
@@ -67,7 +67,7 @@ $('#accConfirm').onsubmit = async e => {
 $('#accPw').onsubmit = async e => {
   e.preventDefault();
   try {
-    await api('account/password', { method: 'POST', body: { current: $<HTMLInputElement>('#accCurrent').value || undefined, password: $<HTMLInputElement>('#accPassword').value } });
+    await post<Ok, AccountBody>('account/password', { current: $<HTMLInputElement>('#accCurrent').value || undefined, password: $<HTMLInputElement>('#accPassword').value });
     await refresh();
     toast(t('account.passwordSaved'));
   } catch (err) { fail(err); }

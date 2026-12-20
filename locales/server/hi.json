@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "हर समूह में कम से कम एक भोज रहना चाहिए",
   "error.notInvited": "{name} इस भोज में आमंत्रित नहीं हैं",
   "error.unknownAnswer": "अनजाना जवाब",
-  "error.audienceEmpty": "बुलाने के लिए कम से कम एक परिवार या एक व्यक्ति चुनो",
+  "error.audienceEmpty": "बुलाने के लिए कम से कम एक उप-समूह या एक व्यक्ति चुनो",
   "error.mealNotPast": "यह भोज अभी बीता नहीं है",
   "error.checkSomeone": "कम से कम एक व्यक्ति पर निशान लगाओ",
   "error.mealNotFound": "यह भोज मौजूद नहीं है",

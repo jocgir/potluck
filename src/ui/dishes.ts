@@ -19,7 +19,7 @@ export const catLabel = (c: Pick<Category, 'name' | 'emoji'> | null | undefined)
 export const dishTitle = (d: DishLike): string => d.fancy || d.real_name || t('dish.mystery');
 // For past dishes: first what it was, then its fancy name in small print.
 export const plainTitle = (d: DishLike): string => d.real_name || d.fancy || t('dish.mystery');
-export const fancyLine = (d: DishLike): string => d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase() ? `<div class="small muted" style="font-style:italic">${h(t('dish.quoted', { text: d.fancy }))}</div>` : '';
+export const fancyLine = (d: DishLike): string => d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase() ? `<div class="small muted italic">${h(t('dish.quoted', { text: d.fancy }))}</div>` : '';
 export const isMine = (d: DishLike): boolean => d.member_id === cur().me.id;
 // Link to the original recipe: opens in a new tab.
 export const recipeLink = (d: DishLike, label = t('dish.recipe')): string => d.url && /^https?:\/\//.test(d.url) ? `<a class="recipe" href="${h(d.url)}" target="_blank" rel="noopener noreferrer" title="${h(d.url)}">${label}</a>` : '';

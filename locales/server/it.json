@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "Un gruppo deve avere almeno un pasto",
   "error.notInvited": "{name} non è invitato a questo pasto",
   "error.unknownAnswer": "Risposta sconosciuta",
-  "error.audienceEmpty": "Scegli almeno una famiglia o una persona da invitare",
+  "error.audienceEmpty": "Scegli almeno un sottogruppo o una persona da invitare",
   "error.mealNotPast": "Questo pasto non c’è ancora stato",
   "error.checkSomeone": "Seleziona almeno una persona",
   "error.mealNotFound": "Questo pasto non esiste",

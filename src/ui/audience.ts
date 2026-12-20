@@ -33,15 +33,15 @@ export function audienceMode(a: AudienceIn): Mode {
 }
 export function audienceEditor(id: string, a: AudienceIn): string {
   const fams = cur().families, mode = audienceMode(a);
-  const radio = (v: Mode, label: string, off?: boolean) => `<label class="chk" style="margin:0"><input type="radio" name="${id}Mode" value="${v}"${mode === v ? ' checked' : ''}${off ? ' disabled' : ''}> ${label}</label>`;
-  return `<div class="stack" style="gap:6px;margin-top:6px">
+  const radio = (v: Mode, label: string, off?: boolean) => `<label class="chk m-0"><input type="radio" name="${id}Mode" value="${v}"${mode === v ? ' checked' : ''}${off ? ' disabled' : ''}> ${label}</label>`;
+  return `<div class="stack gap-6 mt-6">
       ${radio('all', t('audience.wholeGroup'))}
-      ${radio('fam', t('audience.someFamilies') + (fams.length ? '' : ` <span class="small muted">${h(t('audience.noFamilies'))}</span>`), !fams.length)}
+      ${radio('fam', t('audience.someSubgroups') + (fams.length ? '' : ` <span class="small muted">${h(t('audience.noSubgroups'))}</span>`), !fams.length)}
       ${radio('people', t('audience.somePeople'))}
     </div>
-    <div class="catPick" id="${id}Fams" style="margin-top:6px"${mode === 'fam' ? '' : ' hidden'}>${fams.map(f => `<label><input type="checkbox" name="${id}Fam" value="${h(f.id)}"${(a?.families || []).includes(f.id) ? ' checked' : ''}><span>${h(f.name)}</span></label>`).join('')}</div>
-    <div class="catPick" id="${id}People" style="margin-top:6px"${mode === 'people' ? '' : ' hidden'}></div>
-    <p class="small muted" id="${id}Count" style="margin:6px 0 0"></p>`;
+    <div class="catPick mt-6" id="${id}Fams"${mode === 'fam' ? '' : ' hidden'}>${fams.map(f => `<label><input type="checkbox" name="${id}Fam" value="${h(f.id)}"${(a?.families || []).includes(f.id) ? ' checked' : ''}><span>${h(f.name)}</span></label>`).join('')}</div>
+    <div class="catPick mt-6" id="${id}People"${mode === 'people' ? '' : ' hidden'}></div>
+    <p class="small muted m-0 mt-6" id="${id}Count"></p>`;
 }
 /** Wires the editor drawn by audienceEditor; returns a function that reads the chosen guest list. */
 export function bindAudience(id: string, a: AudienceIn): () => Audience {
@@ -53,7 +53,7 @@ export function bindAudience(id: string, a: AudienceIn): () => Audience {
   const count = () => {
     const m = mode(), set = setOf(m), names = [...set].map(x => M(x)?.name).filter((x): x is string => !!x).sort((x, y) => x.localeCompare(y, locale));
     $(`#${id}Count`).textContent = m === 'all' ? t('audience.andFutureMembers', { guests: plural(set.size) })
-      : m === 'fam' ? (set.size ? t('common.labeled', { label: plural(set.size), value: names.join(', ') }) : t('audience.checkFamily'))
+      : m === 'fam' ? (set.size ? t('common.labeled', { label: plural(set.size), value: names.join(', ') }) : t('audience.checkSubgroup'))
       : (set.size ? plural(set.size) : t('audience.checkPerson'));
   };
   const drawPeople = () => {

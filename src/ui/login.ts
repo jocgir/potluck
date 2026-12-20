@@ -1,7 +1,7 @@
 // Signing in and up (descaps-common's shared accounts): an email address, then its password, or a 6-digit code sent to
 // it. A new address creates the account at the code step, where the person may choose a password. A forgotten
 // password is replaced with a code that only sets a new one: the person then signs in with it.
-import type { StartResponse, CodeResponse, ErrorResponse, InviteResponse } from '../../shared/api.ts';
+import type { AccountBody, EmailBody, StartResponse, CodeResponse, ErrorResponse, InviteResponse } from '../../shared/api.ts';
 import { $, $$, h, store, toast } from './dom.ts';
 import { t, tHtml } from './i18n.ts';
 import { applyTheme } from './themes.ts';
@@ -53,7 +53,7 @@ export async function showLogin(): Promise<void> {
   $<HTMLInputElement>('#loginEmail').value = loginEmail;
   show('email');
 }
-async function call<T>(path: string, body: unknown): Promise<T | null> {
+async function call<T, B extends object>(path: string, body: NoInfer<B>): Promise<T | null> {
   loginError('');
   const r = await fetch('/api/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const d: Partial<ErrorResponse> = await r.json().catch(() => ({}));
@@ -63,7 +63,7 @@ async function call<T>(path: string, body: unknown): Promise<T | null> {
 const devNote = (sel: string, code?: string): void => { $(sel).hidden = !code; $(sel).textContent = code ? t('login.devCode', { code }) : ''; };
 /** The first step: the address decides between its password and a code. */
 async function begin(): Promise<boolean> {
-  const r = await call<StartResponse>('auth/start', { email: loginEmail });
+  const r = await call<StartResponse, EmailBody>('auth/start', { email: loginEmail });
   if (!r) return false;
   if (r.method === 'password') {
     $('#pwFor').innerHTML = tHtml('login.passwordFor', { email: `<b>${h(loginEmail)}</b>` });
@@ -98,18 +98,18 @@ $('#loginCode').oninput = e => {
 $('#codeForm').onsubmit = async e => {
   e.preventDefault();
   const password = $('#newPwBox').hidden ? undefined : $<HTMLInputElement>('#newPassword').value || undefined;
-  const r = await call<{ created: boolean }>('auth/code', { email: loginEmail, code: $<HTMLInputElement>('#loginCode').value, password });
+  const r = await call<{ created: boolean }, AccountBody>('auth/code', { email: loginEmail, code: $<HTMLInputElement>('#loginCode').value, password });
   if (!r) { $<HTMLInputElement>('#loginCode').select(); return; }
   if (r.created) toast(t('login.accountCreated'));
   await signedIn();
 };
 $('#passwordForm').onsubmit = async e => {
   e.preventDefault();
-  if (await call('auth/password', { email: loginEmail, password: $<HTMLInputElement>('#loginPassword').value })) await signedIn();
+  if (await call<object, AccountBody>('auth/password', { email: loginEmail, password: $<HTMLInputElement>('#loginPassword').value })) await signedIn();
   else $<HTMLInputElement>('#loginPassword').select();
 };
 $('#forgot').onclick = async () => {
-  const r = await call<CodeResponse>('auth/reset', { email: loginEmail });
+  const r = await call<CodeResponse, EmailBody>('auth/reset', { email: loginEmail });
   if (!r) return;
   $('#resetSent').innerHTML = tHtml('login.resetSent', { email: `<b>${h(loginEmail)}</b>` });
   devNote('#resetDev', r.devCode);
@@ -118,7 +118,7 @@ $('#forgot').onclick = async () => {
 };
 $('#resetForm').onsubmit = async e => {
   e.preventDefault();
-  if (!(await call('auth/reset-finish', { email: loginEmail, code: $<HTMLInputElement>('#resetCode').value, password: $<HTMLInputElement>('#resetPassword').value }))) return;
+  if (!(await call<object, AccountBody>('auth/reset-finish', { email: loginEmail, code: $<HTMLInputElement>('#resetCode').value, password: $<HTMLInputElement>('#resetPassword').value }))) return;
   toast(t('login.passwordReset'));
   $<HTMLInputElement>('#loginPassword').value = '';
   $('#pwFor').innerHTML = tHtml('login.passwordFor', { email: `<b>${h(loginEmail)}</b>` });

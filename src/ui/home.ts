@@ -14,24 +14,24 @@ export function viewHome(): void {
   const me = S.me!, gs = me.groups, meals = me.meals || [];
   const st: Record<Status, string> = { oui: '✅ ' + t('status.oui'), 'peut-etre': '🤔 ' + t('status.peut-etre'), non: '❌ ' + t('status.non') };
   $('#main').innerHTML = `
-    ${me.needsEmail ? `<div class="banner" style="margin-bottom:18px"><b>${h(t('home.addEmailTitle'))}</b><br>${h(t('home.addEmail'))}
-      <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="addEmailBtn">${h(t('home.addEmailButton'))}</button></div></div>` : ''}
+    ${me.needsEmail ? `<div class="banner mb-16"><b>${h(t('home.addEmailTitle'))}</b><br>${h(t('home.addEmail'))}
+      <div class="row mt-10"><button class="btn sm" type="button" id="addEmailBtn">${h(t('home.addEmailButton'))}</button></div></div>` : ''}
     ${meals.length ? `<h1>${t('home.myMeals')}</h1>
     <div class="groups">${meals.map(e => `<a class="gcard" href="#/${h(e.group)}/menu/${h(e.id)}" data-theme="${h(SKIN.theme || e.theme || 'neutre')}">
         <div class="band">${(THEMES[SKIN.theme || e.theme] || THEMES.neutre).icon}</div>
         <div class="in"><h3>${h(e.title)}</h3>
-          <div class="small" style="margin-top:4px">${e.date ? h(fmtDate(e.date)) : t('home.dateToCome')}${gs.length > 1 ? ` · ${h(e.groupName)}` : ''}</div>
-          <div class="row small" style="margin-top:8px;gap:6px">${e.owner ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}${e.status && st[e.status] ? `<span class="pill">${st[e.status]}</span>` : `<span class="pill sec">${t('home.answer')}</span>`}</div>
+          <div class="small mt-4">${e.date ? h(fmtDate(e.date)) : t('home.dateToCome')}${gs.length > 1 ? ` · ${h(e.groupName)}` : ''}</div>
+          <div class="row small gap-6 mt-8">${e.owner ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}${e.status && st[e.status] ? `<span class="pill">${st[e.status]}</span>` : `<span class="pill sec">${t('home.answer')}</span>`}</div>
         </div></a>`).join('')}</div>` : ''}
-    <div class="spread" style="margin-top:${meals.length ? 28 : 0}px"><h1>${t('home.myGroups')}</h1><a class="btn" href="#/new">${t('home.createGroup')}</a></div>
-    ${gs.length ? '' : `<div class="card" style="margin-top:16px"><h3>${t('home.noGroupTitle')}</h3>
-      <p class="muted" style="margin:8px 0 0">${me.email ? tHtml('home.noGroupEmail', { email: `<b>${h(me.email)}</b>` }) : h(t('home.noGroup'))}</p></div>`}
+    <div class="spread ${meals.length ? 'mt-28' : 'mt-0'}"><h1>${t('home.myGroups')}</h1><a class="btn" href="#/new">${t('home.createGroup')}</a></div>
+    ${gs.length ? '' : `<div class="card mt-16"><h3>${t('home.noGroupTitle')}</h3>
+      <p class="muted m-0 mt-8">${me.email ? tHtml('home.noGroupEmail', { email: `<b>${h(me.email)}</b>` }) : h(t('home.noGroup'))}</p></div>`}
     <div class="groups">
       ${gs.map(g => `<a class="gcard" href="#/${h(g.id)}" data-theme="${h(SKIN.theme || g.latest?.theme || 'neutre')}">
         <div class="band">${(THEMES[SKIN.theme || g.latest?.theme || ''] || THEMES.neutre).icon}</div>
         <div class="in"><h3>${h(g.name)}</h3>
-          <div class="small" style="margin-top:4px">${g.latest ? `<b>${h(g.latest.title)}</b>${g.latest.date ? ' · ' + h(shortDate(g.latest.date)) : ''}` : ''}</div>
-          <div class="row small muted" style="margin-top:8px;gap:6px">${t('common.members', { n: g.members })} ${g.admin ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}</div>
+          <div class="small mt-4">${g.latest ? `<b>${h(g.latest.title)}</b>${g.latest.date ? ' · ' + h(shortDate(g.latest.date)) : ''}` : ''}</div>
+          <div class="row small muted gap-6 mt-8">${t('common.members', { n: g.members })} ${g.admin ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}</div>
         </div></a>`).join('')}
       <a class="gcard gnew" href="#/new"><span>＋<br>${t('home.createGroupCard')}</span></a>
     </div>`;

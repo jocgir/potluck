@@ -118,6 +118,8 @@ export interface StateMember {
   avatar: string | null;
   /** Photo version (for the browser cache), or null without a photo. */
   photo: string | null;
+  /** The image the member's account chose for Potluck (« My account »): its URL, shown before the photo or emoji. */
+  image: string | null;
   canLogin: boolean;
   memory: boolean;
   parents: string[];
@@ -221,24 +223,13 @@ export interface LinkLoginResponse {
   group?: string;
   ok?: true;
 }
-/** POST /auth/start: sign in with the account's password, or with the code just sent (known: the account exists). */
-export interface StartResponse {
-  method: 'password' | 'code';
-  known?: boolean;
-  devCode?: string;
-}
+/** /auth/start, code, password, reset, reset-finish: descaps-common's signInApi (SignInStart, SignedIn, CodeSent). */
 /** GET /auth/invite: what a personal link invites to. */
 export interface InviteResponse {
   groupName: string;
   name: string;
 }
-/** GET /account: the account's confirmed addresses, those waiting for their code, and its password. */
-export interface AccountResponse {
-  emails: { email: string; primary: boolean }[];
-  pending: string[];
-  password: boolean;
-  needsEmail: boolean;
-}
+/** /account/…: « My account » is descaps-common's (accountApi); its answers are AccountPageView ('descaps-common/ui/account'). */
 /** POST /groups/create-request: the code was sent to this address with the group's own Resend settings. */
 export interface CreateCodeResponse extends CodeResponse {
   email: string;
@@ -272,11 +263,6 @@ export interface CodeBody extends EmailBody {
 }
 export interface TokenBody {
   token?: string;
-}
-/** Signing in or up, a reset, a new password, an added address: each route reads its own fields. */
-export interface AccountBody extends CodeBody {
-  password?: string;
-  current?: string;
 }
 /** Accepting a personal link: the token, and which confirmed address the member gets (the primary one by default). */
 export interface InviteBody extends TokenBody, EmailBody {}

@@ -27,14 +27,18 @@ With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A s
 
 Anyone can create an account, here or in another descaps.ca app (Pigeon, Popote): the account is shared, its code is in [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) and its tables are in this app's database. You enter your email, then either a password or a 6-digit code sent by email (valid 10 minutes). A new account can choose a password right away, or later in **👤 Me → My account**. Once an account has a password, it signs in with it on every device and no code is offered any more. A forgotten password is recovered with an emailed code, which only sets a new one: it never signs in, and it ends every open session.
 
+The sign-in form is descaps-common's, the same in Pigeon and Popote, in Potluck's look (`mountSignIn` from `descaps-common/ui/signin`, mounted by `src/ui/login.ts`): the address (the last one this browser used is prefilled), then its password or a code, with the strength hint under a new password, « Forgot password », « Use another address » and « Send the code again ». Potluck adds the note above it (an invitation, creating a group, another app waiting) and what follows signing in (accepting a personal link, the page that asked, going back to the other app). Its server is descaps-common's `signInApi`, on Potluck's routes `/api/auth/start`, `code`, `password`, `reset` and `reset-finish` (`server/login.ts`), with Potluck's own session cookie and emails. A language change reloads the page: the form starts again at the address, the address kept.
+
 **Signing in never makes anyone a member of a group.** A person is a member of a group when one of their account's **confirmed** addresses is the email of an active member of that group. **My account** lists the addresses: you add one, it counts once confirmed with the code it receives, and you can make it the main one or remove it.
+
+**My account** (👤 Me → My account) is descaps-common's page, the same in Pigeon and Popote, drawn in Potluck's look inside its dialog (`mountAccountPage` from `descaps-common/ui/account`, `src/ui/account.ts`): the addresses, the password (with a strength hint), the language, the account's images (up to 6; one default, and « the image used here » for Potluck) and « Sign out of all my devices ». Its server is descaps-common's `accountApi`, mounted on `/api/account` (`server/login.ts`); its texts are descaps-common's, in the 12 languages. Choosing a language in it reloads the page in that language and opens the dialog again.
 
 - **Personal link**: in **Organize → Members**, the 🔗 button creates a member's link. It only serves the first access: whoever opens it signs in or creates their account, and the confirmed address they use becomes the member's email. The link then no longer works; a new one can be made when needed, which cancels the old one. Older ties made by a link before this change, without an email, keep their access, and the app asks those people to add an address.
 - **Creating a group** needs a signed-in account with a confirmed address (see [Emails](#emails-optional-each-group-has-its-own-resend-setup)).
 
-The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, and **My account** can sign out every other device. **👤 Me → Sign out** ends the session in every app of descaps.ca (descaps-common's `signOut`: the session row goes, and the cookie is removed for the whole domain and for this host), so another account can sign in. The same menu lists the other apps that share sign-in (Pigeon, Popote, from `descaps-common/apps`): they open signed in, in the same tab. The sign-in page lists them quietly at its foot.
+The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, **👤 Me → Sign out my other devices** ends every other session, and **My account → Sign out of all my devices** ends them all, this one included. **👤 Me → Sign out** ends the session in every app of descaps.ca (descaps-common's `signOut`: the session row goes, and the cookie is removed for the whole domain and for this host), so another account can sign in. The same menu lists the other apps that share sign-in (Pigeon, Popote, from `descaps-common/apps`): they open signed in, in the same tab. The sign-in page lists them quietly at its foot.
 
-- Passwords are hashed with PBKDF2-SHA-256 (WebCrypto, 100,000 iterations, a salt per account, the count kept with the hash). Codes are kept as an HMAC under the `ACCOUNTS_SECRET` secret, session tokens as their SHA-256 hash: nothing is stored in the clear.
+- A new password has 12 characters at least, is not built on the person's address, an app's name or a common word, and is not a known breached one (descaps-common's rules). Passwords are hashed with PBKDF2-SHA-256 (WebCrypto, 100,000 iterations, a salt per account, the count kept with the hash), over an HMAC of the password under a key derived from `ACCOUNTS_SECRET` (since descaps-common 1.5.0; older hashes are upgraded at the next sign-in). Codes are kept as an HMAC under the `ACCOUNTS_SECRET` secret, session tokens as their SHA-256 hash: nothing is stored in the clear.
 - A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address, and 90 account emails a day. A password accepts 10 wrong tries per 15 minutes per email (30 per IP address).
 - The session token is in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The API only accepts JSON, which blocks forms from other sites.
 - Every request checks that the person is an active member of the requested group, and that the dish, meal, category or member concerned belongs to that group.
@@ -46,7 +50,7 @@ The device then stays signed in for 6 months. For another device: **👤 Me → 
 - **Sub-groups** (Organize → Sub-groups): parts of the group, each with its own name ("The Gagnons", "The hockey team"), for example one household in a blended family, or the friends among the relatives. A person can be in several sub-groups. The database keeps its original names (`families`, `member_families`), so Pigeon and Popote read them unchanged.
 - **A meal's guests** (Organize → This meal → Guests): the whole group (future members included), some sub-groups, or some people (start from the current list and tick or untick). For a past meal, this list is who was there (This meal → Present, ✏️ to change it, including former members and those in memoriam 🕊️); "Who brings what" shows the same people. As soon as sub-groups or members change, the list of past meals is frozen: a newcomer never appears in meals from before they arrived. A member only sees the meals where they, or one of their children, are invited or were present. Organizers see everything.
 - **Theme**: a drop-down list; you only see the chosen theme.
-- **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for everyone (✏️). Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
+- **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for everyone (✏️). A member whose account has an image (**My account → Images**: the one chosen for Potluck, else the default) shows it instead of the member's photo or emoji; the others keep theirs. Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
 - **Feedback on dishes**: a legend above the menu explains the reactions; in "My dishes", the cook sees the feedback received and a tip about the quantity. "📬 Reminder: come see the menu" (Organize → This meal) sends an email inviting people to give their feedback, and to answer or suggest a dish if they have not yet.
 - **Past meals**: even when locked, everyone can edit their dishes (✏️ in "I'm bringing") to say what it really was; nobody can add or remove any.
 - **Private meal** (a checkbox in This meal): only its guests (and their parents), its organizers and the group's see it. Otherwise the whole group sees the meal, but only guests can bring a dish.
@@ -100,7 +104,13 @@ npm run db:local   # the tables, and the test group (made-up people) of test/fix
 npm run dev
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`), emails are not sent: the code shows under the field (sign in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
+A local database created before descaps-common 1.5.0 also needs its migration 0003 (or delete `.wrangler/` and run `npm run db:local` again):
+
+```bash
+npx wrangler d1 execute potluck --local --file node_modules/descaps-common/migrations/0003-account-center.sql
+```
+
+Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`; add `BREACH_CHECK=0` to skip the breached-password check, which the tests do), emails are not sent: the code shows under the field (sign in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -111,7 +121,7 @@ npm test
 npm run typecheck
 ```
 
-The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, and shared accounts (sign-up by code or password, reset, added addresses, personal links, old link-only ties, group creation). They also run on GitHub for every PR.
+The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, shared accounts (sign-up by code or password through the shared form's routes, reset, added addresses, personal links, old link-only ties, group creation), « My account » on `/api/account` (401 without a session, its view, an image served without a session) and members' account images (shown instead of the avatar, the others keeping theirs). They also run on GitHub for every PR.
 
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 
@@ -145,6 +155,18 @@ descaps-common 1.3.0 adds shared accounts (passwords, confirmed addresses, codes
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+descaps-common 1.5.0 (« My account », account images, peppered passwords) adds `accounts.pw_ver`, `accounts.image_id`, `account_images` and `account_app_images`. The migration only adds. Order: merge descaps-common#8 and tag v1.5.0, run the migration, then deploy Potluck, Pigeon and Popote one right after the other (until all three run 1.5.0, a password set or upgraded in one of them is refused by the others):
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0003-account-center.sql
+```
+
+**Optional, once, and only with the owner's go-ahead (not run yet):** after the migration and Potluck's deploy, members' photo avatars can be copied into their accounts' images (each distinct photo of an account's members, most recently seen first, 6 at most; the most recent becomes the default; running it again adds nothing; `members.avatar` is left as it is):
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/scripts/avatars-to-accounts.sql
 ```
 
 ### Account emails

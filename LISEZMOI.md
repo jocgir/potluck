@@ -27,14 +27,18 @@ Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon).
 
 N'importe qui peut créer un compte, ici ou dans une autre app de descaps.ca (Pigeon, Popote) : le compte est partagé, son code est dans [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) et ses tables dans la base de cette app. On entre son courriel, puis soit un mot de passe, soit un code à 6 chiffres reçu par courriel (valide 10 minutes). Un nouveau compte peut choisir un mot de passe tout de suite, ou plus tard dans **👤 Moi → Mon compte**. Dès qu'un compte a un mot de passe, il se connecte avec lui sur tous les appareils et aucun code n'est plus offert. Un mot de passe oublié se récupère avec un code reçu par courriel, qui sert seulement à en choisir un nouveau : il ne connecte jamais, et il ferme toutes les sessions ouvertes.
 
+Le formulaire de connexion est celui de descaps-common, le même dans Pigeon et Popote, à la manière de Potluck (`mountSignIn` de `descaps-common/ui/signin`, monté par `src/ui/login.ts`) : l'adresse (la dernière utilisée dans ce navigateur est déjà remplie), puis son mot de passe ou un code, avec l'indice de solidité sous un nouveau mot de passe, « Mot de passe oublié », « Utiliser une autre adresse » et « Renvoyer le code ». Potluck ajoute la note au-dessus (une invitation, la création d'un groupe, une autre app qui attend) et la suite de la connexion (accepter un lien personnel, la page qui l'a demandée, le retour à l'autre app). Son serveur est le `signInApi` de descaps-common, sur les routes de Potluck `/api/auth/start`, `code`, `password`, `reset` et `reset-finish` (`server/login.ts`), avec le témoin de session et les courriels de Potluck. Un changement de langue recharge la page : le formulaire repart de l'adresse, l'adresse gardée.
+
 **Se connecter ne rend jamais membre d'un groupe.** Une personne est membre d'un groupe quand une des adresses **confirmées** de son compte est le courriel d'un membre actif de ce groupe. **Mon compte** liste les adresses : on en ajoute une, elle compte une fois confirmée par le code qu'elle reçoit, et on peut en faire la principale ou la retirer.
+
+**Mon compte** (👤 Moi → Mon compte) est la page de descaps-common, la même dans Pigeon et Popote, dessinée à la manière de Potluck dans sa fenêtre (`mountAccountPage` de `descaps-common/ui/account`, `src/ui/account.ts`) : les adresses, le mot de passe (avec un indice de solidité), la langue, les images du compte (jusqu'à 6 ; une par défaut, et « l'image utilisée ici » pour Potluck) et « Me déconnecter de tous mes appareils ». Son serveur est l'`accountApi` de descaps-common, monté sur `/api/account` (`server/login.ts`) ; ses textes sont ceux de descaps-common, dans les 12 langues. Choisir une langue dans cette page recharge la page dans cette langue et rouvre la fenêtre.
 
 - **Lien personnel** : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. Il ne sert qu'au premier accès : la personne qui l'ouvre se connecte ou crée son compte, et l'adresse confirmée qu'elle utilise devient le courriel du membre. Le lien ne fonctionne plus ensuite ; on peut en recréer un au besoin, ce qui annule l'ancien. Les liens faits avant ce changement, sans courriel, gardent leur accès, et l'app demande à ces personnes d'ajouter une adresse.
 - **Créer un groupe** demande un compte connecté avec une adresse confirmée (voir [Courriels](#courriels-facultatif--chaque-groupe-a-sa-propre-config-resend)).
 
-L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, et **Mon compte** peut déconnecter tous les autres appareils. **👤 Moi → Me déconnecter** ferme la session dans toutes les apps de descaps.ca (le `signOut` de descaps-common : la session est effacée, et le témoin retiré pour tout le domaine et pour cet hôte), pour qu'un autre compte puisse se connecter. Le même menu liste les autres apps qui partagent la connexion (Pigeon, Popote, tirées de `descaps-common/apps`) : elles s'ouvrent déjà connectées, dans le même onglet. La page de connexion les liste discrètement en bas.
+L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, **👤 Moi → Déconnecter mes autres appareils** ferme toutes les autres sessions, et **Mon compte → Me déconnecter de tous mes appareils** les ferme toutes, celle-ci comprise. **👤 Moi → Me déconnecter** ferme la session dans toutes les apps de descaps.ca (le `signOut` de descaps-common : la session est effacée, et le témoin retiré pour tout le domaine et pour cet hôte), pour qu'un autre compte puisse se connecter. Le même menu liste les autres apps qui partagent la connexion (Pigeon, Popote, tirées de `descaps-common/apps`) : elles s'ouvrent déjà connectées, dans le même onglet. La page de connexion les liste discrètement en bas.
 
-- Les mots de passe sont hachés avec PBKDF2-SHA-256 (WebCrypto, 100 000 itérations, un sel par compte, le nombre gardé avec l'empreinte). Les codes sont gardés sous forme de HMAC avec le secret `ACCOUNTS_SECRET`, les jetons de session sous forme d'empreinte SHA-256 : rien n'est gardé en clair.
+- Un nouveau mot de passe a au moins 12 caractères, n'est pas bâti sur l'adresse de la personne, le nom d'une app ou un mot courant, et n'est pas un mot de passe connu pour avoir fuité (les règles de descaps-common). Les mots de passe sont hachés avec PBKDF2-SHA-256 (WebCrypto, 100 000 itérations, un sel par compte, le nombre gardé avec l'empreinte), sur un HMAC du mot de passe avec une clé tirée d'`ACCOUNTS_SECRET` (depuis descaps-common 1.5.0 ; les anciennes empreintes sont refaites à la connexion suivante). Les codes sont gardés sous forme de HMAC avec le secret `ACCOUNTS_SECRET`, les jetons de session sous forme d'empreinte SHA-256 : rien n'est gardé en clair.
 - Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP, et 90 courriels de compte par jour. Un mot de passe accepte 10 essais ratés par 15 minutes par courriel (30 par adresse IP).
 - Le jeton de session est dans un témoin `HttpOnly`, `Secure` et `SameSite=Lax`. L'API n'accepte que du JSON, ce qui bloque les formulaires d'autres sites.
 - Chaque requête vérifie que la personne est un membre actif du groupe demandé, et que le plat, le repas, la catégorie ou le membre visé appartient bien à ce groupe.
@@ -46,7 +50,7 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Sous-groupes** (Organiser → Sous-groupes) : des parties du groupe, chacune avec son nom (« Les Gagnon », « L'équipe de hockey »), par exemple une maisonnée dans une famille recomposée, ou les amis parmi la parenté. Une personne peut faire partie de plusieurs sous-groupes. La base garde ses noms d'origine (`families`, `member_families`), pour que Pigeon et Popote les lisent sans changement.
 - **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certains sous-groupes, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les sous-groupes ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
 - **Thème** : une liste déroulante ; on ne voit que le thème choisi.
-- **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
+- **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Un membre dont le compte a une image (**Mon compte → Images** : celle choisie pour Potluck, sinon celle par défaut) l'affiche à la place de la photo ou de l'emoji du membre ; les autres gardent les leurs. Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
 - **Avis sur les plats** : une légende au-dessus du menu explique les réactions ; dans « Mes plats », le cuisinier voit les avis reçus et un conseil sur la quantité. « 📬 Rappel : venez voir le menu » (Organiser → Ce repas) envoie un courriel invitant à donner son avis, et à répondre ou proposer un plat si ce n'est pas fait.
 - **Repas passés** : même verrouillés, chacun peut modifier ses plats (✏️ dans « J'apporte ») pour préciser ce que c'était ; on ne peut ni en ajouter ni en retirer.
 - **Repas confidentiel** (case dans Ce repas) : seuls ses invités (et leurs parents), ses organisateurs et ceux du groupe le voient. Sinon, tout le groupe voit le repas, mais seuls les invités peuvent y apporter un plat.
@@ -100,7 +104,13 @@ npm run db:local   # les tables, et le groupe de test (personnes fictives) de te
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars`), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
+Une base locale créée avant descaps-common 1.5.0 a aussi besoin de sa migration 0003 (ou effacez `.wrangler/` et relancez `npm run db:local`) :
+
+```bash
+npx wrangler d1 execute potluck --local --file node_modules/descaps-common/migrations/0003-account-center.sql
+```
+
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars` ; ajoutez `BREACH_CHECK=0` pour sauter la vérification des mots de passe ayant fuité, comme les tests), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -111,7 +121,7 @@ npm test
 npm run typecheck
 ```
 
-Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, et comptes partagés (inscription par code ou mot de passe, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe). Ils roulent aussi sur GitHub à chaque PR.
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, comptes partagés (inscription par code ou mot de passe par les routes du formulaire partagé, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe), « Mon compte » sur `/api/account` (401 sans session, sa vue, une image servie sans session) et les images de compte des membres (affichées à la place de l'avatar, les autres gardant le leur). Ils roulent aussi sur GitHub à chaque PR.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
@@ -145,6 +155,18 @@ descaps-common 1.3.0 ajoute les comptes partagés (mots de passe, adresses confi
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+descaps-common 1.5.0 (« Mon compte », images de compte, mots de passe poivrés) ajoute `accounts.pw_ver`, `accounts.image_id`, `account_images` et `account_app_images`. La migration ne fait qu'ajouter. Ordre : fusionner descaps-common#8 et poser l'étiquette v1.5.0, lancer la migration, puis déployer Potluck, Pigeon et Popote l'une juste après l'autre (tant que les trois n'ont pas la 1.5.0, un mot de passe choisi ou refait dans l'une est refusé par les autres) :
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0003-account-center.sql
+```
+
+**Facultatif, une seule fois, et seulement avec l'accord du propriétaire (pas encore lancé) :** après la migration et le déploiement de Potluck, les photos des membres peuvent être copiées dans les images de leurs comptes (chaque photo distincte des membres d'un compte, le plus récemment vu d'abord, 6 au plus ; la plus récente devient celle par défaut ; le relancer n'ajoute rien ; `members.avatar` reste tel quel) :
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/scripts/avatars-to-accounts.sql
 ```
 
 ### Courriels de compte

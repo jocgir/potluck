@@ -1,74 +1,47 @@
-// The account dialog: its addresses (each one counts once confirmed by a code; groups go by them) and its password.
-import type { AccountBody, AccountResponse, CodeBody, CodeResponse, EmailBody, MeResponse, Ok } from '../../shared/api.ts';
-import { $, h, toast } from './dom.ts';
-import { api, fail, post } from './api.ts';
+// The account dialog: « My account », descaps-common's page (addresses, password, language, images, signing out of
+// every device), drawn in Potluck's look inside #accountDlg. Its texts are descaps-common's; its server is accountApi,
+// mounted on /api/account.
+import type { MeResponse } from '../../shared/api.ts';
+import { mountAccountPage } from 'descaps-common/ui/account';
+import { $, toast } from './dom.ts';
+import { api, fail } from './api.ts';
 import { S } from './state.ts';
-import { t } from './i18n.ts';
+import { choice } from './i18n.ts';
+import { showLogin } from './login.ts';
 
-let confirming = '';
-function render(a: AccountResponse): void {
-  $('#accEmails').innerHTML = a.emails.length ? a.emails.map(e => `<div class="spread gap-8">
-      <span><b>${h(e.email)}</b> ${e.primary ? `<span class="pill sec">${h(t('account.primary'))}</span>` : ''}</span>
-      ${e.primary ? '' : `<span class="row gap-6"><button type="button" class="btn ghost sm" data-primary="${h(e.email)}">${h(t('account.makePrimary'))}</button>
-        <button type="button" class="btn ghost sm" data-remove="${h(e.email)}">${h(t('common.remove'))}</button></span>`}</div>`).join('')
-    + a.pending.map(p => `<div class="spread gap-8"><span class="muted">${h(p)} · ${h(t('account.waiting'))}</span>
-      <button type="button" class="btn ghost sm" data-code="${h(p)}">${h(t('account.enterCode'))}</button></div>`).join('')
-    : `<p class="banner m-0">${h(t('account.noEmail'))}</p>`;
-  $('#accPwState').textContent = t(a.password ? 'account.hasPassword' : 'account.noPassword');
-  $('#accCurrentBox').hidden = !a.password;
-  $('#accPwBtn').textContent = t(a.password ? 'account.changePassword' : 'account.setPassword');
-  $<HTMLInputElement>('#accCurrent').value = ''; $<HTMLInputElement>('#accPassword').value = '';
-}
-async function refresh(r?: AccountResponse): Promise<void> {
-  render(r ?? await api<AccountResponse>('account'));
-  S.me = await api<MeResponse>('me').catch(() => S.me);
-}
-function askCode(email: string, devCode?: string): void {
-  confirming = email;
-  $('#accConfirmFor').textContent = t('account.codeSentTo', { email });
-  $('#accDev').hidden = !devCode; $('#accDev').textContent = devCode ? t('login.devCode', { code: devCode }) : '';
-  $<HTMLInputElement>('#accCode').value = '';
-  $('#accConfirm').hidden = false; $('#accCode').focus();
-}
+// After a language change (its own language menu), the page reloads in the new language: it opens the dialog again.
+const REOPEN = 'reopenAccount';
+let page: Awaited<ReturnType<typeof mountAccountPage>> | null = null;
+
 export async function openAccount(): Promise<void> {
-  $('#accConfirm').hidden = true; $<HTMLInputElement>('#accNew').value = '';
-  try { await refresh(); } catch (e) { fail(e); return; }
-  $<HTMLDialogElement>('#accountDlg').showModal();
+  const dlg = $<HTMLDialogElement>('#accountDlg');
+  page?.destroy(); page = null;
+  try {
+    page = await mountAccountPage($('#accPage'), {
+      api: '/api/account',
+      lang: choice,
+      title: false,
+      classes: {
+        heading: 'acc-h', button: 'btn sm', secondary: 'btn ghost sm', small: 'btn ghost sm',
+        label: 'f', hint: 'hint', error: 'acc-err', notice: 'banner', tag: 'pill sec'
+      },
+      // Potluck's API helper: its errors in the person's language, a 401 shows the login screen.
+      request: <T>(method: 'GET' | 'POST', url: string, body?: unknown) => api<T, object>(url.replace(/^\/api\//, ''), { method, body: body as object | undefined }),
+      notify: (text, error) => toast(text, error),
+      // The primary address, the password and « needs an address » are also in the session's view.
+      onChange: () => { void api<MeResponse>('me').then(me => { S.me = me; }, () => {}); },
+      onSignedOut: () => { dlg.close(); S.me = null; S.st = null; S.gid = null; location.hash = '#/'; void showLogin(); }
+    });
+  } catch (e) { fail(e); return; }
+  if (!dlg.open) dlg.showModal();
 }
-$('#accEmails').onclick = async e => {
-  const b = (e.target as Element).closest('button');
-  if (!b) return;
-  try {
-    if (b.dataset.primary) await refresh(await post<AccountResponse, EmailBody>('account/emails/primary', { email: b.dataset.primary }));
-    if (b.dataset.remove && confirm(t('account.confirmRemove', { email: b.dataset.remove })))
-      await refresh(await post<AccountResponse, EmailBody>('account/emails/remove', { email: b.dataset.remove }));
-    if (b.dataset.code) askCode(b.dataset.code);
-  } catch (err) { fail(err); }
-};
-$('#accAdd').onsubmit = async e => {
-  e.preventDefault();
-  const email = $<HTMLInputElement>('#accNew').value.trim().toLowerCase();
-  try {
-    const r = await post<CodeResponse, EmailBody>('account/emails', { email });
-    $<HTMLInputElement>('#accNew').value = '';
-    await refresh();
-    askCode(email, r.devCode);
-  } catch (err) { fail(err); }
-};
-$('#accCode').oninput = e => { if ((e.target as HTMLInputElement).value.replace(/\D/g, '').length === 6) $<HTMLFormElement>('#accConfirm').requestSubmit(); };
-$('#accConfirm').onsubmit = async e => {
-  e.preventDefault();
-  try {
-    await refresh(await post<AccountResponse, CodeBody>('account/emails/confirm', { email: confirming, code: $<HTMLInputElement>('#accCode').value }));
-    $('#accConfirm').hidden = true;
-    toast(t('account.confirmed', { email: confirming }));
-  } catch (err) { fail(err); $<HTMLInputElement>('#accCode').select(); }
-};
-$('#accPw').onsubmit = async e => {
-  e.preventDefault();
-  try {
-    await post<Ok, AccountBody>('account/password', { current: $<HTMLInputElement>('#accCurrent').value || undefined, password: $<HTMLInputElement>('#accPassword').value });
-    await refresh();
-    toast(t('account.passwordSaved'));
-  } catch (err) { fail(err); }
-};
+$('#accountDlg').addEventListener('close', () => { page?.destroy(); page = null; });
+
+// setLang (i18n.ts) announces the reload: if the dialog is open, it opens again in the new language.
+window.addEventListener('pl:langreload', () => { if ($<HTMLDialogElement>('#accountDlg').open) sessionStorage.setItem(REOPEN, '1'); });
+/** Once signed in (S.me), opens the dialog again if it was open when the language changed. */
+export function reopenAccount(): void {
+  if (!sessionStorage.getItem(REOPEN)) return;
+  sessionStorage.removeItem(REOPEN);
+  if (S.me) void openAccount();
+}

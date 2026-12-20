@@ -26,6 +26,7 @@
 //   SITES           this app's addresses on COOKIE_DOMAIN, comma-separated
 //   DEV=1           local only: emails of platform_mail groups and the "simulated" key are not sent;
 //                   the code is shown on screen
+//   BREACH_CHECK=0  tests only, with DEV=1: skips the breached-password check (a web service)
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
@@ -84,11 +85,11 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     const [a, b, c, d, e] = parts;
 
     if (a === 'auth') {
-      if (b === 'start' && method === 'POST') return await login.start(env, req, body, lang);
-      if (b === 'code' && method === 'POST') return await login.code(env, req, body);
-      if (b === 'password' && method === 'POST') return await login.password(env, req, body);
-      if (b === 'reset' && method === 'POST') return await login.reset(env, req, body);
-      if (b === 'reset-finish' && method === 'POST') return await login.resetFinish(env, body);
+      // Signing in and up: descaps-common's signInApi (the shared form's server).
+      if (['start', 'code', 'password', 'reset', 'reset-finish'].includes(b) && !c) {
+        const res = await login.signIn(env, req, b, body, lang);
+        if (res) return res;
+      }
       if (b === 'invite' && method === 'GET') return await login.showInvite(env, req);
       if (b === 'device' && method === 'POST') return await login.useDeviceLink(env, req, body);
       if (b === 'share' && method === 'GET') return await login.shareSession(env, req);

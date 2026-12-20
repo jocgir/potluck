@@ -27,7 +27,7 @@ export async function openAccount(): Promise<void> {
       },
       // Potluck's API helper: its errors in the person's language, a 401 shows the login screen.
       request: <T>(method: 'GET' | 'POST', url: string, body?: unknown) => api<T, object>(url.replace(/^\/api\//, ''), { method, body: body as object | undefined }),
-      notify: text => toast(text),
+      notify: (text, error) => toast(text, error),
       // The primary address, the password and « needs an address » are also in the session's view.
       onChange: () => { void api<MeResponse>('me').then(me => { S.me = me; }, () => {}); },
       onSignedOut: () => { dlg.close(); S.me = null; S.st = null; S.gid = null; location.hash = '#/'; void showLogin(); }

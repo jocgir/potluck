@@ -5,10 +5,10 @@ import { SESSION_DAYS, rid, json, fail, sha256, safeReturn, redirect, sessionCoo
 import { appName, mailShell } from './mail.ts';
 import { newSession, currentUser, emailLang, accounts } from './session.ts';
 import {
-  accountMail, sendAccountMail, startSignIn, finishSignIn, passwordSignIn, startReset, finishReset, invitation,
-  acceptInvitation, signOut, endSessions, accountApi, type CodePurpose, type Lang
+  accountMail, sendAccountMail, invitation, acceptInvitation, signOut, endSessions, accountApi, signInApi,
+  type CodePurpose, type Lang
 } from 'descaps-common';
-import type { Env, User, DeviceLinkRow, AccountBody, InviteBody, TokenBody } from './types.ts';
+import type { Env, User, DeviceLinkRow, InviteBody, TokenBody } from './types.ts';
 
 const ip = (req: Request): string | null => req.headers.get('cf-connecting-ip');
 /** Emails a code in Potluck's look (or Menu de Noël's), with the descaps-wide key. Locally, the code comes back. */
@@ -21,38 +21,26 @@ async function mailCode(env: Env, req: Request, to: string, code: string, purpos
 
 // ---------- signing in, signing up ----------
 
-/** POST /auth/start { email }: an account with a password answers { method: 'password' }; any other address, known
- *  or new, gets a code ({ method: 'code', known }). `auth/request` is its name in earlier versions. */
-export async function start(env: Env, req: Request, body: AccountBody, lang: Lang): Promise<Response> {
-  const r = await startSignIn(accounts(env), { email: body.email, ip: ip(req) });
-  if (r.method === 'password') return json({ method: 'password' });
-  return json({ method: 'code', known: r.known, ...(await mailCode(env, req, r.email, r.code, 'signin', r.known ? await emailLang(env, req, r.email) : lang)) });
-}
-/** POST /auth/code { email, code, password? }: signs in, or creates the account (with a password if one is chosen).
- *  `auth/verify` is its name in earlier versions. */
-export async function code(env: Env, req: Request, body: AccountBody): Promise<Response> {
-  const r = await finishSignIn(accounts(env), { email: body.email, code: body.code, password: body.password });
-  const sess = await newSession(env, req, r.accountId);
-  await sess.stmt.run();
-  return json({ ok: true, created: r.created }, 200, { 'set-cookie': sess.cookie });
-}
-/** POST /auth/password { email, password }. */
-export async function password(env: Env, req: Request, body: AccountBody): Promise<Response> {
-  const r = await passwordSignIn(accounts(env), { email: body.email, password: body.password, ip: ip(req) });
-  const sess = await newSession(env, req, r.accountId);
-  await sess.stmt.run();
-  return json({ ok: true }, 200, { 'set-cookie': sess.cookie });
-}
-/** POST /auth/reset { email }: a code to choose a new password, if the address has an account with one. The answer
- *  is the same either way. */
-export async function reset(env: Env, req: Request, body: AccountBody): Promise<Response> {
-  const r = await startReset(accounts(env), { email: body.email, ip: ip(req) });
-  return json({ ok: true, ...(r ? await mailCode(env, req, r.email, r.code, 'reset', await emailLang(env, req, r.email)) : {}) });
-}
-/** POST /auth/reset-finish { email, code, password }: the new password. Nobody is signed in by it. */
-export async function resetFinish(env: Env, body: AccountBody): Promise<Response> {
-  await finishReset(accounts(env), { email: body.email, code: body.code, password: body.password });
-  return json({ ok: true });
+/** POST /auth/start, /auth/code, /auth/password, /auth/reset and /auth/reset-finish: descaps-common's signInApi, the
+ *  server of the shared sign-in form (descaps-common/ui/signin). `step` is the route's name here ('reset-finish' is its
+ *  '/reset/finish'); `auth/request` and `auth/verify`, names of earlier versions, are routed as start and code.
+ *  - start { email }: { method: 'password' } for an account with a password; else a code, { method: 'code', known }
+ *  - code { email, code, password? }: signs in, or creates the account (with a password if one is chosen); { created }
+ *  - password { email, password }
+ *  - reset { email }: a code to choose a new password, if the address has an account with one (the same answer either way)
+ *  - reset-finish { email, code, password }: the new password; nobody is signed in by it, every session ends
+ *  Codes are emailed in Potluck's look: in the account's language for a known address, else the request's. The session
+ *  is Potluck's own (newSession: its cookie, SESSION_DAYS), shared with the domain by the router. */
+export function signIn(env: Env, req: Request, step: string, body: Record<string, unknown>, lang: Lang): Promise<Response | null> {
+  return signInApi(accounts(env), req, {
+    path: '/' + (step === 'reset-finish' ? 'reset/finish' : step), body, domain: env.COOKIE_DOMAIN, ip: ip(req),
+    sendCode: async (purpose, to, code, known) => mailCode(env, req, to, code, purpose, known ? await emailLang(env, req, to) : lang),
+    startSession: async accountId => {
+      const sess = await newSession(env, req, accountId);
+      await sess.stmt.run();
+      return [sess.cookie];
+    }
+  });
 }
 /** POST /auth/logout: this browser's session ends, in every app of descaps.ca (descaps-common's signOut: the session
  *  rows go, and the cookie is removed for the whole domain and for this host), so another account can sign in. */

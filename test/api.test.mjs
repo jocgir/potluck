@@ -17,7 +17,7 @@ before(async () => {
   for (const file of ['node_modules/descaps-common/schema.sql', 'test/fixture.sql'])
     wrangler('d1', 'execute', 'potluck', '--local', '--persist-to', DIR, '--file', file);
   server = spawn('npx', ['wrangler', 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', DIR,
-    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--binding', 'ACCOUNTS_SECRET=test', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--binding', 'ACCOUNTS_SECRET=test', '--binding', 'BREACH_CHECK=0', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/')).ok) return; } catch {}
     await new Promise(r => setTimeout(r, 250));

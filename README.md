@@ -27,6 +27,8 @@ With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A s
 
 Anyone can create an account, here or in another descaps.ca app (Pigeon, Popote): the account is shared, its code is in [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) and its tables are in this app's database. You enter your email, then either a password or a 6-digit code sent by email (valid 10 minutes). A new account can choose a password right away, or later in **👤 Me → My account**. Once an account has a password, it signs in with it on every device and no code is offered any more. A forgotten password is recovered with an emailed code, which only sets a new one: it never signs in, and it ends every open session.
 
+The sign-in form is descaps-common's, the same in Pigeon and Popote, in Potluck's look (`mountSignIn` from `descaps-common/ui/signin`, mounted by `src/ui/login.ts`): the address (the last one this browser used is prefilled), then its password or a code, with the strength hint under a new password, « Forgot password », « Use another address » and « Send the code again ». Potluck adds the note above it (an invitation, creating a group, another app waiting) and what follows signing in (accepting a personal link, the page that asked, going back to the other app). Its server is descaps-common's `signInApi`, on Potluck's routes `/api/auth/start`, `code`, `password`, `reset` and `reset-finish` (`server/login.ts`), with Potluck's own session cookie and emails. A language change reloads the page: the form starts again at the address, the address kept.
+
 **Signing in never makes anyone a member of a group.** A person is a member of a group when one of their account's **confirmed** addresses is the email of an active member of that group. **My account** lists the addresses: you add one, it counts once confirmed with the code it receives, and you can make it the main one or remove it.
 
 **My account** (👤 Me → My account) is descaps-common's page, the same in Pigeon and Popote, drawn in Potluck's look inside its dialog (`mountAccountPage` from `descaps-common/ui/account`, `src/ui/account.ts`): the addresses, the password (with a strength hint), the language, the account's images (up to 6; one default, and « the image used here » for Potluck) and « Sign out of all my devices ». Its server is descaps-common's `accountApi`, mounted on `/api/account` (`server/login.ts`); its texts are descaps-common's, in the 12 languages. Choosing a language in it reloads the page in that language and opens the dialog again.
@@ -108,7 +110,7 @@ A local database created before descaps-common 1.5.0 also needs its migration 00
 npx wrangler d1 execute potluck --local --file node_modules/descaps-common/migrations/0003-account-center.sql
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`), emails are not sent: the code shows under the field (sign in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
+Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`; add `BREACH_CHECK=0` to skip the breached-password check, which the tests do), emails are not sent: the code shows under the field (sign in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -119,7 +121,7 @@ npm test
 npm run typecheck
 ```
 
-The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, shared accounts (sign-up by code or password, reset, added addresses, personal links, old link-only ties, group creation), « My account » on `/api/account` (401 without a session, its view, an image served without a session) and members' account images (shown instead of the avatar, the others keeping theirs). They also run on GitHub for every PR.
+The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, shared accounts (sign-up by code or password through the shared form's routes, reset, added addresses, personal links, old link-only ties, group creation), « My account » on `/api/account` (401 without a session, its view, an image served without a session) and members' account images (shown instead of the avatar, the others keeping theirs). They also run on GitHub for every PR.
 
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 

@@ -6,9 +6,11 @@ import { pickLang } from 'descaps-common/i18n';
 import type { Env, User, Ctx, ViewerCtx, MemberRow, GroupRow } from './types.ts';
 
 /** The descaps-wide account code's settings: the shared database (Potluck's own) and ACCOUNTS_SECRET, which every app
- *  of descaps.ca holds. A local run (DEV=1) may go without the secret. */
+ *  of descaps.ca holds. A local run (DEV=1) may go without the secret, and the tests (DEV=1 and BREACH_CHECK=0) skip
+ *  the breached-password check, which asks a web service; it always runs otherwise. */
 export const accounts = (env: Env): AccountsConfig =>
-  accountsConfig(env.DB, env.ACCOUNTS_SECRET || (env.DEV === '1' ? 'dev-only-secret' : undefined), env.DEV === '1');
+  accountsConfig(env.DB, env.ACCOUNTS_SECRET || (env.DEV === '1' ? 'dev-only-secret' : undefined), env.DEV === '1',
+    { breachCheck: !(env.DEV === '1' && env.BREACH_CHECK === '0') });
 /** The signed-in account (descaps-common's session lookup: an expired session is deleted, a live one extended daily). */
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
   const a = await sessionAccount(env.DB, req);

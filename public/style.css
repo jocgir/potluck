@@ -234,6 +234,12 @@ body.sorting{user-select:none;-webkit-user-select:none}
 /* ---------- login ---------- */
 .login{max-width:440px;margin:6vh auto 40px;padding:0 18px}
 .login .card{padding:28px}
+/* The sign-in form (descaps-common's, in #signIn): a full-width main button, no empty error banner, the links apart. */
+#signIn button[type=submit]{width:100%;margin-top:14px}
+#signIn .ap-error:empty{display:none}
+#signIn .ap-error{margin:14px 0 0}
+#signIn .si-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+#signIn .si-note{margin:0 0 14px}
 .codeIn{font-size:30px!important;letter-spacing:10px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
 
 dialog{border:0;border-radius:20px;padding:0;max-width:min(520px,calc(100vw - 24px));width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}

@@ -10,6 +10,8 @@ export interface Env {
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
   DEV?: string;
+  /** Tests only, with DEV=1: '0' skips the breached-password check (no network). */
+  BREACH_CHECK?: string;
   COOKIE_DOMAIN?: string;
   SITES?: string;          // the app's addresses on COOKIE_DOMAIN, comma-separated
   ACCOUNTS_SECRET?: string; // shared by every app of descaps.ca: decrypts the account mail key, keys the codes' hashes
@@ -143,4 +145,4 @@ export interface ViewerCtx {
 
 // ---------- request bodies ----------
 // What the UI sends, shared with it: see shared/api.ts.
-export type { EmailBody, CodeBody, TokenBody, AccountBody, InviteBody, NewGroupBody, CreateRequestBody, DishBody, ReactBody, OwnersBody, PresentsBody, MemberBody, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from '../shared/api.ts';
+export type { EmailBody, CodeBody, TokenBody, InviteBody, NewGroupBody, CreateRequestBody, DishBody, ReactBody, OwnersBody, PresentsBody, MemberBody, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from '../shared/api.ts';

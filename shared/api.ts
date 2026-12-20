@@ -223,12 +223,7 @@ export interface LinkLoginResponse {
   group?: string;
   ok?: true;
 }
-/** POST /auth/start: sign in with the account's password, or with the code just sent (known: the account exists). */
-export interface StartResponse {
-  method: 'password' | 'code';
-  known?: boolean;
-  devCode?: string;
-}
+/** /auth/start, code, password, reset, reset-finish: descaps-common's signInApi (SignInStart, SignedIn, CodeSent). */
 /** GET /auth/invite: what a personal link invites to. */
 export interface InviteResponse {
   groupName: string;
@@ -268,10 +263,6 @@ export interface CodeBody extends EmailBody {
 }
 export interface TokenBody {
   token?: string;
-}
-/** Signing in or up, a reset: each route reads its own fields. */
-export interface AccountBody extends CodeBody {
-  password?: string;
 }
 /** Accepting a personal link: the token, and which confirmed address the member gets (the primary one by default). */
 export interface InviteBody extends TokenBody, EmailBody {}

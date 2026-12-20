@@ -152,7 +152,7 @@ npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migr
 Les codes de connexion, confirmations d'adresse et mots de passe oubliés partent avec une seule clé Resend pour tout descaps, gardée chiffrée (avec `ACCOUNTS_SECRET`) dans la table `descaps_settings`, pour que Pigeon et Popote s'en servent aussi. Pour l'enregistrer ou la changer (une fois, après la migration) :
 
 ```bash
-ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.mjs > /tmp/account-mail.sql
 npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 

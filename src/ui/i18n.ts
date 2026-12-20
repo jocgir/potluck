@@ -4,16 +4,20 @@
 // The texts are locales/ui/<lang>.json, in ICU MessageFormat. The bundle carries none of them: the current language's
 // catalog (and the fallbacks: English, then French, the source) are separate chunks, loaded here before any other module runs.
 import type { LangBody } from '../../shared/api.ts';
-import { createI18n, formatList, LANG_NAMES, LANGS, langCookie, locale as localeOf, pageLang, SOURCE_LANG, type Lang, type Params } from 'descaps-common/i18n';
+import { createI18n, formatList, langCookie, langOf, locale as localeOf, pageChoice, SOURCE_LANG, type Lang, type LangChoice, type Params } from 'descaps-common/i18n';
+import { bindLangPickers, langPicker } from 'descaps-common/ui';
 import { htmlMessage } from '../../shared/html.ts';
 import type fr from '../../locales/ui/fr.json';
 
 export type UiKey = keyof typeof fr;
 type Catalog = Record<UiKey, string>;
 
-export const lang: Lang = pageLang(document.cookie, navigator.languages);
+/** The page's choice: a language, or a language in a region (fr-FR: French texts, dates and numbers as in France). */
+export const choice: LangChoice = pageChoice(document.cookie, navigator.languages);
+/** The page's language, whose catalogs it shows. */
+export const lang: Lang = langOf(choice);
 /** The BCP 47 locale: for Intl, sorting and `<html lang>`. */
-export const locale = localeOf(lang);
+export const locale = localeOf(choice);
 
 // The build bundles JSON as text (scripts/build-ui.mjs).
 const load = async (l: Lang): Promise<Catalog> => JSON.parse((await import(`../../locales/ui/${l}.json`)).default);
@@ -23,17 +27,17 @@ const loaded = await Promise.all(wanted.map(load));
 const i18n = createI18n<UiKey>(Object.fromEntries(wanted.map((l, i) => [l, loaded[i]])) as { fr: Catalog });
 
 /** A text of the page, in its language (English, then French, when the language lacks it). */
-export const t = (key: UiKey, params?: Params): string => i18n.t(lang, key, params);
+export const t = (key: UiKey, params?: Params): string => i18n.t(choice, key, params);
 /** A text as HTML: escaped, except the values given in `html`, which are already HTML (e.g. `<b>…</b>`). */
 export const tHtml = (key: UiKey, html: Record<string, string>, params?: Params): string => htmlMessage(p => t(key, p), html, params);
 /** "A, B and C" in the page's language. */
-export const listOf = (items: readonly string[]): string => formatList(lang, items);
+export const listOf = (items: readonly string[]): string => formatList(choice, items);
 /** Whether a key exists (for keys built from data: a theme, a status, a tag). */
 export const has = (key: string): key is UiKey => i18n.has(key);
 
-/** Switches the language: the server sets the cookie (for the whole domain) and, when logged in, keeps it on the account;
- * then the page reloads in it. */
-export async function setLang(l: Lang): Promise<void> {
+/** Switches the language: the server sets the cookie (for the whole domain) and, when logged in, keeps the language
+ * (fr for fr-FR) on the account; then the page reloads in it. */
+export async function setLang(l: LangChoice): Promise<void> {
   try {
     const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l } satisfies LangBody) });
     if (!r.ok) throw new Error(String(r.status));
@@ -46,11 +50,10 @@ export function translatePage(root: ParentNode = document): void {
   document.documentElement.lang = locale;
   document.title = t('page.title');
   document.querySelector('meta[name=description]')?.setAttribute('content', t('page.description'));
-  for (const sel of root.querySelectorAll<HTMLSelectElement>('select[data-lang-menu]')) {
-    sel.replaceChildren(...LANGS.map(l => Object.assign(new Option(LANG_NAMES[l], l, l === lang, l === lang), { lang: localeOf(l) })));
-    sel.setAttribute('aria-label', t('lang.label'));
-    sel.title = t('lang.label');
-    sel.onchange = () => setLang(sel.value as Lang);
+  // The language menus (descaps-common/ui): each language with its flag, and its regions. data-lang-menu holds the
+  // button's classes (the app's look).
+  for (const [i, box] of [...root.querySelectorAll<HTMLElement>('[data-lang-menu]')].entries()) {
+    box.innerHTML = langPicker(choice, { label: t('lang.label'), name: `lang${i}`, className: box.dataset.langMenu ?? '' });
   }
   const text = (el: Element, attr: string) => t(el.getAttribute(attr) as UiKey);
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = text(el, 'data-i18n');
@@ -59,11 +62,12 @@ export function translatePage(root: ParentNode = document): void {
 }
 // The page's own texts are filled before any other module reads or changes them.
 translatePage();
+bindLangPickers(l => setLang(l));
 /**
  * Once logged in (GET /api/me): when this browser has no language cookie, the account's choice wins over the browser's
  * languages. If it changes the page's language, it is set as this browser's choice too, and the page reloads in it.
  */
 export function adoptAccountLang(accountLang: string | null | undefined): void {
-  const wanted = pageLang(document.cookie, navigator.languages, accountLang);
-  if (wanted !== lang) void setLang(wanted);
+  const wanted = pageChoice(document.cookie, navigator.languages, accountLang);
+  if (wanted !== choice) void setLang(wanted);
 }

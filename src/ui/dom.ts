@@ -1,7 +1,7 @@
 // DOM helpers, local storage, toasts, dates and small text helpers.
 import { formatDate } from 'descaps-common/i18n';
 import { h } from '../../shared/html.ts';
-import { lang, locale, t } from './i18n.ts';
+import { choice, locale, t } from './i18n.ts';
 export { h };
 
 // ---------- helpers ----------
@@ -19,20 +19,20 @@ export function toast(msg: string, err?: boolean): void {
   t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 5000 : 2600);
 }
-export const fmtDate = (d: string | null | undefined): string => d ? formatDate(lang, d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
-export const shortDate = (d: string | null | undefined): string => d ? formatDate(lang, d, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const fmtDate = (d: string | null | undefined): string => d ? formatDate(choice, d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const shortDate = (d: string | null | undefined): string => d ? formatDate(choice, d, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 /** "today", "yesterday", "3 days ago", then the date. */
 export const ago = (iso: string | null | undefined): string => {
   if (!iso) return t('dates.never');
   const d = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
-  return d < 30 ? relative.format(-d, 'day') : formatDate(lang, iso, { day: 'numeric', month: 'short', year: 'numeric' });
+  return d < 30 ? relative.format(-d, 'day') : formatDate(choice, iso, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 /** The exact date and time of a login: "mer. 17 déc. à 14 h 32" or "Wed, Dec 17 at 2:32 p.m.", with the year if it is not this one. */
 export const lastSeen = (iso: string): string => {
   const y = new Date(iso).getFullYear() !== new Date().getFullYear();
-  const day = formatDate(lang, iso, { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
-  return t('dates.atTime', { day, time: formatDate(lang, iso, { hour: 'numeric', minute: '2-digit' }) });
+  const day = formatDate(choice, iso, { weekday: 'short', day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) });
+  return t('dates.atTime', { day, time: formatDate(choice, iso, { hour: 'numeric', minute: '2-digit' }) });
 };
 export const COLORS = ['#a3132b', '#1f5f3f', '#b7791f', '#6b3fa0', '#1c6e8c', '#b5476b', '#4d6b1f', '#8c4a1c'];
 export const colorOf = (s: unknown): string => COLORS[[...String(s)].reduce((a, c) => a + (c.codePointAt(0) as number), 0) % COLORS.length];

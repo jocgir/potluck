@@ -31,7 +31,7 @@
 
 import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { errorText } from '../../server/messages.ts';
-import { DEFAULT_LANG, isLang, langCookie, pickLang, type Lang } from 'descaps-common/i18n';
+import { DEFAULT_LANG, isLangChoice, langCookie, langOf, pickLang, type Lang } from 'descaps-common/i18n';
 import { setAccountLang } from 'descaps-common';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import * as login from '../../server/login.ts';
@@ -98,8 +98,9 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     // The language: for the whole domain, like the session. Works logged in or not; when logged in, it is also kept
     // on the account (setAccountLang), so it follows the person to another device and to Pigeon.
     if (a === 'lang' && !b && method === 'POST') {
-      if (!isLang(body.lang)) fail(400, 'unknownLang');
-      if (user) await setAccountLang(env.DB, user.id, body.lang);
+      // A regional choice (fr-FR) is kept in the cookie; the account keeps its language (fr).
+      if (!isLangChoice(body.lang)) fail(400, 'unknownLang');
+      if (user) await setAccountLang(env.DB, user.id, langOf(body.lang));
       return json({ ok: true, lang: body.lang }, 200, { 'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN) ?? undefined) });
     }
 

@@ -220,8 +220,9 @@ test('choosing the language sets the lang cookie, for any of the twelve language
     assert.equal(r.status, 200);
     assert.match(r.headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`));
   }
-  const bad = await choose('sv');
-  assert.equal(bad.status, 400);
+  for (const lang of ['fr-FR', 'en-GB', 'pt-PT']) assert.match((await choose(lang)).headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`), 'a regional choice');
+  assert.equal((await choose('sv')).status, 400);
+  assert.equal((await choose('fr-BE')).status, 400, 'a region not offered');
 });
 
 test('a meal is announced on the English route and on the French one', async () => {
@@ -261,6 +262,12 @@ test('a logged-in person\'s language is kept on their account and follows them t
   const anon = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'ko' }) });
   assert.equal(anon.status, 200);
   assert.equal((await call('me')).lang, 'ht');
+  // A regional choice (French of France): the cookie keeps the region, the account the language, and the API answers in French.
+  const r = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ lang: 'fr-FR' }) });
+  assert.deepEqual(await r.json(), { ok: true, lang: 'fr-FR' });
+  assert.match(r.headers.get('set-cookie'), /^lang=fr-FR; Path=\//);
+  assert.equal((await call('me')).lang, 'fr');
+  assert.match(await refusal('fr-FR'), /groupe/);
 });
 
 // ---------- shared accounts (descaps-common) ----------

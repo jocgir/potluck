@@ -152,7 +152,7 @@ npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migr
 Sign-in codes, address confirmations and password resets go out with one descaps-wide Resend key, stored encrypted (with `ACCOUNTS_SECRET`) in the `descaps_settings` table, so Pigeon and Popote use it too. To save or change it (once, after the migration):
 
 ```bash
-ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.mjs > /tmp/account-mail.sql
 npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 

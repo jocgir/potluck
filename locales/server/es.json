@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "Un grupo debe conservar al menos una comida",
   "error.notInvited": "{name} no está invitado a esta comida",
   "error.unknownAnswer": "Respuesta desconocida",
-  "error.audienceEmpty": "Elige al menos una familia o una persona para invitar",
+  "error.audienceEmpty": "Elige al menos un subgrupo o una persona para invitar",
   "error.mealNotPast": "Esta comida todavía no ha pasado",
   "error.checkSomeone": "Marca al menos una persona",
   "error.mealNotFound": "Esta comida no existe",

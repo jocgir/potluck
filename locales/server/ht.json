@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "Yon gwoup dwe gen omwen yon repa",
   "error.notInvited": "{name} pa envite nan repa sa a",
   "error.unknownAnswer": "Repons nou pa konnen",
-  "error.audienceEmpty": "Chwazi omwen yon fanmi oswa yon moun pou envite",
+  "error.audienceEmpty": "Chwazi omwen yon sougwoup oswa yon moun pou envite",
   "error.mealNotPast": "Repa sa a poko pase",
   "error.checkSomeone": "Make omwen yon moun",
   "error.mealNotFound": "Repa sa a pa egziste",

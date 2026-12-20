@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "В группе должно остаться хотя бы одно застолье",
   "error.notInvited": "{name} не приглашён(а) на это застолье",
   "error.unknownAnswer": "Неизвестный ответ",
-  "error.audienceEmpty": "Выбери хотя бы одну семью или одного человека для приглашения",
+  "error.audienceEmpty": "Выбери хотя бы одну подгруппу или одного человека для приглашения",
   "error.mealNotPast": "Это застолье ещё не прошло",
   "error.checkSomeone": "Отметь хотя бы одного человека",
   "error.mealNotFound": "Такого застолья нет",

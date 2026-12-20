@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "每个群组至少要保留一顿聚餐",
   "error.notInvited": "{name} 没有受邀参加这顿聚餐",
   "error.unknownAnswer": "未知的回复",
-  "error.audienceEmpty": "请至少选择一个家庭或一个人来邀请",
+  "error.audienceEmpty": "请至少选择一个子群组或一个人来邀请",
   "error.mealNotPast": "这顿聚餐还没结束",
   "error.checkSomeone": "请至少勾选一个人",
   "error.mealNotFound": "这顿聚餐不存在",

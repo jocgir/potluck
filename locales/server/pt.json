@@ -47,7 +47,7 @@
   "error.groupKeepsMeal": "Um grupo precisa ter pelo menos uma refeição",
   "error.notInvited": "{name} não está convidado para esta refeição",
   "error.unknownAnswer": "Resposta desconhecida",
-  "error.audienceEmpty": "Escolha pelo menos uma família ou uma pessoa para convidar",
+  "error.audienceEmpty": "Escolha pelo menos um subgrupo ou uma pessoa para convidar",
   "error.mealNotPast": "Esta refeição ainda não aconteceu",
   "error.checkSomeone": "Marque pelo menos uma pessoa",
   "error.mealNotFound": "Esta refeição não existe",

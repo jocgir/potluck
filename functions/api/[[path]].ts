@@ -95,6 +95,16 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (b === 'logout' && method === 'POST') return await login.logout(env, req);
     }
 
+    // « My account » (descaps-common's accountApi): it answers without a session for its images and « Sign out of all
+    // my devices », and refuses the rest itself (401) when nobody is signed in.
+    if (a === 'account') {
+      const res = await login.accountPage(env, req, parts.slice(1).map(p => '/' + p).join(''), method === 'GET' || method === 'HEAD' ? undefined : body, user, lang);
+      if (res) {
+        if (user?.refresh) res.headers.append('set-cookie', sessionCookie(user.token, SESSION_DAYS * 86400));
+        return res;
+      }
+    }
+
     // The language: for the whole domain, like the session. Works logged in or not; when logged in, it is also kept
     // on the account (setAccountLang), so it follows the person to another device and to Pigeon.
     if (a === 'lang' && !b && method === 'POST') {
@@ -110,14 +120,6 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (a === 'auth' && b === 'logout-all' && method === 'POST') return login.logoutOthers(env, user);
       if (a === 'auth' && b === 'device-link' && method === 'POST') return login.makeDeviceLink(env, user);
       if (a === 'auth' && b === 'link' && method === 'POST') return login.useMemberLink(env, user, body);
-      if (a === 'account') {
-        if (!b && method === 'GET') return login.account(env, user);
-        if (b === 'password' && method === 'POST') return login.changePassword(env, user, body);
-        if (b === 'emails' && !c && method === 'POST') return login.addEmail(env, req, user, body, lang);
-        if (b === 'emails' && c === 'confirm' && method === 'POST') return login.confirmEmail(env, user, body);
-        if (b === 'emails' && c === 'remove' && method === 'POST') return login.removeAddress(env, user, body);
-        if (b === 'emails' && c === 'primary' && method === 'POST') return login.primaryAddress(env, user, body);
-      }
       if (a === 'me' && method === 'GET') {
         const groups = await myGroups(env, user);
         return json({ email: user.email, lang: user.lang, password: user.password, needsEmail: await needsEmail(env.DB, user.id), groups, meals: await myMeals(env, groups) });
@@ -172,7 +174,8 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     return res;
   } catch (err) {
     if (err instanceof HttpError) return json({ error: errorText(lang, err.key, err.params), code: err.key }, err.status);
-    if (err instanceof Refusal) return json({ error: err.text(lang), code: err.key }, err.status);
+    // A 401 refusal (« My account » without a session) also asks the browser for the login screen.
+    if (err instanceof Refusal) return json({ error: err.text(lang), code: err.key, ...(err.status === 401 ? { login: true } : {}) }, err.status);
     console.log((err as Error | null)?.stack || err);
     return json({ error: errorText(lang, 'serverError'), code: 'serverError' }, 500);
   }

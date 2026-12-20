@@ -1,5 +1,6 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
-import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText, needConfirmedEmail } from 'descaps-common';
+import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText, needConfirmedEmail, memberImageIds, imageUrl } from 'descaps-common';
+import { ACCOUNT_IMAGES } from './login.ts';
 import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, theme, validDate, sha256, sixDigits } from './util.ts';
 import type { Lang } from 'descaps-common/i18n';
 import { parseDiet, dietSummary } from './diet.ts';
@@ -135,7 +136,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang
   if (!allEvents.length) fail(409, 'noMealYet');
   if (!events.length) fail(404, 'noMealForYou');
   const ev = events.find(e => e.id === eventId) || events[0];
-  const [cats, members, dishes, reacts, guards, fams, att, pairs] = await Promise.all([
+  const [cats, members, dishes, reacts, guards, fams, att, pairs, images] = await Promise.all([
     env.DB.prepare('SELECT * FROM categories WHERE group_id=? ORDER BY pos, name').bind(g.id).all<CategoryRow>(),
     env.DB.prepare('SELECT m.*, (SELECT COUNT(*) FROM dishes d WHERE d.member_id=m.id) AS used FROM members m WHERE m.group_id=? ORDER BY m.name COLLATE NOCASE').bind(g.id).all<MemberRow & { used: number }>(),
     env.DB.prepare('SELECT * FROM dishes WHERE event_id=? ORDER BY created').bind(ev.id).all<DishRow>(),
@@ -143,7 +144,9 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang
     env.DB.prepare('SELECT x.child_id, x.parent_id FROM guardians x JOIN members c ON c.id=x.child_id WHERE c.group_id=?').bind(g.id).all<{ child_id: string; parent_id: string }>(),
     env.DB.prepare('SELECT * FROM families WHERE group_id=? ORDER BY pos, name').bind(g.id).all<FamilyRow>(),
     env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all<Pick<AttendanceRow, 'member_id' | 'status'>>(),
-    env.DB.prepare('SELECT x.member_id, x.partner_id FROM partners x JOIN members p ON p.id=x.member_id WHERE p.group_id=?').bind(g.id).all<{ member_id: string; partner_id: string }>()
+    env.DB.prepare('SELECT x.member_id, x.partner_id FROM partners x JOIN members p ON p.id=x.member_id WHERE p.group_id=?').bind(g.id).all<{ member_id: string; partner_id: string }>(),
+    // The image each member's account chose for Potluck (« My account »); without one, members.avatar as before.
+    memberImageIds(env.DB, g.id, 'potluck')
   ]);
   const owners = await eventOwners(env, ev.id), owned = await ownedIds(env, m.id);
   const manage = !!m.is_admin || owners.includes(m.id);
@@ -185,7 +188,8 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang
     categories: cats.results,
     members: members.results.map(p => ({
       id: p.id, name: p.name + (p.in_memory ? ' 🕊️' : ''), active: !!p.active,
-      avatar: p.avatar && !p.avatar.startsWith('data:') ? p.avatar : null, photo: p.avatar?.startsWith('data:') ? p.avatar_v || '1' : null, canLogin: !!p.email, memory: !!p.in_memory, parents: parentsOf[p.id] || [], partner: partnerOf[p.id] || null,
+      avatar: p.avatar && !p.avatar.startsWith('data:') ? p.avatar : null, photo: p.avatar?.startsWith('data:') ? p.avatar_v || '1' : null,
+      image: images[p.id] ? imageUrl(ACCOUNT_IMAGES, images[p.id]) : null, canLogin: !!p.email, memory: !!p.in_memory, parents: parentsOf[p.id] || [], partner: partnerOf[p.id] || null,
       canOwn: !!p.active && !!(p.email || p.account_id) && !kidIds.has(p.id),
       ...(m.is_admin ? { email: p.email, admin: !!p.is_admin, invited: p.invited, lastSeen: p.last_seen, linked: !!p.account_id, linkPending: !!p.link_hash, used: p.used,
         // Organizers manage the needs of those who do not log in (e.g. children).

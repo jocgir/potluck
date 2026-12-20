@@ -13,6 +13,7 @@ import './state.ts';
 import './avatar.ts';
 import { showLogin, returnTo, goBack } from './login.ts';
 import { start } from './nav.ts';
+import { reopenAccount } from './account.ts';
 import './home.ts';
 import './create.ts';
 import './profile.ts';
@@ -26,7 +27,8 @@ import './apps.ts';
 
 // Sent by another app to log in: if that is already done, go straight back.
 if (returnTo) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());
-else start(true).catch(() => showLogin());
+// After a language change made in the account dialog, it opens again.
+else start(true).then(reopenAccount).catch(() => showLogin());
 
 // A "Close" button (data-close) closes its dialog; the shared link selects itself when clicked.
 document.addEventListener('click', e => { const b = (e.target as Element).closest('[data-close]'); if (b) b.closest('dialog')?.close(); });

@@ -42,6 +42,8 @@ export async function setLang(l: LangChoice): Promise<void> {
     const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l } satisfies LangBody) });
     if (!r.ok) throw new Error(String(r.status));
   } catch { document.cookie = langCookie(l); }
+  // What must survive the reload (an open account dialog, src/ui/account.ts) is kept now.
+  window.dispatchEvent(new Event('pl:langreload'));
   location.reload();
 }
 

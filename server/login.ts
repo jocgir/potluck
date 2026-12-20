@@ -1,13 +1,12 @@
-// Signing in and up, the account (addresses, password), personal links and device links. The rules are descaps-common's
+// Signing in and up, « My account » (descaps-common's page), personal links and device links. The rules are descaps-common's
 // shared accounts, the same in Pigeon and Popote: anyone signs up with an email address, then signs in with a password
 // or with a code sent by email. Potluck only routes, sends the emails in its own look and opens the session.
 import { SESSION_DAYS, rid, json, fail, sha256, safeReturn, redirect, sessionCookie, cookieDomain } from './util.ts';
 import { appName, mailShell } from './mail.ts';
 import { newSession, currentUser, emailLang, accounts } from './session.ts';
 import {
-  accountMail, sendAccountMail, startSignIn, finishSignIn, passwordSignIn, startReset, finishReset, setPassword,
-  accountEmails, startAddEmail, finishAddEmail, removeEmail, makePrimary, needsEmail, invitation, acceptInvitation,
-  signOut, endSessions, type CodePurpose, type Lang
+  accountMail, sendAccountMail, startSignIn, finishSignIn, passwordSignIn, startReset, finishReset, invitation,
+  acceptInvitation, signOut, endSessions, accountApi, type CodePurpose, type Lang
 } from 'descaps-common';
 import type { Env, User, DeviceLinkRow, AccountBody, InviteBody, TokenBody } from './types.ts';
 
@@ -58,41 +57,26 @@ export async function resetFinish(env: Env, body: AccountBody): Promise<Response
 /** POST /auth/logout: this browser's session ends, in every app of descaps.ca (descaps-common's signOut: the session
  *  rows go, and the cookie is removed for the whole domain and for this host), so another account can sign in. */
 export const logout = (env: Env, req: Request): Promise<Response> => signOut(env.DB, req, env.COOKIE_DOMAIN);
-/** POST /auth/logout-all: every other session of the account ends. */
+/** POST /auth/logout-all: every other session of the account ends (this one stays; « My account » also offers signing
+ *  out of every device, this one included). */
 export async function logoutOthers(env: Env, user: User): Promise<Response> {
   await endSessions(env.DB, user.id, user.hash).run();
   return json({ ok: true });
 }
 
-// ---------- the account: addresses and password ----------
+// ---------- « My account »: descaps-common's page ----------
 
-/** GET /account: confirmed addresses, those waiting for their code, the password, and whether to ask for an address. */
-export async function account(env: Env, user: User): Promise<Response> {
-  return json({ ...(await accountEmails(env.DB, user.id)), needsEmail: await needsEmail(env.DB, user.id) });
-}
-/** POST /account/password { current?, password }: sets or changes it; the other sessions end. */
-export async function changePassword(env: Env, user: User, body: AccountBody): Promise<Response> {
-  await setPassword(accounts(env), user.id, { current: body.current, password: body.password }, user.hash);
-  return json({ ok: true });
-}
-/** POST /account/emails { email }: a code to confirm an added address. */
-export async function addEmail(env: Env, req: Request, user: User, body: AccountBody, lang: Lang): Promise<Response> {
-  const r = await startAddEmail(accounts(env), user.id, { email: body.email, ip: ip(req) });
-  return json({ ok: true, ...(await mailCode(env, req, r.email, r.code, 'add', lang)) });
-}
-/** POST /account/emails/confirm { email, code }. */
-export async function confirmEmail(env: Env, user: User, body: AccountBody): Promise<Response> {
-  await finishAddEmail(accounts(env), user.id, { email: body.email, code: body.code });
-  return account(env, user);
-}
-/** POST /account/emails/remove { email } and /account/emails/primary { email }. */
-export async function removeAddress(env: Env, user: User, body: AccountBody): Promise<Response> {
-  await removeEmail(env.DB, user.id, body.email);
-  return account(env, user);
-}
-export async function primaryAddress(env: Env, user: User, body: AccountBody): Promise<Response> {
-  await makePrimary(env.DB, user.id, body.email);
-  return account(env, user);
+/** Where the account images are served (the mount point of accountApi + '/images'). */
+export const ACCOUNT_IMAGES = '/api/account/images';
+/** /api/account/…: « My account » (addresses, password, language, images, signing out of every device), descaps-common's
+ *  accountApi. `path` is what follows /account ('' for the view); null when it is not one of its routes. A code for
+ *  an added address is emailed in Potluck's look, in the request's language. */
+export function accountPage(env: Env, req: Request, path: string, body: Record<string, unknown> | undefined, user: User | null, lang: Lang): Promise<Response | null> {
+  return accountApi(accounts(env), req, {
+    app: 'potluck', path, body, domain: env.COOKIE_DOMAIN, imageBase: ACCOUNT_IMAGES, ip: ip(req),
+    account: user,
+    sendCode: (purpose, to, code) => mailCode(env, req, to, code, purpose, lang)
+  });
 }
 
 // ---------- personal links: an invitation for the first access ----------

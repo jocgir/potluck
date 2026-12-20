@@ -84,7 +84,7 @@ body.stuck .mini{transform:none}
 .muted{color:var(--soft)}
 .small{font-size:14px}
 label.f{display:block;font-weight:800;font-size:14px;margin:14px 0 6px}
-input[type=text],input[type=email],input[type=date],input[type=search],select,textarea{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);min-height:46px}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],select,textarea{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);min-height:46px}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
 textarea{resize:vertical;min-height:80px}
 .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
@@ -239,6 +239,11 @@ body.sorting{user-select:none;-webkit-user-select:none}
 dialog{border:0;border-radius:20px;padding:0;max-width:min(520px,calc(100vw - 24px));width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(30,15,10,.45)}
 dialog form,dialog .in{padding:22px}
+/* « My account » (descaps-common's page, in #accountDlg): its sections' titles and error lines. */
+#accPage form{padding:0}
+#accPage .acc-h{font-size:18px;margin:22px 0 0}
+#accPage .acc-err{color:var(--acc);font-size:14px;font-weight:700;margin:6px 0 0}
+#accPage .acc-err:empty{display:none}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1d15;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast.err{background:var(--acc)}
 

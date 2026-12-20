@@ -311,11 +311,11 @@ test('a password: chosen at sign-up, then the only way in; a reset only sets a n
   assert.ok(r.body.devCode);
   assert.deepEqual((await send('auth/reset', { email: 'nobody@example.test' })).body, { ok: true }, 'the same answer for an unknown address');
   assert.equal((await send('auth/code', { email: 'pw@example.test', code: r.body.devCode })).body.code, 'account.usePassword', 'a reset code never signs in');
-  const done = await send('auth/reset-finish', { email: 'pw@example.test', code: r.body.devCode, password: 'a newer password' });
+  const done = await send('auth/reset-finish', { email: 'pw@example.test', code: r.body.devCode, password: 'quiet harbor lantern' });
   assert.equal(done.status, 200);
   assert.equal(done.cookie, null, 'no session is opened');
   assert.equal((await get('me', first)).status, 401, 'the sessions ended');
-  assert.equal((await send('auth/password', { email: 'pw@example.test', password: 'a newer password' })).status, 200);
+  assert.equal((await send('auth/password', { email: 'pw@example.test', password: 'quiet harbor lantern' })).status, 200);
 });
 
 test('an added address counts once confirmed: then its groups appear', async () => {
@@ -398,4 +398,44 @@ test('signing out: the cookie is removed, the session is gone, and another accou
   await send('auth/logout', {}, b);
   const other = await signUp('second@example.test');
   assert.equal((await get('me', other)).body.email, 'second@example.test');
+});
+
+// ---------- « My account » (descaps-common's accountApi, mounted on /api/account) ----------
+// A tiny « WebP »: the server checks the type from the bytes (RIFF…WEBP) and the size.
+const WEBP = 'data:image/webp;base64,' + Buffer.concat([Buffer.from('RIFF'), Buffer.from([20, 0, 0, 0]), Buffer.from('WEBPVP8 '), Buffer.alloc(12)]).toString('base64');
+
+test('/api/account is descaps-common\'s page: 401 without a session, its view with one', async () => {
+  const none = await get('account');
+  assert.equal(none.status, 401);
+  assert.equal(none.body.code, 'account.signInRequired');
+  assert.equal(none.body.login, true, 'the browser shows the login screen');
+  const cookie = await signUp('page@example.test');
+  const v = await get('account', cookie);
+  assert.equal(v.status, 200);
+  assert.deepEqual([v.body.app, v.body.emails, v.body.password, v.body.images, v.body.passwordMin], ['potluck', [{ email: 'page@example.test', primary: true }], false, [], 12]);
+  assert.equal((await send('account/password', { password: 'short' }, cookie)).body.code, 'account.passwordTooShort');
+  assert.equal((await send('account/nothing-here', {}, cookie)).status, 404, 'not one of its routes');
+});
+
+test('account images: added on « My account », served without a session, shown for the member instead of the avatar', async () => {
+  // Carl keeps his emoji (no account image); Bob adds an image to his account.
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/carl', { avatar: '🦊' })).status, 200);
+  const bob = await as('bob@example.test');
+  const r = await send('account/images', { data: WEBP }, bob);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.images.length, 1);
+  const url = r.body.images[0].url;
+  assert.match(url, /^\/api\/account\/images\/[^/]+$/);
+  assert.equal(r.body.used, r.body.images[0].id, 'the first image is the default, used here');
+  const img = await fetch(BASE + url);
+  assert.equal(img.status, 200, 'no session needed');
+  assert.equal(img.headers.get('content-type'), 'image/webp');
+  assert.equal((await fetch(BASE + '/api/account/images/nope')).status, 404);
+  const members = (await state(ADMIN, 'next')).members;
+  const m = id => members.find(p => p.id === id);
+  assert.deepEqual([m('bob').image, m('bob').avatar, m('bob').photo], [url, null, null]);
+  assert.deepEqual([m('carl').image, m('carl').avatar, m('carl').photo], [null, '🦊', null]);
+  // Choosing no image for Potluck… is not possible without one: removing it brings the avatar back.
+  await send('account/images/remove', { id: r.body.images[0].id }, bob);
+  assert.equal((await state(ADMIN, 'next')).members.find(p => p.id === 'bob').image, null);
 });

@@ -46,7 +46,7 @@
       <div id="newPwBox" hidden>
         <p class="small" style="margin:14px 0 0" data-i18n="login.newAccount"></p>
         <label class="f" for="newPassword" data-i18n="login.choosePassword"></label>
-        <input type="password" id="newPassword" autocomplete="new-password" minlength="8">
+        <input type="password" id="newPassword" autocomplete="new-password" minlength="12">
         <p class="hint" data-i18n="login.choosePasswordHint"></p>
       </div>
       <button class="btn big" style="width:100%;margin-top:14px" data-i18n="login.enter"></button>
@@ -61,7 +61,7 @@
       <input type="text" id="resetCode" class="codeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000">
       <p id="resetDev" class="hint" hidden></p>
       <label class="f" for="resetPassword" data-i18n="login.newPassword"></label>
-      <input type="password" id="resetPassword" autocomplete="new-password" minlength="8" required>
+      <input type="password" id="resetPassword" autocomplete="new-password" minlength="12" required>
       <p class="hint" data-i18n="login.resetHint"></p>
       <button class="btn big" style="width:100%;margin-top:14px" data-i18n="login.saveNewPassword"></button>
       <div class="spread" style="margin-top:14px"><button type="button" class="link" data-other-email data-i18n="login.otherEmail"></button></div>
@@ -115,25 +115,8 @@
 <dialog id="accountDlg"><div class="in">
   <h2 data-i18n="account.title"></h2>
   <p class="small muted" style="margin:4px 0 0" data-i18n="account.lead"></p>
-  <h3 style="margin:18px 0 0" data-i18n="account.emails"></h3>
-  <div id="accEmails" class="stack" style="margin-top:8px"></div>
-  <form id="accAdd" style="margin-top:12px">
-    <label class="f" for="accNew" data-i18n="account.addEmail"></label>
-    <div class="row"><input type="email" id="accNew" maxlength="200" required data-i18n-placeholder="login.emailPlaceholder" style="flex:1;min-width:180px"><button class="btn sm" data-i18n="account.sendCode"></button></div>
-  </form>
-  <form id="accConfirm" style="margin-top:12px" hidden>
-    <p class="small" style="margin:0" id="accConfirmFor"></p>
-    <div class="row" style="margin-top:6px"><input type="text" id="accCode" class="codeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000" style="flex:1;min-width:120px"><button class="btn sm" data-i18n="account.confirm"></button></div>
-    <p id="accDev" class="hint" hidden></p>
-  </form>
-  <h3 style="margin:22px 0 0" data-i18n="account.password"></h3>
-  <p class="small muted" style="margin:4px 0 0" id="accPwState"></p>
-  <form id="accPw" style="margin-top:8px">
-    <div id="accCurrentBox"><label class="f" for="accCurrent" data-i18n="account.currentPassword"></label><input type="password" id="accCurrent" autocomplete="current-password"></div>
-    <label class="f" for="accPassword" data-i18n="login.newPassword"></label>
-    <input type="password" id="accPassword" autocomplete="new-password" minlength="8" required>
-    <div class="row" style="margin-top:10px"><button class="btn sm" id="accPwBtn"></button></div>
-  </form>
+  <!-- « My account »: descaps-common's page (src/ui/account.ts) -->
+  <div id="accPage" style="margin-top:8px"></div>
   <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close data-i18n="common.close"></button></div>
 </div></dialog>
 

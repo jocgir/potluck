@@ -4,7 +4,7 @@
 
 https://potluck.descaps.ca, et sa version des Fêtes, https://menu-noel.descaps.ca. L'app parle français, anglais, espagnol, portugais, allemand, italien, chinois, japonais, russe, coréen, hindi et créole haïtien (voir [Langues](#langues)).
 
-N'importe qui peut créer un **groupe** (une famille, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
+N'importe qui peut créer un **groupe** (une famille, des amis, une équipe, des voisins) et y inviter des membres. Un groupe organise des **repas** (un réveillon, une cabane à sucre, un dîner d'équipe), chacun avec son titre, sa date, son lieu et son thème. Rien d'un groupe n'est visible pour un autre groupe : ni ses membres, ni ses repas, ni son historique.
 
 - **Le menu** : le menu du repas, groupé par catégorie, avec les noms pompeux en vedette. On peut révéler les vrais noms, réagir (❤️ J'adore, 🤤 J'ai hâte, 😍 Coup de cœur, 🤔 Pas certain, 🙅 Pas pour moi), imprimer ou passer en **mode télé**. Chaque plat peut avoir un **lien vers sa recette** (📖 Recette, ouvert dans un nouvel onglet) ; le cuisinier l'ajoute ou le corrige aussi sur ses plats des repas passés (✏️ dans « Repas passés »). Les deux n'affichent que le menu stylisé, ajusté au nombre de pages (ou d'écrans) choisi : la taille du texte s'adapte pour que tout entre. À l'impression, on choisit aussi portrait ou paysage (format lettre) ; en mode télé, plusieurs écrans défilent toutes les 20 secondes. L'impression offre aussi des **étiquettes** : une carte par plat (nom pompeux, vrai nom, cuisinier, particularités), 4, 6, 10, 18 ou 24 par page, avec pointillés pour découper, simples ou à plier en chevalet (sauf les 24, trop petites).
 - **J'apporte** : proposer un plat (catégorie, vrai nom, nom pompeux, note, particularités comme végé ou sans noix). L'app avertit si ça ressemble à un plat déjà proposé, montre ce qui est déjà dans la catégorie et signale les catégories vides. Le bouton 🎲 *Inspire-moi* propose trois noms pompeux à choisir, qui évoquent le plat sans le nommer (sa forme, ses ingrédients, sa catégorie) selon le thème, sans jamais répéter une idée déjà vue (`shared/fancy.ts`). *Mes classiques* refait en un clic un plat apporté à un autre repas du groupe.
@@ -25,24 +25,26 @@ Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon).
 
 ## Connexion
 
-Il n'y a pas de mot de passe, et seuls les membres d'un groupe y entrent. Deux façons de se connecter, au choix de l'organisateur :
+N'importe qui peut créer un compte, ici ou dans une autre app de descaps.ca (Pigeon, Popote) : le compte est partagé, son code est dans [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) et ses tables dans la base de cette app. On entre son courriel, puis soit un mot de passe, soit un code à 6 chiffres reçu par courriel (valide 10 minutes). Un nouveau compte peut choisir un mot de passe tout de suite, ou plus tard dans **👤 Moi → Mon compte**. Dès qu'un compte a un mot de passe, il se connecte avec lui sur tous les appareils et aucun code n'est plus offert. Un mot de passe oublié se récupère avec un code reçu par courriel, qui sert seulement à en choisir un nouveau : il ne connecte jamais, et il ferme toutes les sessions ouvertes.
 
-- **Lien personnel** (toujours offert, aucune configuration) : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. L'organisateur le lui envoie comme il veut (texto, Messenger, courriel). Le lien connecte l'appareil et ne sert qu'une fois ; on peut en recréer un au besoin, ce qui annule l'ancien.
-- **Code par courriel** (si le groupe envoie des courriels, voir plus bas) : on entre son courriel et on reçoit un code à 6 chiffres valide 10 minutes.
+**Se connecter ne rend jamais membre d'un groupe.** Une personne est membre d'un groupe quand une des adresses **confirmées** de son compte est le courriel d'un membre actif de ce groupe. **Mon compte** liste les adresses : on en ajoute une, elle compte une fois confirmée par le code qu'elle reçoit, et on peut en faire la principale ou la retirer.
 
-L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes. Une personne voit tous les groupes dont elle est membre, par lien ou par courriel.
+- **Lien personnel** : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. Il ne sert qu'au premier accès : la personne qui l'ouvre se connecte ou crée son compte, et l'adresse confirmée qu'elle utilise devient le courriel du membre. Le lien ne fonctionne plus ensuite ; on peut en recréer un au besoin, ce qui annule l'ancien. Les liens faits avant ce changement, sans courriel, gardent leur accès, et l'app demande à ces personnes d'ajouter une adresse.
+- **Créer un groupe** demande un compte connecté avec une adresse confirmée (voir [Courriels](#courriels-facultatif--chaque-groupe-a-sa-propre-config-resend)).
 
-- Les codes et les jetons de session ne sont jamais gardés en clair : la base ne contient que leur empreinte SHA-256.
-- Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP. La clé de l'app est en plus limitée à 90 courriels par jour (le palier gratuit de Resend est de 100).
+L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, et **Mon compte** peut déconnecter tous les autres appareils. **👤 Moi → Me déconnecter** ferme la session dans toutes les apps de descaps.ca (le `signOut` de descaps-common : la session est effacée, et le témoin retiré pour tout le domaine et pour cet hôte), pour qu'un autre compte puisse se connecter. Le même menu liste les autres apps qui partagent la connexion (Pigeon, Popote, tirées de `descaps-common/apps`) : elles s'ouvrent déjà connectées, dans le même onglet. La page de connexion les liste discrètement en bas.
+
+- Les mots de passe sont hachés avec PBKDF2-SHA-256 (WebCrypto, 100 000 itérations, un sel par compte, le nombre gardé avec l'empreinte). Les codes sont gardés sous forme de HMAC avec le secret `ACCOUNTS_SECRET`, les jetons de session sous forme d'empreinte SHA-256 : rien n'est gardé en clair.
+- Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP, et 90 courriels de compte par jour. Un mot de passe accepte 10 essais ratés par 15 minutes par courriel (30 par adresse IP).
 - Le jeton de session est dans un témoin `HttpOnly`, `Secure` et `SameSite=Lax`. L'API n'accepte que du JSON, ce qui bloque les formulaires d'autres sites.
 - Chaque requête vérifie que la personne est un membre actif du groupe demandé, et que le plat, le repas, la catégorie ou le membre visé appartient bien à ce groupe.
 - Retirer quelqu'un d'un groupe lui en retire l'accès. Ses plats passés restent dans l'historique.
 - Un membre sans courriel (un enfant, par exemple) ne peut pas se connecter, mais un organisateur peut apporter des plats pour lui.
 
-## Familles, invités et présences
+## Sous-groupes, invités et présences
 
-- **Familles** (Organiser → Familles) : des sous-ensembles du groupe, par exemple dans une famille recomposée. Une personne peut faire partie de plusieurs familles.
-- **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certaines familles, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les familles ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
+- **Sous-groupes** (Organiser → Sous-groupes) : des parties du groupe, chacune avec son nom (« Les Gagnon », « L'équipe de hockey »), par exemple une maisonnée dans une famille recomposée, ou les amis parmi la parenté. Une personne peut faire partie de plusieurs sous-groupes. La base garde ses noms d'origine (`families`, `member_families`), pour que Pigeon et Popote les lisent sans changement.
+- **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certains sous-groupes, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les sous-groupes ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
 - **Thème** : une liste déroulante ; on ne voit que le thème choisi.
 - **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
 - **Avis sur les plats** : une légende au-dessus du menu explique les réactions ; dans « Mes plats », le cuisinier voit les avis reçus et un conseil sur la quantité. « 📬 Rappel : venez voir le menu » (Organiser → Ce repas) envoie un courriel invitant à donner son avis, et à répondre ou proposer un plat si ce n'est pas fait.
@@ -53,17 +55,16 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Accueil** : « Mes repas » (à venir, avec ma réponse) au-dessus de « Mes groupes ».
 - **Annoncer** : un courriel aux invités qui ont un courriel et n'ont pas répondu « Absent ».
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
-- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et familles sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
+- **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et sous-groupes sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
 - **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
 
-Les codes de connexion et les invitations partent par [Resend](https://resend.com), **avec la configuration du groupe** : ainsi, chaque groupe a son propre quota et personne n'est limité par les autres.
+Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](https://resend.com), **avec la configuration du groupe** : ainsi, chaque groupe a son propre quota et personne n'est limité par les autres. Les courriels de compte (codes de connexion, confirmations d'adresse, mots de passe oubliés) utilisent plutôt une seule clé pour tout descaps, gardée chiffrée dans la base (voir [Courriels de compte](#courriels-de-compte)).
 
-- **Créer un groupe** propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; le code de confirmation part avec cette config, ce qui prouve qu'elle fonctionne).
+- **Créer un groupe** (connecté, avec une adresse confirmée) propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; un code de confirmation part avec cette config à l'adresse du créateur, ce qui prouve qu'elle fonctionne). L'adresse confirmée du créateur devient son courriel de membre.
 - **Organiser → Courriels** : un organisateur change l'adresse ou la clé. La nouvelle config n'est enregistrée qu'après l'envoi réussi d'un courriel test.
 - Les clés sont chiffrées dans la base (AES-GCM, avec le secret `CONFIG_KEY`) et ne sont jamais renvoyées au navigateur.
-- Le code de connexion d'une personne part avec la config d'un de ses groupes, en priorité un groupe qui a sa propre clé.
 - **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Pour marquer un de nos groupes :
   ```bash
   scripts/platform-mail.sh <identifiant-du-groupe> on
@@ -79,13 +80,14 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js` (un module ES) et `public/chunks/` (un morceau par catalogue, chargé au besoin), des fichiers générés qui ne sont pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
 | `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables sont dans `server/types.ts`) |
-| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
+| `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, sous-groupes (`families` dans la base), gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
 | `locales/ui/<langue>.json` | Tous les textes de l'interface, un catalogue par langue (ICU MessageFormat) |
 | `locales/server/<langue>.json` | Les textes propres au serveur : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
 | `locales/fancy/<langue>.json` | Les mots du générateur de noms pompeux (`shared/fancy.ts`), par langue |
 | `server/messages.ts`, `src/ui/i18n.ts` | Chargent les catalogues dans le moteur partagé (`createI18n`) et construisent les courriels |
 | `shared/html.ts` | L'échappement HTML, et les messages dont certaines valeurs sont entourées de HTML (`htmlMessage`) |
 | `shared/api.ts` | Les types de l'API, partagés par le serveur et l'interface : les réponses (le serveur les produit, l'interface les lit) et les corps des requêtes (l'interface doit en nommer un pour chaque appel qui envoie un corps). tsc vérifie que les deux côtés s'accordent |
+| `src/ui/apps.ts` | Les autres apps de descaps.ca (la liste de descaps-common), dans le menu 👤 Moi et au bas de la page de connexion |
 | `scripts/organizer-link.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
 | `scripts/platform-mail.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
 | `wrangler.toml` | La configuration Cloudflare |
@@ -98,7 +100,7 @@ npm run db:local   # les tables, et le groupe de test (personnes fictives) de te
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars`), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -109,7 +111,7 @@ npm test
 npm run typecheck
 ```
 
-Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, et comptes partagés (inscription par code ou mot de passe, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe). Ils roulent aussi sur GitHub à chaque PR.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
@@ -125,6 +127,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    npx wrangler pages secret put CONFIG_KEY --project-name potluck   # chiffre les clés des groupes : ne jamais la changer
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # notre clé, pour nos groupes
+   npx wrangler pages secret put ACCOUNTS_SECRET --project-name potluck   # même valeur dans Pigeon et Popote : ne jamais la changer
    ```
 5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
@@ -136,6 +139,21 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
+descaps-common 1.3.0 ajoute les comptes partagés (mots de passe, adresses confirmées, codes, réglages). La migration ne fait qu'ajouter ; elle compte chaque courriel de compte existant comme confirmé, et aucune session ne se ferme :
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+### Courriels de compte
+
+Les codes de connexion, confirmations d'adresse et mots de passe oubliés partent avec une seule clé Resend pour tout descaps, gardée chiffrée (avec `ACCOUNTS_SECRET`) dans la table `descaps_settings`, pour que Pigeon et Popote s'en servent aussi. Pour l'enregistrer ou la changer (une fois, après la migration) :
+
+```bash
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 
 ### Notre clé Resend (pour nos groupes)

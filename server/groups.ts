@@ -1,11 +1,11 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
-import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText } from 'descaps-common';
-import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, normEmail, validEmail, theme, validDate, sha256, sixDigits } from './util.ts';
+import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText, needConfirmedEmail } from 'descaps-common';
+import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, theme, validDate, sha256, sixDigits } from './util.ts';
 import type { Lang } from 'descaps-common/i18n';
 import { parseDiet, dietSummary } from './diet.ts';
 import { mailShell, encrypt, mailFrom, checkResendKey, sendMail, throttle, isSimulatedKey } from './mail.ts';
 import { mails } from './messages.ts';
-import { newSession, accountByEmail, newAccount, MINE, ownedIds, eventOwners, canCreate, emailLang } from './session.ts';
+import { MINE, ownedIds, eventOwners, emailLang } from './session.ts';
 import { familyMap, invitedFilter, visibleEvents } from './guests.ts';
 import type { MyGroup, MyMeal, StateResponse, HistoryDish } from '../shared/api.ts';
 import type { Env, User, Ctx, ViewerCtx, EventRow, MemberRow, CategoryRow, DishRow, ReactionRow, FamilyRow, AttendanceRow, PendingGroupRow, PendingGroupPayload,
@@ -30,7 +30,7 @@ export async function myGroups(env: Env, user: User): Promise<MyGroup[]> {
        (SELECT json_object('id', e.id, 'title', e.title, 'date', e.date, 'theme', e.theme) FROM events e
          WHERE e.group_id=g.id ORDER BY COALESCE(e.date, e.created) DESC LIMIT 1) AS latest
      FROM members m JOIN groups g ON g.id=m.group_id WHERE m.active=1 AND ${MINE} GROUP BY g.id ORDER BY g.name COLLATE NOCASE`
-  ).bind(user.id, user.email).all<MyGroupRow>();
+  ).bind(user.id).all<MyGroupRow>();
   const out = [];
   for (const x of r.results) {
     let latest: EventSummary | null = x.latest ? JSON.parse(x.latest) : null;
@@ -63,11 +63,11 @@ export async function myMeals(env: Env, groups: Pick<MyGroupRow, 'id' | 'name' |
   }
   return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
 }
-// Step 1: the creator gives their group, their email and THEIR OWN Resend settings; a code is sent to them with
-// those settings, which confirms both their email and that the key works.
-export async function createRequest(env: Env, req: Request, body: CreateRequestBody): Promise<Response> {
-  const email = normEmail(body.email);
-  if (!validEmail(email)) fail(400, 'invalidEmail');
+// Creating a group needs a signed-in account with a confirmed address: that address is the first organizer's email.
+// "Emails with my Resend key": step 1 sends a code to that address WITH the group's own Resend settings, which proves
+// they work; step 2 (the code) creates the group.
+export async function createRequest(env: Env, req: Request, user: User, body: CreateRequestBody): Promise<Response> {
+  const email = await needConfirmedEmail(env.DB, user.id);
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
   if (!name) fail(400, 'groupNameRequired');
   if (!memberName) fail(400, 'yourNameRequired');
@@ -88,12 +88,11 @@ export async function createRequest(env: Env, req: Request, body: CreateRequestB
     `INSERT INTO pending_groups (email,payload,hash,expires,tries,last_sent) VALUES (?,?,?,?,0,?)
      ON CONFLICT(email) DO UPDATE SET payload=excluded.payload, hash=excluded.hash, expires=excluded.expires, tries=0, last_sent=excluded.last_sent`
   ).bind(email, payload, await sha256(`create:${email}:${code}:${env.PEPPER || ''}`), t + CODE_MINUTES * 60000, t).run();
-  return json({ ok: true, devCode: res.simulated ? code : undefined });
+  return json({ ok: true, email, devCode: res.simulated ? code : undefined });
 }
-// Step 2: the right code creates the group, its creator (organizer), its first meal and the starting
-// categories, and logs the device in.
-export async function createVerify(env: Env, req: Request, body: CodeBody, lang: Lang): Promise<Response> {
-  const email = normEmail(body.email);
+// Step 2: the right code creates the group, its creator (organizer), its first meal and the starting categories.
+export async function createVerify(env: Env, user: User, body: CodeBody, lang: Lang): Promise<Response> {
+  const email = await needConfirmedEmail(env.DB, user.id);
   const code = String(body.code || '').replace(/\D/g, '');
   const row = await env.DB.prepare('SELECT * FROM pending_groups WHERE email=?').bind(email).first<PendingGroupRow>();
   if (!row || row.expires < Date.now()) return fail(400, 'createCodeExpired');
@@ -103,36 +102,29 @@ export async function createVerify(env: Env, req: Request, body: CodeBody, lang:
     fail(400, 'wrongCode');
   }
   const p: PendingGroupPayload = JSON.parse(row.payload);
-  const accountId = await accountByEmail(env, email);
-  const sess = await newSession(env, req, accountId);
-  // The group, its owner and its categories in the request's language (shared code), then the first meal and the session.
-  const n = newGroupStmts(env.DB, { accountId, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang });
-  const g = n.groupId;
+  // The group, its owner and its categories in the request's language (shared code), then the first meal.
+  const n = newGroupStmts(env.DB, { accountId: user.id, name: p.name, memberName: p.memberName, email, mailKey: p.key, mailFrom: p.from, lang });
   await env.DB.batch([
     env.DB.prepare('DELETE FROM pending_groups WHERE email=?').bind(email), ...n.stmts,
-    env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)').bind(rid(9), g, p.title, p.theme, p.date, p.place, now()),
-    sess.stmt
+    env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)').bind(rid(9), n.groupId, p.title, p.theme, p.date, p.place, now())
   ]);
-  return json({ id: g }, 200, { 'set-cookie': sess.cookie });
+  return json({ id: n.groupId });
 }
-// A group without emails: created right away; people enter it with their personal links.
-export async function createLinkGroup(env: Env, req: Request, user: User | null, body: NewGroupBody, lang: Lang): Promise<Response> {
+// POST /groups: a group without emails of its own, created right away. Members enter it with their personal links
+// (an invitation to sign up or sign in) or, once they have an account, by their address.
+export async function createGroup(env: Env, req: Request, user: User, body: NewGroupBody, lang: Lang): Promise<Response> {
+  const email = await needConfirmedEmail(env.DB, user.id);
   const name = clip(body.name, 80), memberName = clip(body.memberName, 60), title = clip(body.title, 80);
   if (!name) fail(400, 'groupNameRequired');
   if (!memberName) fail(400, 'yourNameRequired');
   if (!title) fail(400, 'firstMealTitleRequired');
   const ip = req.headers.get('cf-connecting-ip') || 'local';
   await throttle(env, 'create-group:' + ip, 10, 3600000, 'tooManyGroupsDevice');
-  const accountId = user ? user.id : await newAccount(env);
-  const n = newGroupStmts(env.DB, { accountId, name, memberName, lang });
-  const g = n.groupId;
-  const stmts = [...n.stmts,
+  const n = newGroupStmts(env.DB, { accountId: user.id, name, memberName, email, lang });
+  await env.DB.batch([...n.stmts,
     env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,created) VALUES (?,?,?,?,?,?,?)')
-      .bind(rid(9), g, title, theme(body.theme), validDate(body.date), clip(body.place, 120), now())];
-  let cookie: string | undefined;
-  if (!user) { const sess = await newSession(env, req, accountId); stmts.push(sess.stmt); cookie = sess.cookie; }
-  await env.DB.batch(stmts);
-  return json({ id: g }, 200, cookie ? { 'set-cookie': cookie } : {});
+      .bind(rid(9), n.groupId, title, theme(body.theme), validDate(body.date), clip(body.place, 120), now())]);
+  return json({ id: n.groupId });
 }
 export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang: Lang): Promise<StateResponse> {
   const { m, g } = ctx;

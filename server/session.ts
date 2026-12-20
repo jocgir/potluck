@@ -1,52 +1,23 @@
-// Sessions and permissions: who is logged in, their membership, who may manage what.
-import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
+// Sessions and permissions: who is signed in (descaps-common's shared accounts), their membership, who may manage what.
+import { SESSION_DAYS, now, fail, sessionCookie } from './util.ts';
 import * as shared from 'descaps-common';
-import { membership as sharedMembership } from 'descaps-common';
-import { accountLang, type Lang } from 'descaps-common';
-import { isLang, pickLang } from 'descaps-common/i18n';
-import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
+import { membership as sharedMembership, accountLang, accountsConfig, sessionAccount, openSession, accountOfEmail, type AccountsConfig, type Lang } from 'descaps-common';
+import { pickLang } from 'descaps-common/i18n';
+import type { Env, User, Ctx, ViewerCtx, MemberRow, GroupRow } from './types.ts';
 
+/** The descaps-wide account code's settings: the shared database (Potluck's own) and ACCOUNTS_SECRET, which every app
+ *  of descaps.ca holds. A local run (DEV=1) may go without the secret. */
+export const accounts = (env: Env): AccountsConfig =>
+  accountsConfig(env.DB, env.ACCOUNTS_SECRET || (env.DEV === '1' ? 'dev-only-secret' : undefined), env.DEV === '1');
+/** The signed-in account (descaps-common's session lookup: an expired session is deleted, a live one extended daily). */
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
-  for (const token of readCookies(req, COOKIE)) {
-    const u = await userOf(env, token);
-    if (u) return u;
-  }
-  return null;
-}
-async function userOf(env: Env, token: string): Promise<User | null> {
-  const hash = await sha256(token);
-  const s = await env.DB.prepare('SELECT * FROM sessions WHERE hash=?').bind(hash).first<SessionRow>();
-  if (!s) return null;
-  if (Date.parse(s.seen) < Date.now() - SESSION_DAYS * DAY) {
-    await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(hash).run();
-    return null;
-  }
-  const refresh = Date.parse(s.seen) < Date.now() - DAY; // extends the session once a day
-  if (refresh) await env.DB.prepare('UPDATE sessions SET seen=? WHERE hash=?').bind(now(), hash).run();
-  const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id=?').bind(s.account_id).first<AccountRow>();
-  if (!acc) return null;
-  return { id: acc.id, email: acc.email, lang: isLang(acc.lang) ? acc.lang : null, hash, token, refresh };
+  const a = await sessionAccount(env.DB, req);
+  return a && { id: a.id, email: a.email, lang: a.lang, password: a.password, hash: a.hash, token: a.token, refresh: a.refresh };
 }
 // Opens a session for an account: returns the SQL statement and the cookie to set.
 export async function newSession(env: Env, req: Request, accountId: string): Promise<{ stmt: D1PreparedStatement; cookie: string }> {
-  const token = rid(32);
-  return {
-    stmt: env.DB.prepare('INSERT INTO sessions (hash,account_id,created,seen,agent) VALUES (?,?,?,?,?)')
-      .bind(await sha256(token), accountId, now(), now(), clip(req.headers.get('user-agent'), 200)),
-    cookie: sessionCookie(token, SESSION_DAYS * 86400)
-  };
-}
-export async function accountByEmail(env: Env, email: string): Promise<string> {
-  const a = await env.DB.prepare('SELECT id FROM accounts WHERE email=?').bind(email).first<Pick<AccountRow, 'id'>>();
-  if (a) return a.id;
-  const id = rid(9);
-  await env.DB.prepare('INSERT INTO accounts (id,email,created) VALUES (?,?,?)').bind(id, email, now()).run();
-  return id;
-}
-export async function newAccount(env: Env): Promise<string> {
-  const id = rid(9);
-  await env.DB.prepare('INSERT INTO accounts (id,created) VALUES (?,?)').bind(id, now()).run();
-  return id;
+  const s = await openSession(env.DB, req, accountId);
+  return { stmt: s.stmt, cookie: sessionCookie(s.token, SESSION_DAYS * 86400) };
 }
 // Membership, organizers and links between members: the shared group code (descaps-common).
 export async function membership(env: Env, user: User, groupId: string): Promise<Ctx> {
@@ -78,8 +49,7 @@ export const manages = async (env: Env, ctx: ViewerCtx, ev: { id: string }): Pro
 // The language of a person known only by email (a login or creation code): this browser's choice first, then the
 // account's, then the browser's languages. The caller's language when the account is unknown.
 export async function emailLang(env: Env, req: Request, email: string): Promise<Lang> {
-  const a = await env.DB.prepare('SELECT id FROM accounts WHERE email=?').bind(email).first<Pick<AccountRow, 'id'>>();
-  return pickLang(req, await accountLang(env.DB, a?.id));
+  return pickLang(req, await accountLang(env.DB, (await accountOfEmail(env.DB, email))?.id));
 }
 // The language of an email to another person: their account's choice when known, else the sender's.
 export const recipientLang = async (env: Env, accountId: string | null | undefined, fallback: Lang): Promise<Lang> =>

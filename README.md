@@ -4,7 +4,7 @@
 
 https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French, English, Spanish, Portuguese, German, Italian, Chinese, Japanese, Russian, Korean, Hindi and Haitian Creole (see [Languages](#languages)).
 
-Anyone can create a **group** (a family, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
+Anyone can create a **group** (a family, friends, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
 
 - **The menu**: the meal's menu, grouped by category, with the fancy names in the spotlight. You can reveal the real names, react (❤️ Love it, 🤤 Can't wait, 😍 Favourite, 🤔 Not sure, 🙅 Not for me), print, or switch to **TV mode**. Each dish can have a **link to its recipe** (📖 Recipe, opened in a new tab); the cook adds or fixes it on their dishes of past meals too (✏️ in "Past meals"). Both only show the styled menu, fitted to the chosen number of pages (or screens): the text size adapts so everything fits. When printing you also choose portrait or landscape (letter size); in TV mode, several screens rotate every 20 seconds. Printing also offers **labels**: one card per dish (fancy name, real name, cook, particulars), 4, 6, 10, 18 or 24 per page, with dotted lines to cut, flat or folded as a tent card (except the 24, too small).
 - **I'm bringing**: suggest a dish (category, real name, fancy name, note, particulars such as vegetarian or nut-free). The app warns when it looks like a dish already suggested, shows what is already in the category and points out empty categories. The 🎲 *Inspire me* button offers three fancy names to choose from, which hint at the dish without naming it (its shape, its ingredients, its category) in the meal's theme, never repeating an idea already seen (`shared/fancy.ts`). *My classics* redoes, in one click, a dish brought to another meal of the group.
@@ -25,24 +25,26 @@ With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A s
 
 ## Logging in
 
-There is no password, and only a group's members get in. Two ways to log in, as the organizer chooses:
+Anyone can create an account, here or in another descaps.ca app (Pigeon, Popote): the account is shared, its code is in [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) and its tables are in this app's database. You enter your email, then either a password or a 6-digit code sent by email (valid 10 minutes). A new account can choose a password right away, or later in **👤 Me → My account**. Once an account has a password, it signs in with it on every device and no code is offered any more. A forgotten password is recovered with an emailed code, which only sets a new one: it never signs in, and it ends every open session.
 
-- **Personal link** (always available, no setup): in **Organize → Members**, the 🔗 button creates a member's link. The organizer sends it however they like (text message, Messenger, email). The link logs the device in and works only once; a new one can be made when needed, which cancels the old one.
-- **Code by email** (if the group sends emails, see below): you enter your email and receive a 6-digit code valid for 10 minutes.
+**Signing in never makes anyone a member of a group.** A person is a member of a group when one of their account's **confirmed** addresses is the email of an active member of that group. **My account** lists the addresses: you add one, it counts once confirmed with the code it receives, and you can make it the main one or remove it.
 
-The device then stays logged in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes. A person sees every group they are a member of, by link or by email.
+- **Personal link**: in **Organize → Members**, the 🔗 button creates a member's link. It only serves the first access: whoever opens it signs in or creates their account, and the confirmed address they use becomes the member's email. The link then no longer works; a new one can be made when needed, which cancels the old one. Older ties made by a link before this change, without an email, keep their access, and the app asks those people to add an address.
+- **Creating a group** needs a signed-in account with a confirmed address (see [Emails](#emails-optional-each-group-has-its-own-resend-setup)).
 
-- Codes and session tokens are never stored in the clear: the database only holds their SHA-256 hash.
-- A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address. The app's own key is also limited to 90 emails a day (Resend's free tier is 100).
+The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, and **My account** can sign out every other device. **👤 Me → Sign out** ends the session in every app of descaps.ca (descaps-common's `signOut`: the session row goes, and the cookie is removed for the whole domain and for this host), so another account can sign in. The same menu lists the other apps that share sign-in (Pigeon, Popote, from `descaps-common/apps`): they open signed in, in the same tab. The sign-in page lists them quietly at its foot.
+
+- Passwords are hashed with PBKDF2-SHA-256 (WebCrypto, 100,000 iterations, a salt per account, the count kept with the hash). Codes are kept as an HMAC under the `ACCOUNTS_SECRET` secret, session tokens as their SHA-256 hash: nothing is stored in the clear.
+- A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address, and 90 account emails a day. A password accepts 10 wrong tries per 15 minutes per email (30 per IP address).
 - The session token is in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The API only accepts JSON, which blocks forms from other sites.
 - Every request checks that the person is an active member of the requested group, and that the dish, meal, category or member concerned belongs to that group.
 - Removing someone from a group removes their access. Their past dishes stay in the history.
 - A member without an email (a child, for example) cannot log in, but an organizer can bring dishes for them.
 
-## Families, guests and attendance
+## Sub-groups, guests and attendance
 
-- **Families** (Organize → Families): subsets of the group, for example in a blended family. A person can be in several families.
-- **A meal's guests** (Organize → This meal → Guests): the whole group (future members included), some families, or some people (start from the current list and tick or untick). For a past meal, this list is who was there (This meal → Present, ✏️ to change it, including former members and those in memoriam 🕊️); "Who brings what" shows the same people. As soon as families or members change, the list of past meals is frozen: a newcomer never appears in meals from before they arrived. A member only sees the meals where they, or one of their children, are invited or were present. Organizers see everything.
+- **Sub-groups** (Organize → Sub-groups): parts of the group, each with its own name ("The Gagnons", "The hockey team"), for example one household in a blended family, or the friends among the relatives. A person can be in several sub-groups. The database keeps its original names (`families`, `member_families`), so Pigeon and Popote read them unchanged.
+- **A meal's guests** (Organize → This meal → Guests): the whole group (future members included), some sub-groups, or some people (start from the current list and tick or untick). For a past meal, this list is who was there (This meal → Present, ✏️ to change it, including former members and those in memoriam 🕊️); "Who brings what" shows the same people. As soon as sub-groups or members change, the list of past meals is frozen: a newcomer never appears in meals from before they arrived. A member only sees the meals where they, or one of their children, are invited or were present. Organizers see everything.
 - **Theme**: a drop-down list; you only see the chosen theme.
 - **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for everyone (✏️). Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
 - **Feedback on dishes**: a legend above the menu explains the reactions; in "My dishes", the cook sees the feedback received and a tip about the quantity. "📬 Reminder: come see the menu" (Organize → This meal) sends an email inviting people to give their feedback, and to answer or suggest a dish if they have not yet.
@@ -53,17 +55,16 @@ The device then stays logged in for 6 months. For another device: **👤 Me → 
 - **Home**: "My meals" (upcoming, with my answer) above "My groups".
 - **Announce**: an email to guests who have an email and did not answer "Absent".
 - **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
-- **Same groups in Pigeon**: groups, their members, couples and families are the same in Pigeon (the gift exchange of descaps.ca), with the same rules ([descaps-common](https://github.com/jocgir/descaps-common)). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
+- **Same groups in Pigeon**: groups, their members, couples and sub-groups are the same in Pigeon (the gift exchange of descaps.ca), with the same rules ([descaps-common](https://github.com/jocgir/descaps-common)). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
 - **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
 
 ## Emails (optional): each group has its own Resend setup
 
-Login codes and invitations are sent through [Resend](https://resend.com), **with the group's setup**: each group has its own quota and nobody is limited by the others.
+A group's emails (invitations, announcements, reminders) are sent through [Resend](https://resend.com), **with the group's setup**: each group has its own quota and nobody is limited by the others. Account emails (sign-in codes, address confirmations, password resets) use one descaps-wide key instead, saved encrypted in the database (see [Account emails](#account-emails)).
 
-- **Create a group** offers two modes: "Personal links" (created right away, nothing to set up) or "Emails with my Resend key" (a key and a sender address whose domain is verified at Resend; the confirmation code is sent with that setup, which proves it works).
+- **Create a group** (signed in, with a confirmed address) offers two modes: "Personal links" (created right away, nothing to set up) or "Emails with my Resend key" (a key and a sender address whose domain is verified at Resend; a confirmation code is sent with that setup to the creator's address, which proves it works). The creator's confirmed address becomes their member email.
 - **Organize → Emails**: an organizer changes the address or the key. The new setup is only saved after a test email is sent successfully.
 - Keys are encrypted in the database (AES-GCM, with the `CONFIG_KEY` secret) and never sent back to the browser.
-- A person's login code is sent with the setup of one of their groups, preferably a group that has its own key.
 - **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. To mark one of our groups:
   ```bash
   scripts/platform-mail.sh <group-id> on
@@ -79,13 +80,14 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `src/ui/*.ts` | The UI code (TypeScript), one module per view (`menu`, `bring`, `who`, `history`, `organize`…) and per tool (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` loads them and starts the app. `npm run build:ui` bundles them with esbuild into `public/app.js` (an ES module) and `public/chunks/` (one chunk per catalog, loaded on demand), generated files that are not in git |
 | `functions/api/[[path]].ts` | The API router (Cloudflare Pages Functions) |
 | `server/*.ts` | The API code, one module per area: login, groups, members, meals, guests, dishes, emails… (TypeScript; table types are in `server/types.ts`) |
-| `descaps-common` (dependency) | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, families, freezing past meals, a meal's guests, their messages in every language, the one i18n runtime of the apps (`descaps-common/i18n`), plus the database schema (`node_modules/descaps-common/schema.sql`). It is the npm package of the [descaps-common](https://github.com/jocgir/descaps-common) repository, pinned to a version tag in `package.json`; to change it, change that repository, tag a version, then bump the tag here |
+| `descaps-common` (dependency) | The group rules, shared with the other apps of descaps.ca (Pigeon): members, organizers and owner, couples, parents, sub-groups (`families` in the database), freezing past meals, a meal's guests, their messages in every language, the one i18n runtime of the apps (`descaps-common/i18n`), plus the database schema (`node_modules/descaps-common/schema.sql`). It is the npm package of the [descaps-common](https://github.com/jocgir/descaps-common) repository, pinned to a version tag in `package.json`; to change it, change that repository, tag a version, then bump the tag here |
 | `locales/ui/<lang>.json` | Every text of the UI, one catalog per language (ICU MessageFormat) |
 | `locales/server/<lang>.json` | The server's own texts: API errors and emails (the shared rules' refusals, default categories and guest lists come from descaps-common) |
 | `locales/fancy/<lang>.json` | The words of the fancy-name generator (`shared/fancy.ts`), per language |
 | `server/messages.ts`, `src/ui/i18n.ts` | Load the catalogs into the shared runtime (`createI18n`), and build the emails |
 | `shared/html.ts` | HTML escaping, and messages with HTML around some of their values (`htmlMessage`) |
 | `shared/api.ts` | The API types, shared by the server and the UI: the responses (the server produces them, the UI reads them) and the request bodies (the UI must name one for each call that sends a body). tsc checks that both sides agree |
+| `src/ui/apps.ts` | The other apps of descaps.ca (descaps-common's list), in the 👤 Me menu and at the foot of the sign-in page |
 | `scripts/organizer-link.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
 | `scripts/platform-mail.sh` | Grants or removes a group's use of the app's Resend key |
 | `wrangler.toml` | The Cloudflare configuration |
@@ -98,7 +100,7 @@ npm run db:local   # the tables, and the test group (made-up people) of test/fix
 npm run dev
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails are not sent: the code shows under the field (log in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
+Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`), emails are not sent: the code shows under the field (sign in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -109,7 +111,7 @@ npm test
 npm run typecheck
 ```
 
-The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, families that do not change the past, private meals, organizers. They also run on GitHub for every PR.
+The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, and shared accounts (sign-up by code or password, reset, added addresses, personal links, old link-only ties, group creation). They also run on GitHub for every PR.
 
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 
@@ -125,6 +127,7 @@ This is already done. For reference, here are the first-time steps:
    npx wrangler pages secret put CONFIG_KEY --project-name potluck   # encrypts the groups' keys: never change it
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # our key, for our groups
+   npx wrangler pages secret put ACCOUNTS_SECRET --project-name potluck   # same value in Pigeon and Popote: never change it
    ```
 5. `npm run deploy`: bundles the UI (`src/ui/` → `public/app.js`), builds `dist/` (a copy of `public/` where `index.html` loads `app.js` and `style.css` with a content hash, `?v=…`, so each deploy is seen right away), then puts it online.
 6. Custom domains: **Workers & Pages → potluck → Custom domains**: `potluck.descaps.ca` and `menu-noel.descaps.ca`.
@@ -136,6 +139,21 @@ This is already done. For reference, here are the first-time steps:
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
+descaps-common 1.3.0 adds shared accounts (passwords, confirmed addresses, codes, settings). The migration only adds; it counts every existing account email as confirmed, and no session ends:
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+### Account emails
+
+Sign-in codes, address confirmations and password resets go out with one descaps-wide Resend key, stored encrypted (with `ACCOUNTS_SECRET`) in the `descaps_settings` table, so Pigeon and Popote use it too. To save or change it (once, after the migration):
+
+```bash
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 
 ### Our Resend key (for our groups)

@@ -31,3 +31,15 @@ INSERT INTO dishes (id,group_id,event_id,member_id,real_name,created) VALUES
 -- A group created in another app (e.g. Pigeon): no meal yet.
 INSERT INTO groups (id,name,created) VALUES ('Z','Sans repas','2026-12-01T00:00:00.000Z');
 INSERT INTO members (id,group_id,name,email,is_admin,active,created) VALUES ('zadmin','Z','Alice','alice@example.test',1,1,'2026-12-01T00:00:00.000Z');
+
+-- Group "Liens" (shared accounts): a member tied to an old link-only account (no email, signed in by the session
+-- whose token is "legacy-token"), and a member to invite with a personal link.
+INSERT INTO groups (id,name,created) VALUES ('L','Liens','2020-01-01T00:00:00.000Z');
+INSERT INTO accounts (id,email,created) VALUES ('acc-legacy',NULL,'2020-01-01T00:00:00.000Z');
+INSERT INTO sessions (hash,account_id,created,seen) VALUES ('8b7d507cddc8d8950f283613360e85abbfcc4d245494ee90b1e6d1585bd2f37b','acc-legacy','2020-01-01T00:00:00.000Z','2099-01-01T00:00:00.000Z');
+INSERT INTO members (id,group_id,name,email,account_id,is_admin,active,created) VALUES
+  ('ladmin','L','Lou Admin','lou@example.test',NULL,1,1,'2020-01-01T00:00:00.000Z'),
+  ('legacy','L','Léo Lien',NULL,'acc-legacy',0,1,'2020-01-01T00:00:00.000Z'),
+  ('newbie','L','Nora Neuve',NULL,NULL,0,1,'2020-01-01T00:00:00.000Z');
+INSERT INTO events (id,group_id,title,theme,date,locked,confidential,audience,created) VALUES
+  ('lmeal','L','Souper des liens','neutre','2099-06-01',0,0,NULL,'2020-01-01T00:00:00.000Z');

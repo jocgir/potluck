@@ -54,7 +54,7 @@ test('emails: escaped values, dates by Intl, in the language asked', () => {
   assert.match(fr.subject, /^Réveillon <2026> · jeudi 24 décembre, chez Luc$/);
   const de = mails('de').reminder({ first: 'Maude', title: 'Fondue', when: '', dishes: 1, answered: false, mine: 0, url: 'https://x/', email: 'm@x.ca', canReply: false });
   assert.doesNotMatch(de.html + de.text, /undefined|\{/);
-  assert.match(mails('ja').loginCode({ code: '123 456', app: 'Potluck', host: 'x', minutes: 10 }).subject, /123 456/);
+  assert.match(mails('ja').createCode({ code: '123 456', group: 'G', memberName: 'M', minutes: 10 }).subject, /123 456/);
 });
 
 test('htmlMessage escapes the text and keeps the HTML values', () => {

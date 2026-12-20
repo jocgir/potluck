@@ -57,12 +57,6 @@ export function mails(lang: Lang) {
   const unprefixed = (place: string) => (prefix && place.toLowerCase().startsWith(prefix + ' ') ? place.slice(prefix.length) : place).replace(/^(chez|at)\s+/i, '').trim();
   return {
     appName: (christmas: boolean): string => say(christmas ? 'mail.appName.christmas' : 'mail.appName.potluck'),
-    loginCode: ({ code, app, host, minutes }: { code: string; app: string; host: string; minutes: number }): MailText => ({
-      subject: say('mail.loginCode.subject', { code }),
-      html: p(esc(say('mail.hello'))) + p(esc(say('mail.loginCode.intro', { app, host }))) + p(code, BIG_CODE)
-        + p(esc(`${say('mail.validFor', { minutes })} ${say('mail.ignore')}`), SMALL),
-      text: `${say('mail.loginCode.text', { app, code })}\n${say('mail.validFor', { minutes })} ${say('mail.ignore')}`
-    }),
     createCode: ({ code, group, memberName, minutes }: { code: string; group: string; memberName: string; minutes: number }): MailText => ({
       subject: say('mail.createCode.subject', { group, code }),
       html: p(esc(say('mail.helloName', { name: memberName }))) + p(esc(say('mail.createCode.intro', { group }))) + p(code, BIG_CODE)
@@ -74,7 +68,7 @@ export function mails(lang: Lang) {
       return {
         subject: say('mail.invite.subject', { inviter, what: meal || group }),
         html: p(esc(say('mail.helloName', { name }))) + p(esc(body)) + button(url, say('mail.seeMenu'))
-          + p(esc(`${say('mail.howToLogin', { email })} ${say('mail.noPassword')}`), SMALL) + (canReply ? p(esc(say('mail.replyTo', { name: inviter })), SMALL) : ''),
+          + p(esc(say('mail.howToLogin', { email })), SMALL) + (canReply ? p(esc(say('mail.replyTo', { name: inviter })), SMALL) : ''),
         text: `${say('mail.helloName', { name })}\n\n${body}\n${url}\n${say('mail.howToLogin', { email })}${canReply ? `\n${say('mail.replyTo', { name: inviter })}` : ''}`
       };
     },

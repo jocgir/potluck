@@ -117,10 +117,10 @@ export function viewAdmin(): void {
           </form>
         </section>
         ${admin ? `<section class="card">
-          <h2>${t('organize.families')}</h2>
-          <p class="small muted m-0 mt-6">${t('organize.familiesHint')}</p>
+          <h2>${t('organize.subgroups')}</h2>
+          <p class="small muted m-0 mt-6">${t('organize.subgroupsHint')}</p>
           <div id="famList"></div>
-          <div class="row mt-14"><button type="button" class="btn ghost sm" id="famAdd">${t('organize.addFamily')}</button></div>
+          <div class="row mt-14"><button type="button" class="btn ghost sm" id="famAdd">${t('organize.addSubgroup')}</button></div>
         </section>
         <section class="card">
           <h2>${t('organize.categories')}</h2>
@@ -260,17 +260,17 @@ export function drawFams(): void {
   const count = (f: FamDraft) => f.members.filter(id => M(id)?.active).length;
   $('#famList').innerHTML = famDraft.length ? famDraft.map((f, i) => famOpen === i
     ? `<div class="bt mt-14 pt-12">
-      <div class="row gap-6"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="${h(t('organize.familyPlaceholder'))}" class="f1">
+      <div class="row gap-6"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="${h(t('organize.subgroupPlaceholder'))}" class="f1">
         <button type="button" class="btn sm" id="famOk">${t('organize.saveList')}</button>
         <button type="button" class="btn ghost sm" id="famCancel" title="${t('common.cancel')}">✕</button></div>
       <div class="catPick mt-6">${personBoxes('famP', people, new Set(f.members))}</div>
-      <div class="spread mt-6"><span class="small muted" id="famCount">${t('organize.familyCount', { n: count(f) })}</span>
-        ${f.id ? `<button type="button" class="link small c-acc" id="famDel">${t('organize.deleteFamily')}</button>` : ''}</div></div>`
+      <div class="spread mt-6"><span class="small muted" id="famCount">${t('organize.subgroupCount', { n: count(f) })}</span>
+        ${f.id ? `<button type="button" class="link small c-acc" id="famDel">${t('organize.deleteSubgroup', { name: f.name || t('organize.subgroup') })}</button>` : ''}</div></div>`
     : `<div class="bt mt-14 pt-12">
       <div class="spread"><b>${h(f.name || t('organize.noName'))} <span class="small muted">(${count(f)})</span></b>
-        <button type="button" class="btn ghost sm" data-famedit="${i}" title="${h(t('organize.editFamily'))}">✏️</button></div>
+        <button type="button" class="btn ghost sm" data-famedit="${i}" title="${h(t('organize.editSubgroup', { name: f.name || t('organize.noName') }))}">✏️</button></div>
       <div class="mt-6">${namePills(f.members.map(M).filter(p => p?.active), t('common.nobodyYet'))}</div></div>`).join('')
-    : `<p class="muted mt-10">${t('organize.noFamilies')}</p>`;
+    : `<p class="muted mt-10">${t('organize.noSubgroups')}</p>`;
   const f = famOpen === null ? undefined : famDraft[famOpen];
   $$('#famList [data-famedit]').forEach(b => b.onclick = () => { famOpen = null; drawFams(); famOpen = +(b.dataset.famedit as string); drawFams(); });
   if (!f) return;
@@ -282,13 +282,13 @@ export function drawFams(): void {
   $('#famList input[data-k=name]').oninput = e => { f.name = (e.target as HTMLInputElement).value; dirty(); };
   $$<HTMLInputElement>('#famList input[name=famP]').forEach(i => i.onchange = () => {
     f.members = i.checked ? [...new Set([...f.members, i.value])] : f.members.filter(x => x !== i.value);
-    $('#famCount').textContent = t('organize.familyCount', { n: count(f) }); dirty();
+    $('#famCount').textContent = t('organize.subgroupCount', { n: count(f) }); dirty();
   });
-  $('#famOk').onclick = () => famSave(t('organize.familySaved', { name: f.name || t('organize.family') }));
+  $('#famOk').onclick = () => famSave(t('organize.subgroupSaved', { name: f.name || t('organize.subgroup') }));
   $('#famCancel').onclick = () => { famOpen = null; drawFams(); };
   if ($('#famDel')) $('#famDel').onclick = () => {
-    if (!confirm(t('organize.confirmDeleteFamily', { name: f.name }))) return;
-    famDraft.splice(famOpen as number, 1); famSave(t('organize.familyDeleted'));
+    if (!confirm(t('organize.confirmDeleteSubgroup', { name: f.name }))) return;
+    famDraft.splice(famOpen as number, 1); famSave(t('organize.subgroupDeleted', { name: f.name || t('organize.subgroup') }));
   };
 }
 export function mailCard(m: MailInfo): string {

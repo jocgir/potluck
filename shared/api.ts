@@ -86,6 +86,10 @@ export interface MeResponse {
   email: string | null;
   /** The language the person chose, kept on their account (null: none yet). */
   lang: Lang | null;
+  /** The account signs in with a password. */
+  password: boolean;
+  /** An account made by an old personal link, with no confirmed address: the page asks for one. */
+  needsEmail: boolean;
   groups: MyGroup[];
   meals: MyMeal[];
 }
@@ -217,6 +221,28 @@ export interface LinkLoginResponse {
   group?: string;
   ok?: true;
 }
+/** POST /auth/start: sign in with the account's password, or with the code just sent (known: the account exists). */
+export interface StartResponse {
+  method: 'password' | 'code';
+  known?: boolean;
+  devCode?: string;
+}
+/** GET /auth/invite: what a personal link invites to. */
+export interface InviteResponse {
+  groupName: string;
+  name: string;
+}
+/** GET /account: the account's confirmed addresses, those waiting for their code, and its password. */
+export interface AccountResponse {
+  emails: { email: string; primary: boolean }[];
+  pending: string[];
+  password: boolean;
+  needsEmail: boolean;
+}
+/** POST /groups/create-request: the code was sent to this address with the group's own Resend settings. */
+export interface CreateCodeResponse extends CodeResponse {
+  email: string;
+}
 export interface AddMemberResponse {
   id: string;
   mailed: boolean;
@@ -247,6 +273,13 @@ export interface CodeBody extends EmailBody {
 export interface TokenBody {
   token?: string;
 }
+/** Signing in or up, a reset, a new password, an added address: each route reads its own fields. */
+export interface AccountBody extends CodeBody {
+  password?: string;
+  current?: string;
+}
+/** Accepting a personal link: the token, and which confirmed address the member gets (the primary one by default). */
+export interface InviteBody extends TokenBody, EmailBody {}
 export interface NewGroupBody {
   name?: string;
   memberName?: string;
@@ -255,7 +288,7 @@ export interface NewGroupBody {
   date?: string;
   place?: string;
 }
-export interface CreateRequestBody extends NewGroupBody, EmailBody {
+export interface CreateRequestBody extends NewGroupBody {
   resendKey?: string;
   mailFrom?: string;
 }

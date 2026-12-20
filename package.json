@@ -2,9 +2,8 @@
   "name": "potluck",
   "private": true,
   "scripts": {
-    "seed": "node scripts/seed.mjs > seed.sql",
-    "db:local": "wrangler d1 execute potluck --local --file node_modules/descaps-common/schema.sql && wrangler d1 execute potluck --local --file seed.sql",
-    "db:remote": "wrangler d1 execute potluck --remote --file node_modules/descaps-common/schema.sql && wrangler d1 execute potluck --remote --file seed.sql",
+    "db:local": "wrangler d1 execute potluck --local --file node_modules/descaps-common/schema.sql && wrangler d1 execute potluck --local --file test/fixture.sql",
+    "db:remote": "wrangler d1 execute potluck --remote --file node_modules/descaps-common/schema.sql",
     "dev": "npm run build:ui && wrangler pages dev public --port 8790",
     "test": "node --test test/*.test.ts test/*.test.mjs",
     "typecheck": "tsc -p . && tsc -p test && tsc -p src/ui",

@@ -3,10 +3,13 @@
 // Several independent groups (a family, a team…). Each group has its members, its categories and its meals;
 // people only see the groups they are members of.
 //
-// Passwordless login: enter your email and get a 6-digit code. The code gives a session token kept in an
-// HttpOnly cookie, valid 180 days. To enter a group, you must have been invited to it.
+// Accounts are descaps-common's, shared by every app of descaps.ca: anyone signs up with an email address, then signs
+// in with a password or with a 6-digit code sent by email. The session token is kept in an HttpOnly cookie, valid 180
+// days after the last visit. Signing in never joins a group: an account belongs to a group when one of its confirmed
+// addresses is the email of an active member (organizers add members; a personal link invites them).
 //
-// Emails: each group brings ITS OWN Resend key and sender address (creating a group asks for them). The app's
+// Emails: account emails (codes) go out with the one descaps-wide Resend key, kept encrypted in the database
+// (descaps_settings) under ACCOUNTS_SECRET. A group's emails use ITS OWN Resend key and sender address; the app's
 // key only serves the groups marked platform_mail (ours), with scripts/platform-mail.sh.
 //
 // Languages: those of descaps-common (LANGS), picked by pickLang: the `lang` cookie, then the account's
@@ -15,7 +18,8 @@
 //
 // Environment variables:
 //   CONFIG_KEY      secret that encrypts the groups' Resend keys   — required
-//   PEPPER          secret salt added when hashing codes (secret)
+//   ACCOUNTS_SECRET the same in every app of descaps.ca (secret): decrypts the account mail key, keys the codes' hashes
+//   PEPPER          secret salt added when hashing a group creation's code (secret)
 //   RESEND_API_KEY  the app's Resend key, for our groups only (secret)
 //   MAIL_FROM       sender of our groups, e.g. "Potluck <potluck@descaps.ca>"
 //   COOKIE_DOMAIN   e.g. descaps.ca: the session and language cookies hold for the whole domain (Pigeon sees them)
@@ -25,13 +29,14 @@
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, sha256, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
+import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
 import { errorText } from '../../server/messages.ts';
 import { DEFAULT_LANG, isLang, langCookie, pickLang, type Lang } from 'descaps-common/i18n';
 import { setAccountLang } from 'descaps-common';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
-import { requestCode, verifyCode, useMemberLink, makeDeviceLink, useDeviceLink, shareSession } from '../../server/login.ts';
-import { myGroups, myMeals, createRequest, createVerify, createLinkGroup, loadState, history } from '../../server/groups.ts';
+import * as login from '../../server/login.ts';
+import { myGroups, myMeals, createRequest, createVerify, createGroup, loadState, history } from '../../server/groups.ts';
+import { needsEmail } from 'descaps-common';
 import { createDish, updateDish, deleteDish, react } from '../../server/dishes.ts';
 import { setOwners, setPresents, memberOf } from '../../server/guests.ts';
 import { inviteAll, sendInvite, makeMemberLink, addMember, avatarImage, updateMember, removeMember } from '../../server/members.ts';
@@ -60,7 +65,7 @@ export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promis
   return out;
 }
 // The French route segments of earlier versions still work: links already sent and Pigeon use them.
-const ALIASES: Record<string, string> = { partage: 'share', 'inviter-tous': 'invite-all', annoncer: 'announce' };
+const ALIASES: Record<string, string> = { partage: 'share', 'inviter-tous': 'invite-all', annoncer: 'announce', request: 'start', verify: 'code' };
 async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
   const parts = ([] as string[]).concat(params.path || []).map(p => ALIASES[p] || p);
   const method = req.method;
@@ -79,18 +84,15 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     const [a, b, c, d, e] = parts;
 
     if (a === 'auth') {
-      if (b === 'request' && method === 'POST') return await requestCode(env, req, body);
-      if (b === 'verify' && method === 'POST') return await verifyCode(env, req, body);
-      if (b === 'create-request' && method === 'POST') return await createRequest(env, req, body);
-      if (b === 'create-verify' && method === 'POST') return await createVerify(env, req, body, lang);
-      if (b === 'link' && method === 'POST') return await useMemberLink(env, req, user, body);
-      if (b === 'device' && method === 'POST') return await useDeviceLink(env, req, body);
-      if (b === 'create-group' && method === 'POST') return await createLinkGroup(env, req, user, body, lang);
-      if (b === 'share' && method === 'GET') return await shareSession(env, req);
-      if (b === 'logout' && method === 'POST') {
-        for (const t of readCookies(req, COOKIE)) await env.DB.prepare('DELETE FROM sessions WHERE hash=?').bind(await sha256(t)).run();
-        return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
-      }
+      if (b === 'start' && method === 'POST') return await login.start(env, req, body, lang);
+      if (b === 'code' && method === 'POST') return await login.code(env, req, body);
+      if (b === 'password' && method === 'POST') return await login.password(env, req, body);
+      if (b === 'reset' && method === 'POST') return await login.reset(env, req, body);
+      if (b === 'reset-finish' && method === 'POST') return await login.resetFinish(env, body);
+      if (b === 'invite' && method === 'GET') return await login.showInvite(env, req);
+      if (b === 'device' && method === 'POST') return await login.useDeviceLink(env, req, body);
+      if (b === 'share' && method === 'GET') return await login.shareSession(env, req);
+      if (b === 'logout' && method === 'POST') return await login.logout(env, req);
     }
 
     // The language: for the whole domain, like the session. Works logged in or not; when logged in, it is also kept
@@ -104,12 +106,26 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     if (!user) return json({ error: errorText(lang, 'loginRequired'), code: 'loginRequired', login: true }, 401);
 
     const route = async () => {
-      if (a === 'auth' && b === 'logout-all' && method === 'POST') {
-        await env.DB.prepare('DELETE FROM sessions WHERE account_id=? AND hash<>?').bind(user.id, user.hash).run();
-        return json({ ok: true });
+      if (a === 'auth' && b === 'logout-all' && method === 'POST') return login.logoutOthers(env, user);
+      if (a === 'auth' && b === 'device-link' && method === 'POST') return login.makeDeviceLink(env, user);
+      if (a === 'auth' && b === 'link' && method === 'POST') return login.useMemberLink(env, user, body);
+      if (a === 'account') {
+        if (!b && method === 'GET') return login.account(env, user);
+        if (b === 'password' && method === 'POST') return login.changePassword(env, user, body);
+        if (b === 'emails' && !c && method === 'POST') return login.addEmail(env, req, user, body, lang);
+        if (b === 'emails' && c === 'confirm' && method === 'POST') return login.confirmEmail(env, user, body);
+        if (b === 'emails' && c === 'remove' && method === 'POST') return login.removeAddress(env, user, body);
+        if (b === 'emails' && c === 'primary' && method === 'POST') return login.primaryAddress(env, user, body);
       }
-      if (a === 'auth' && b === 'device-link' && method === 'POST') return makeDeviceLink(env, user);
-      if (a === 'me' && method === 'GET') { const groups = await myGroups(env, user); return json({ email: user.email, lang: user.lang, groups, meals: await myMeals(env, groups) }); }
+      if (a === 'me' && method === 'GET') {
+        const groups = await myGroups(env, user);
+        return json({ email: user.email, lang: user.lang, password: user.password, needsEmail: await needsEmail(env.DB, user.id), groups, meals: await myMeals(env, groups) });
+      }
+      // Creating a group: signed in, with a confirmed address. `auth/create-group` (a group and an account without any
+      // email) is gone.
+      if (a === 'groups' && !b && method === 'POST') return createGroup(env, req, user, body, lang);
+      if (a === 'groups' && b === 'create-request' && method === 'POST') return createRequest(env, req, user, body);
+      if (a === 'groups' && b === 'create-verify' && method === 'POST') return createVerify(env, user, body, lang);
       if (a !== 'groups' || !b) fail(404, 'unknownRoute');
 
       const ctx = await membership(env, user, b);

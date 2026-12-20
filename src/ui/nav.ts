@@ -6,7 +6,7 @@ import { applyTheme, SKIN } from './themes.ts';
 import { adoptAccountLang, t } from './i18n.ts';
 import { cur, go, load, M, S, T, type View } from './state.ts';
 import { av } from './avatar.ts';
-import { loginError, showLogin } from './login.ts';
+import { loginError, showLogin, pendingInvite, setPendingInvite, afterLogin, takeAfterLogin } from './login.ts';
 import { viewHome } from './home.ts';
 import { viewCreate } from './create.ts';
 import { viewMenu } from './menu.ts';
@@ -18,7 +18,8 @@ import { openNewEvent, viewAdmin } from './organize.ts';
 // ---------- navigation ----------
 // #/                      my groups
 // #/new                   create a group
-// #/link/<token>          a member's personal link; #/device/<token>: a link for another device
+// #/link/<token>          a member's personal link (an invitation: sign in or up, then join); #/device/<token>: a link
+//                         that signs another device in
 // #/<group>/<view>        a group's views: menu, bring, who, past, organize
 // The French routes of earlier versions (#/nouveau, #/lien/…, #/appareil/…, apporter, qui, passes, organiser)
 // still work: links already sent use them.
@@ -32,28 +33,45 @@ export const VIEWS: View[] = ['menu', 'bring', 'who', 'past', 'organize'];
 const OLD: Record<string, string> = { nouveau: 'new', lien: 'link', appareil: 'device', apporter: 'bring', qui: 'who', passes: 'past', organiser: 'organize' };
 /** The parts of the address after #/, with the French names of earlier versions made English. */
 const hashParts = (): string[] => (location.hash || '#/').split('/').map((p, i) => i ? OLD[p] || p : p);
-/** Starts (or restarts after login): signs in a device link, then loads my groups and routes. */
+/** Starts (or restarts after signing in): a device link signs this device in; a personal link waits until the person
+ *  is signed in, then joins them to the member it was made for. Then loads my groups and routes. */
 export async function start(fresh: boolean): Promise<void> {
   const [, kind, token] = hashParts();
-  if ((kind === 'link' || kind === 'device') && token) {
+  if (kind === 'link' && token) {
+    setPendingInvite(decodeURIComponent(token));
+    history.replaceState(null, '', location.pathname + location.search + '#/');
+  } else if (kind === 'device' && token) {
     try {
-      const r = await post<LinkLoginResponse>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
-      history.replaceState(null, '', location.pathname + location.search + (r.group ? `#/${r.group}` : '#/'));
-      toast(kind === 'link' ? t('login.welcomeLink') : t('login.deviceLinked'));
+      await post<LinkLoginResponse>('auth/device', { token });
+      history.replaceState(null, '', location.pathname + location.search + '#/');
+      toast(t('login.deviceLinked'));
     } catch (e) {
       history.replaceState(null, '', location.pathname + location.search + '#/');
-      showLogin(); loginError((e as Error).message); return;
+      await showLogin(); loginError((e as Error).message); return;
     }
     return start(false);
   }
-  if (hashParts()[1] === 'new') {
-    const r = await fetch('/api/me', { credentials: 'same-origin' });
-    S.me = r.ok ? await r.json() : null;
-    $('#loginView').hidden = true; $('#appView').hidden = false;
-    return viewCreate();
-  }
   let me: MeResponse;
-  try { S.me = me = await api<MeResponse>('me'); adoptAccountLang(me.lang); } catch (e) { const x = e as ApiError; if (x.status !== 401) toast(x.message, true); return; }
+  const r = await fetch('/api/me', { credentials: 'same-origin' }).catch(() => null);
+  if (!r?.ok) {
+    S.me = null;
+    if (r && r.status !== 401) toast(t('common.error'), true);
+    if (hashParts()[1] === 'new') afterLogin('#/new');
+    return showLogin();
+  }
+  S.me = me = await r.json(); adoptAccountLang(me.lang);
+  const invite = pendingInvite();
+  if (invite) {
+    setPendingInvite(null);
+    try {
+      const j = await post<LinkLoginResponse>('auth/link', { token: invite });
+      S.me = me = await api<MeResponse>('me');
+      toast(t('login.welcomeLink'));
+      if (j.group) { location.hash = `#/${j.group}`; return; }
+    } catch (e) { toast((e as Error).message, true); }
+  }
+  const after = takeAfterLogin();
+  if (after && after !== location.hash) { location.hash = after; return; }
   $('#loginView').hidden = true; $('#appView').hidden = false;
   const [, g] = hashParts();
   if (fresh && !g && me.groups.length === 1 && (me.meals || []).length <= 1) { location.hash = `#/${me.groups[0].id}`; return; }
@@ -67,8 +85,8 @@ export async function route(): Promise<void> {
   const seq = ++routeSeq, stale = (): boolean => seq !== routeSeq;
   const [, g, v, evId] = hashParts();
   if ((g === 'link' || g === 'device') && v) return start(false);
+  if (!S.me) { if (g === 'new') afterLogin('#/new'); return showLogin(); }
   if (g === 'new') { $('#loginView').hidden = true; $('#appView').hidden = false; return viewCreate(); }
-  if (!S.me) return showLogin();
   if (g && evId) { store.set('ev:' + g, decodeURIComponent(evId)); if (S.gid === g) S.st = null; history.replaceState(null, '', `#/${g}/${v || 'menu'}`); }
   stopPoll();
   if (!g) { const me = await api<MeResponse>('me').catch(() => S.me); if (stale()) return; S.me = me; return viewHome(); }

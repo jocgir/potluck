@@ -17,7 +17,7 @@ before(async () => {
   for (const file of ['node_modules/descaps-common/schema.sql', 'test/fixture.sql'])
     wrangler('d1', 'execute', 'potluck', '--local', '--persist-to', DIR, '--file', file);
   server = spawn('npx', ['wrangler', 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', DIR,
-    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--binding', 'ACCOUNTS_SECRET=test', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/')).ok) return; } catch {}
     await new Promise(r => setTimeout(r, 250));
@@ -205,10 +205,10 @@ test('the French route of earlier versions still works (Pigeon in production cal
 });
 
 test('errors come in the language of the request, with a stable code', async () => {
-  const ask = (headers) => fetch(BASE + '/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email: 'nope' }) }).then(r => r.json());
-  assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), { error: 'This email does not look valid', code: 'invalidEmail' });
-  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), { error: 'Ce courriel ne semble pas valide', code: 'invalidEmail' });
-  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=ja' }), { error: 'このメールアドレスは無効のようです', code: 'invalidEmail' });
+  const ask = (headers) => fetch(BASE + '/api/auth/start', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email: 'nope' }) }).then(r => r.json());
+  assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), { error: 'This email address does not look valid', code: 'account.emailInvalid' });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), { error: 'Cette adresse courriel ne semble pas valide', code: 'account.emailInvalid' });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=ja' }), { error: 'このメールアドレスは有効ではないようです', code: 'account.emailInvalid' });
   const me = await fetch(BASE + '/api/me', { headers: { 'accept-language': 'en' } });
   assert.deepEqual(await me.json(), { error: 'Please log in', code: 'loginRequired', login: true });
 });
@@ -261,4 +261,119 @@ test('a logged-in person\'s language is kept on their account and follows them t
   const anon = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'ko' }) });
   assert.equal(anon.status, 200);
   assert.equal((await call('me')).lang, 'ht');
+});
+
+// ---------- shared accounts (descaps-common) ----------
+// Each call of these tests comes from its own IP address, so that the codes they ask for stay under the per-IP limit
+// (15 an hour), which the earlier tests use up.
+let ipN = 0;
+const send = async (path, body, cookie, method = 'POST') => {
+  const r = await fetch(BASE + '/api/' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.0.0.${++ipN % 250}`, ...(cookie ? { cookie } : {}) }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+  return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get('set-cookie')?.split(';')[0] ?? null };
+};
+const get = (path, cookie) => send(path, null, cookie, 'GET');
+/** Signs up a new address by code (optionally choosing a password) and returns its session cookie. */
+async function signUp(email, password) {
+  const s = await send('auth/start', { email });
+  assert.deepEqual([s.status, s.body.method, s.body.known], [200, 'code', false]);
+  const r = await send('auth/code', { email, code: s.body.devCode, password });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.created, true);
+  return r.cookie;
+}
+
+test('anyone signs up with an email; signing up joins no group', async () => {
+  const cookie = await signUp('stranger@example.test');
+  const me = await get('me', cookie);
+  assert.equal(me.status, 200);
+  assert.deepEqual([me.body.email, me.body.groups, me.body.password, me.body.needsEmail], ['stranger@example.test', [], false, false]);
+  assert.equal((await get('groups/G/state', cookie)).status, 403);
+  const again = await send('auth/start', { email: 'stranger@example.test' });
+  assert.deepEqual([again.body.method, again.body.known], ['code', true], 'a known address without a password gets a code');
+});
+
+test('a password: chosen at sign-up, then the only way in; a reset only sets a new one', async () => {
+  const first = await signUp('pw@example.test', 'a fine password');
+  const s = await send('auth/start', { email: 'pw@example.test' });
+  assert.deepEqual(s.body, { method: 'password' }, 'no code is sent once a password is set');
+  assert.equal((await send('auth/password', { email: 'pw@example.test', password: 'wrong password' })).body.code, 'account.wrongPassword');
+  const ok = await send('auth/password', { email: 'pw@example.test', password: 'a fine password' });
+  assert.equal(ok.status, 200);
+  assert.equal((await get('me', ok.cookie)).body.password, true);
+  const r = await send('auth/reset', { email: 'pw@example.test' });
+  assert.ok(r.body.devCode);
+  assert.deepEqual((await send('auth/reset', { email: 'nobody@example.test' })).body, { ok: true }, 'the same answer for an unknown address');
+  assert.equal((await send('auth/code', { email: 'pw@example.test', code: r.body.devCode })).body.code, 'account.usePassword', 'a reset code never signs in');
+  const done = await send('auth/reset-finish', { email: 'pw@example.test', code: r.body.devCode, password: 'a newer password' });
+  assert.equal(done.status, 200);
+  assert.equal(done.cookie, null, 'no session is opened');
+  assert.equal((await get('me', first)).status, 401, 'the sessions ended');
+  assert.equal((await send('auth/password', { email: 'pw@example.test', password: 'a newer password' })).status, 200);
+});
+
+test('an added address counts once confirmed: then its groups appear', async () => {
+  const cookie = await signUp('eve.other@example.test');
+  const add = await send('account/emails', { email: 'eve@example.test' }, cookie);
+  assert.ok(add.body.devCode);
+  const before = await get('account', cookie);
+  assert.deepEqual(before.body.pending, ['eve@example.test']);
+  assert.deepEqual((await get('me', cookie)).body.groups, [], 'not before its code');
+  const ok = await send('account/emails/confirm', { email: 'eve@example.test', code: add.body.devCode }, cookie);
+  assert.deepEqual(ok.body.emails, [{ email: 'eve.other@example.test', primary: true }, { email: 'eve@example.test', primary: false }]);
+  assert.deepEqual((await get('me', cookie)).body.groups.map(g => g.id), ['G']);
+  const other = await signUp('someone@example.test');
+  assert.equal((await send('account/emails', { email: 'eve@example.test' }, other)).body.code, 'account.emailTaken');
+});
+
+test('an old link-only account keeps its group, and is asked for an address', async () => {
+  const cookie = 'pl_session=legacy-token';
+  const me = await get('me', cookie);
+  assert.deepEqual([me.body.needsEmail, me.body.groups.map(g => g.id)], [true, ['L']]);
+  const add = await send('account/emails', { email: 'leo@example.test' }, cookie);
+  await send('account/emails/confirm', { email: 'leo@example.test', code: add.body.devCode }, cookie);
+  const after = await get('me', cookie);
+  assert.deepEqual([after.body.needsEmail, after.body.email, after.body.groups.map(g => g.id)], [false, 'leo@example.test', ['L']]);
+});
+
+test('a personal link invites: sign up, then the member gets your address; the link works once', async () => {
+  const lou = await (async () => { const s = await send('auth/start', { email: 'lou@example.test' }); return (await send('auth/code', { email: 'lou@example.test', code: s.body.devCode })).cookie; })();
+  const link = await send('groups/L/members/newbie/link', {}, lou);
+  assert.ok(link.body.token);
+  const inv = await get('auth/invite?token=' + link.body.token);
+  assert.deepEqual(inv.body, { groupName: 'Liens', name: 'Nora Neuve' });
+  assert.equal((await send('auth/link', { token: link.body.token })).status, 401, 'a link no longer signs anyone in');
+  const nora = await signUp('nora@example.test');
+  assert.deepEqual((await send('auth/link', { token: link.body.token }, nora)).body, { group: 'L' });
+  assert.deepEqual((await get('me', nora)).body.groups.map(g => g.id), ['L']);
+  const st = (await get('groups/L/state', lou)).body;
+  assert.equal(st.members.find(m => m.id === 'newbie').email, 'nora@example.test');
+  assert.equal((await send('auth/link', { token: link.body.token }, nora)).body.code, 'account.inviteUsed');
+  assert.equal((await get('auth/invite?token=' + link.body.token)).status, 404);
+});
+
+test('creating a group needs a signed-in account with a confirmed address; the no-email path is gone', async () => {
+  const group = { name: 'Nouveaux', memberName: 'Néo', title: 'Premier souper', theme: 'neutre' };
+  assert.equal((await send('auth/create-group', group)).status, 401);
+  assert.equal((await send('groups', group)).status, 401);
+  assert.equal((await send('groups', group, 'pl_session=legacy-token')).status, 200, 'the legacy account confirmed an address above');
+  const cookie = await signUp('creator@example.test');
+  const r = await send('groups', group, cookie);
+  assert.equal(r.status, 200);
+  const me = (await get('me', cookie)).body;
+  assert.ok(me.groups.some(g => g.id === r.body.id && g.admin));
+  const req = await send('groups/create-request', { ...group, resendKey: 'simulated', mailFrom: 'Néo <neo@example.test>' }, cookie);
+  assert.equal(req.body.email, 'creator@example.test', JSON.stringify(req.body));
+  const v = await send('groups/create-verify', { code: req.body.devCode }, cookie);
+  assert.equal(v.status, 200);
+  assert.equal((await get('me', cookie)).body.groups.length, 2);
+});
+
+test('signing out ends this session only; signing out elsewhere keeps this one', async () => {
+  const a = await signUp('twice@example.test', 'two sessions here');
+  const b = (await send('auth/password', { email: 'twice@example.test', password: 'two sessions here' })).cookie;
+  await send('auth/logout-all', {}, a);
+  assert.equal((await get('me', a)).status, 200);
+  assert.equal((await get('me', b)).status, 401);
+  await send('auth/logout', {}, a);
+  assert.equal((await get('me', a)).status, 401);
 });

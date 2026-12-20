@@ -1,10 +1,10 @@
 // Members: adding, editing, removing and inviting members.
-import { now, rid, json, fail, sha256 } from './util.ts';
+import { now, rid, json, fail } from './util.ts';
 import type { Lang } from 'descaps-common/i18n';
 import { cleanDiet } from './diet.ts';
 import { mailShell, senderOf, sendMail } from './mail.ts';
 import { mails } from './messages.ts';
-import { MEMBER_LINK_SALT } from './login.ts';
+import { inviteHash } from 'descaps-common';
 import { needAdmin, actsFor, isPartner, recipientLang } from './session.ts';
 import { memberOf } from './guests.ts';
 import * as shared from 'descaps-common';
@@ -38,7 +38,7 @@ export async function makeMemberLink(env: Env, ctx: Ctx, id: string): Promise<Re
   const p = await memberOf(env, ctx, id);
   if (!p.active) fail(400, 'memberInactive');
   const token = rid(18);
-  await env.DB.prepare('UPDATE members SET link_hash=?, link_created=? WHERE id=?').bind(await sha256(MEMBER_LINK_SALT + token), now(), p.id).run();
+  await env.DB.prepare('UPDATE members SET link_hash=?, link_created=? WHERE id=?').bind(await inviteHash(token), now(), p.id).run();
   return json({ token });
 }
 // The member rules (fields, organizers, owner, partners, parents): the shared group code.

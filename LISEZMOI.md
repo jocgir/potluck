@@ -24,19 +24,21 @@ Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon).
 
 ## Notre groupe « Famille »
 
-Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/history.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser** pour qu'ils puissent se connecter.
+Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/history.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser**, ou leur envoie un lien personnel, pour qu'ils puissent se connecter.
 
 ## Connexion
 
-Il n'y a pas de mot de passe, et seuls les membres d'un groupe y entrent. Deux façons de se connecter, au choix de l'organisateur :
+N'importe qui peut créer un compte, ici ou dans une autre app de descaps.ca (Pigeon, Popote) : le compte est partagé, son code est dans [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) et ses tables dans la base de cette app. On entre son courriel, puis soit un mot de passe, soit un code à 6 chiffres reçu par courriel (valide 10 minutes). Un nouveau compte peut choisir un mot de passe tout de suite, ou plus tard dans **👤 Moi → Mon compte**. Dès qu'un compte a un mot de passe, il se connecte avec lui sur tous les appareils et aucun code n'est plus offert. Un mot de passe oublié se récupère avec un code reçu par courriel, qui sert seulement à en choisir un nouveau : il ne connecte jamais, et il ferme toutes les sessions ouvertes.
 
-- **Lien personnel** (toujours offert, aucune configuration) : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. L'organisateur le lui envoie comme il veut (texto, Messenger, courriel). Le lien connecte l'appareil et ne sert qu'une fois ; on peut en recréer un au besoin, ce qui annule l'ancien.
-- **Code par courriel** (si le groupe envoie des courriels, voir plus bas) : on entre son courriel et on reçoit un code à 6 chiffres valide 10 minutes.
+**Se connecter ne rend jamais membre d'un groupe.** Une personne est membre d'un groupe quand une des adresses **confirmées** de son compte est le courriel d'un membre actif de ce groupe. **Mon compte** liste les adresses : on en ajoute une, elle compte une fois confirmée par le code qu'elle reçoit, et on peut en faire la principale ou la retirer.
 
-L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes. Une personne voit tous les groupes dont elle est membre, par lien ou par courriel.
+- **Lien personnel** : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. Il ne sert qu'au premier accès : la personne qui l'ouvre se connecte ou crée son compte, et l'adresse confirmée qu'elle utilise devient le courriel du membre. Le lien ne fonctionne plus ensuite ; on peut en recréer un au besoin, ce qui annule l'ancien. Les liens faits avant ce changement, sans courriel, gardent leur accès, et l'app demande à ces personnes d'ajouter une adresse.
+- **Créer un groupe** demande un compte connecté avec une adresse confirmée (voir [Courriels](#courriels-facultatif--chaque-groupe-a-sa-propre-config-resend)).
 
-- Les codes et les jetons de session ne sont jamais gardés en clair : la base ne contient que leur empreinte SHA-256.
-- Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP. La clé de l'app est en plus limitée à 90 courriels par jour (le palier gratuit de Resend est de 100).
+L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, et **Mon compte** peut déconnecter tous les autres appareils.
+
+- Les mots de passe sont hachés avec PBKDF2-SHA-256 (WebCrypto, 100 000 itérations, un sel par compte, le nombre gardé avec l'empreinte). Les codes sont gardés sous forme de HMAC avec le secret `ACCOUNTS_SECRET`, les jetons de session sous forme d'empreinte SHA-256 : rien n'est gardé en clair.
+- Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP, et 90 courriels de compte par jour. Un mot de passe accepte 10 essais ratés par 15 minutes par courriel (30 par adresse IP).
 - Le jeton de session est dans un témoin `HttpOnly`, `Secure` et `SameSite=Lax`. L'API n'accepte que du JSON, ce qui bloque les formulaires d'autres sites.
 - Chaque requête vérifie que la personne est un membre actif du groupe demandé, et que le plat, le repas, la catégorie ou le membre visé appartient bien à ce groupe.
 - Retirer quelqu'un d'un groupe lui en retire l'accès. Ses plats passés restent dans l'historique.
@@ -61,12 +63,11 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
 
-Les codes de connexion et les invitations partent par [Resend](https://resend.com), **avec la configuration du groupe** : ainsi, chaque groupe a son propre quota et personne n'est limité par les autres.
+Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](https://resend.com), **avec la configuration du groupe** : ainsi, chaque groupe a son propre quota et personne n'est limité par les autres. Les courriels de compte (codes de connexion, confirmations d'adresse, mots de passe oubliés) utilisent plutôt une seule clé pour tout descaps, gardée chiffrée dans la base (voir [Courriels de compte](#courriels-de-compte)).
 
-- **Créer un groupe** propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; le code de confirmation part avec cette config, ce qui prouve qu'elle fonctionne).
+- **Créer un groupe** (connecté, avec une adresse confirmée) propose deux modes : « Liens personnels » (créé tout de suite, rien à configurer) ou « Courriels avec ma clé Resend » (clé et adresse d'envoi dont le domaine est vérifié chez Resend ; un code de confirmation part avec cette config à l'adresse du créateur, ce qui prouve qu'elle fonctionne). L'adresse confirmée du créateur devient son courriel de membre.
 - **Organiser → Courriels** : un organisateur change l'adresse ou la clé. La nouvelle config n'est enregistrée qu'après l'envoi réussi d'un courriel test.
 - Les clés sont chiffrées dans la base (AES-GCM, avec le secret `CONFIG_KEY`) et ne sont jamais renvoyées au navigateur.
-- Le code de connexion d'une personne part avec la config d'un de ses groupes, en priorité un groupe qui a sa propre clé.
 - **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Le groupe « Famille » l'est d'office ; pour un autre de nos groupes :
   ```bash
   scripts/platform-mail.sh <identifiant-du-groupe> on
@@ -105,7 +106,7 @@ scripts/organizer-link.sh "Julie" --local   # affiche un lien pour entrer comme 
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUNTS_SECRET` dans `.dev.vars`), les courriels de compte et ceux du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -116,7 +117,7 @@ npm test
 npm run typecheck
 ```
 
-Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs. Ils roulent aussi sur GitHub à chaque PR.
+Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, familles qui ne changent pas le passé, repas confidentiels, organisateurs, et comptes partagés (inscription par code ou mot de passe, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe). Ils roulent aussi sur GitHub à chaque PR.
 
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
@@ -132,6 +133,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    npx wrangler pages secret put CONFIG_KEY --project-name potluck   # chiffre les clés des groupes : ne jamais la changer
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # notre clé, pour nos groupes
+   npx wrangler pages secret put ACCOUNTS_SECRET --project-name potluck   # même valeur dans Pigeon et Popote : ne jamais la changer
    ```
 5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
@@ -143,6 +145,21 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
+descaps-common 1.3.0 ajoute les comptes partagés (mots de passe, adresses confirmées, codes, réglages). La migration ne fait qu'ajouter ; elle compte chaque courriel de compte existant comme confirmé, et aucune session ne se ferme :
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+### Courriels de compte
+
+Les codes de connexion, confirmations d'adresse et mots de passe oubliés partent avec une seule clé Resend pour tout descaps, gardée chiffrée (avec `ACCOUNTS_SECRET`) dans la table `descaps_settings`, pour que Pigeon et Popote s'en servent aussi. Pour l'enregistrer ou la changer (une fois, après la migration) :
+
+```bash
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 
 ### Notre clé Resend (pour nos groupes)

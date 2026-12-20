@@ -1,4 +1,4 @@
-// Profile dialog, personal and device links, logout, leaving a group.
+// Profile dialog, the account, personal and device links, signing out, leaving a group.
 import { $, h, toast } from './dom.ts';
 import type { DeviceLinkResponse, MeResponse } from '../../shared/api.ts';
 import { api, fail } from './api.ts';
@@ -6,6 +6,7 @@ import { dietEditor, readDiet } from './diet.ts';
 import { actFor, cur, load, M, S } from './state.ts';
 import { av, avatarEditor, bindAvatar, readAvatar } from './avatar.ts';
 import { showLogin } from './login.ts';
+import { openAccount } from './account.ts';
 import { render } from './nav.ts';
 import { t } from './i18n.ts';
 
@@ -26,6 +27,7 @@ $('#meSave').onclick = async () => {
     for (const [i, c] of actFor().entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
     await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(t('profile.saved')); } catch (e) { fail(e); }
 };
+$('#accountBtn').onclick = () => { $<HTMLDialogElement>('#meDlg').close(); void openAccount(); };
 $('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin(); };
 /** Shows a link to copy or share (a member's personal link, or one for another device). */
 export function showLink(title: string, text: string, url: string): void {

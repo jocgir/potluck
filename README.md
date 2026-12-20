@@ -24,19 +24,21 @@ With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A s
 
 ## Our "Famille" group
 
-The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/history.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize** so they can log in.
+The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/history.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize**, or sends them a personal link, so they can sign in.
 
 ## Logging in
 
-There is no password, and only a group's members get in. Two ways to log in, as the organizer chooses:
+Anyone can create an account, here or in another descaps.ca app (Pigeon, Popote): the account is shared, its code is in [descaps-common](https://github.com/jocgir/descaps-common) (`descaps-common/accounts`) and its tables are in this app's database. You enter your email, then either a password or a 6-digit code sent by email (valid 10 minutes). A new account can choose a password right away, or later in **👤 Me → My account**. Once an account has a password, it signs in with it on every device and no code is offered any more. A forgotten password is recovered with an emailed code, which only sets a new one: it never signs in, and it ends every open session.
 
-- **Personal link** (always available, no setup): in **Organize → Members**, the 🔗 button creates a member's link. The organizer sends it however they like (text message, Messenger, email). The link logs the device in and works only once; a new one can be made when needed, which cancels the old one.
-- **Code by email** (if the group sends emails, see below): you enter your email and receive a 6-digit code valid for 10 minutes.
+**Signing in never makes anyone a member of a group.** A person is a member of a group when one of their account's **confirmed** addresses is the email of an active member of that group. **My account** lists the addresses: you add one, it counts once confirmed with the code it receives, and you can make it the main one or remove it.
 
-The device then stays logged in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes. A person sees every group they are a member of, by link or by email.
+- **Personal link**: in **Organize → Members**, the 🔗 button creates a member's link. It only serves the first access: whoever opens it signs in or creates their account, and the confirmed address they use becomes the member's email. The link then no longer works; a new one can be made when needed, which cancels the old one. Older ties made by a link before this change, without an email, keep their access, and the app asks those people to add an address.
+- **Creating a group** needs a signed-in account with a confirmed address (see [Emails](#emails-optional-each-group-has-its-own-resend-setup)).
 
-- Codes and session tokens are never stored in the clear: the database only holds their SHA-256 hash.
-- A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address. The app's own key is also limited to 90 emails a day (Resend's free tier is 100).
+The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, and **My account** can sign out every other device.
+
+- Passwords are hashed with PBKDF2-SHA-256 (WebCrypto, 100,000 iterations, a salt per account, the count kept with the hash). Codes are kept as an HMAC under the `ACCOUNTS_SECRET` secret, session tokens as their SHA-256 hash: nothing is stored in the clear.
+- A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address, and 90 account emails a day. A password accepts 10 wrong tries per 15 minutes per email (30 per IP address).
 - The session token is in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. The API only accepts JSON, which blocks forms from other sites.
 - Every request checks that the person is an active member of the requested group, and that the dish, meal, category or member concerned belongs to that group.
 - Removing someone from a group removes their access. Their past dishes stay in the history.
@@ -61,12 +63,11 @@ The device then stays logged in for 6 months. For another device: **👤 Me → 
 
 ## Emails (optional): each group has its own Resend setup
 
-Login codes and invitations are sent through [Resend](https://resend.com), **with the group's setup**: each group has its own quota and nobody is limited by the others.
+A group's emails (invitations, announcements, reminders) are sent through [Resend](https://resend.com), **with the group's setup**: each group has its own quota and nobody is limited by the others. Account emails (sign-in codes, address confirmations, password resets) use one descaps-wide key instead, saved encrypted in the database (see [Account emails](#account-emails)).
 
-- **Create a group** offers two modes: "Personal links" (created right away, nothing to set up) or "Emails with my Resend key" (a key and a sender address whose domain is verified at Resend; the confirmation code is sent with that setup, which proves it works).
+- **Create a group** (signed in, with a confirmed address) offers two modes: "Personal links" (created right away, nothing to set up) or "Emails with my Resend key" (a key and a sender address whose domain is verified at Resend; a confirmation code is sent with that setup to the creator's address, which proves it works). The creator's confirmed address becomes their member email.
 - **Organize → Emails**: an organizer changes the address or the key. The new setup is only saved after a test email is sent successfully.
 - Keys are encrypted in the database (AES-GCM, with the `CONFIG_KEY` secret) and never sent back to the browser.
-- A person's login code is sent with the setup of one of their groups, preferably a group that has its own key.
 - **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. The "Famille" group is marked from the start; for another of our groups:
   ```bash
   scripts/platform-mail.sh <group-id> on
@@ -105,7 +106,7 @@ scripts/organizer-link.sh "Julie" --local   # prints a link to enter as organize
 npm run dev
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simulated` as the Resend key.
+Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SECRET` in `.dev.vars`), account emails and emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -116,7 +117,7 @@ npm test
 npm run typecheck
 ```
 
-The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, families that do not change the past, private meals, organizers. They also run on GitHub for every PR.
+The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, families that do not change the past, private meals, organizers, and shared accounts (sign-up by code or password, reset, added addresses, personal links, old link-only ties, group creation). They also run on GitHub for every PR.
 
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 
@@ -132,6 +133,7 @@ This is already done. For reference, here are the first-time steps:
    npx wrangler pages secret put CONFIG_KEY --project-name potluck   # encrypts the groups' keys: never change it
    npx wrangler pages secret put PEPPER --project-name potluck
    npx wrangler pages secret put RESEND_API_KEY --project-name potluck   # our key, for our groups
+   npx wrangler pages secret put ACCOUNTS_SECRET --project-name potluck   # same value in Pigeon and Popote: never change it
    ```
 5. `npm run deploy`: bundles the UI (`src/ui/` → `public/app.js`), builds `dist/` (a copy of `public/` where `index.html` loads `app.js` and `style.css` with a content hash, `?v=…`, so each deploy is seen right away), then puts it online.
 6. Custom domains: **Workers & Pages → potluck → Custom domains**: `potluck.descaps.ca` and `menu-noel.descaps.ca`.
@@ -143,6 +145,21 @@ This is already done. For reference, here are the first-time steps:
 
 ```bash
 npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
+descaps-common 1.3.0 adds shared accounts (passwords, confirmed addresses, codes, settings). The migration only adds; it counts every existing account email as confirmed, and no session ends:
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0002-shared-accounts.sql
+```
+
+### Account emails
+
+Sign-in codes, address confirmations and password resets go out with one descaps-wide Resend key, stored encrypted (with `ACCOUNTS_SECRET`) in the `descaps_settings` table, so Pigeon and Popote use it too. To save or change it (once, after the migration):
+
+```bash
+ACCOUNTS_SECRET=… RESEND_KEY=re_… MAIL_FROM="descaps <comptes@descaps.ca>" node node_modules/descaps-common/scripts/account-mail.ts > /tmp/account-mail.sql
+npx wrangler d1 execute potluck --remote --file /tmp/account-mail.sql
 ```
 
 ### Our Resend key (for our groups)

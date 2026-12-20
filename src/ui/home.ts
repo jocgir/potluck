@@ -5,6 +5,7 @@ import { applyTheme, SKIN, THEMES } from './themes.ts';
 import { S } from './state.ts';
 import { t, tHtml } from './i18n.ts';
 import { chromeHome } from './nav.ts';
+import { openAccount } from './account.ts';
 
 // ---------- home: my groups ----------
 export function viewHome(): void {
@@ -13,6 +14,8 @@ export function viewHome(): void {
   const me = S.me!, gs = me.groups, meals = me.meals || [];
   const st: Record<Status, string> = { oui: '✅ ' + t('status.oui'), 'peut-etre': '🤔 ' + t('status.peut-etre'), non: '❌ ' + t('status.non') };
   $('#main').innerHTML = `
+    ${me.needsEmail ? `<div class="banner" style="margin-bottom:18px"><b>${h(t('home.addEmailTitle'))}</b><br>${h(t('home.addEmail'))}
+      <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="addEmailBtn">${h(t('home.addEmailButton'))}</button></div></div>` : ''}
     ${meals.length ? `<h1>${t('home.myMeals')}</h1>
     <div class="groups">${meals.map(e => `<a class="gcard" href="#/${h(e.group)}/menu/${h(e.id)}" data-theme="${h(SKIN.theme || e.theme || 'neutre')}">
         <div class="band">${(THEMES[SKIN.theme || e.theme] || THEMES.neutre).icon}</div>
@@ -32,4 +35,6 @@ export function viewHome(): void {
         </div></a>`).join('')}
       <a class="gcard gnew" href="#/new"><span>＋<br>${t('home.createGroupCard')}</span></a>
     </div>`;
+  const add = document.getElementById('addEmailBtn');
+  if (add) add.onclick = () => void openAccount();
 }

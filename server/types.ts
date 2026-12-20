@@ -12,6 +12,7 @@ export interface Env {
   DEV?: string;
   COOKIE_DOMAIN?: string;
   SITES?: string;          // the app's addresses on COOKIE_DOMAIN, comma-separated
+  ACCOUNTS_SECRET?: string; // shared by every app of descaps.ca: decrypts the account mail key, keys the codes' hashes
 }
 
 // ---------- D1 rows (one interface per table) ----------
@@ -87,15 +88,6 @@ export interface AttendanceRow {
   status: Status;
   updated: string;
 }
-export interface LoginCodeRow {
-  email: string;
-  hash: string;
-  expires: number;
-  tries: number;
-  sent: number;
-  window_start: number;
-  last_sent: number;
-}
 export interface ThrottleRow {
   key: string;
   n: number;
@@ -131,6 +123,8 @@ export interface User {
   email: string | null;
   /** The language the person chose, kept on their account (null: none yet). */
   lang: Lang | null;
+  /** The account signs in with a password (no more sign-in codes). */
+  password: boolean;
   hash: string;
   token: string;
   refresh: boolean;
@@ -160,6 +154,13 @@ export interface CodeBody extends EmailBody {
 export interface TokenBody {
   token?: string;
 }
+/** Signing in or up, a reset, a new password, an added address: each route reads its own fields. */
+export interface AccountBody extends CodeBody {
+  password?: string;
+  current?: string;
+}
+/** Accepting a personal link: the token, and which confirmed address the member gets (the primary one by default). */
+export interface InviteBody extends TokenBody, EmailBody {}
 export interface NewGroupBody {
   name?: string;
   memberName?: string;
@@ -168,7 +169,7 @@ export interface NewGroupBody {
   date?: string;
   place?: string;
 }
-export interface CreateRequestBody extends NewGroupBody, EmailBody {
+export interface CreateRequestBody extends NewGroupBody {
   resendKey?: string;
   mailFrom?: string;
 }

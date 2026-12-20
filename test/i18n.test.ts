@@ -24,13 +24,17 @@ test('no catalog holds markup: the code puts it around the values', () => {
       assert.doesNotMatch(text, /</, `${name}/${lang}: ${key}`);
 });
 
-test('the language of a request: the cookie, else Accept-Language by preference, else French', () => {
+test('the language of a request: the cookie, then the account, else Accept-Language by preference, else English', () => {
   const req = (cookie: string | null, accept: string) => new Request('https://potluck.test/', { headers: { ...(cookie ? { cookie: `lang=${cookie}` } : {}), 'accept-language': accept } });
   assert.equal(pickLang(req('en', 'fr-CA')), 'en');
   assert.equal(pickLang(req('xx', 'de-DE, en;q=0.5')), 'de');
-  assert.equal(pickLang(req(null, 'ko-KR, ja;q=0.5, fr;q=0.8')), 'fr');
+  assert.equal(pickLang(req(null, 'ko-KR, ja;q=0.5, fr;q=0.8')), 'ko');
+  assert.equal(pickLang(req(null, 'sv-SE, ja;q=0.5, fr;q=0.8')), 'fr');
   assert.equal(pickLang(req(null, 'pt-BR')), 'pt');
-  assert.equal(pickLang(req(null, '')), 'fr');
+  assert.equal(pickLang(req(null, '')), 'en');
+  assert.equal(pickLang(req(null, 'de'), 'ht'), 'ht', 'the account wins over the browser');
+  assert.equal(pickLang(req('ru', 'de'), 'ht'), 'ru', 'the cookie wins over the account');
+  assert.equal(pickLang(req(null, 'de'), 'xx'), 'de', 'an unknown account language is ignored');
   assert.match(langCookie('es', 'descaps.ca'), /^lang=es; Path=\/; .*Domain=descaps\.ca$/);
   assert.ok(!langCookie('fr').includes('Domain'));
 });

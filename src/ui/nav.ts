@@ -3,7 +3,7 @@ import { $, h, store, toast } from './dom.ts';
 import type { EventBody, IdResponse, LinkLoginResponse, MeResponse, TokenBody } from '../../shared/api.ts';
 import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
-import { t } from './i18n.ts';
+import { adoptAccountLang, t } from './i18n.ts';
 import { cur, go, load, M, S, T, type View } from './state.ts';
 import { av } from './avatar.ts';
 import { loginError, showLogin } from './login.ts';
@@ -53,7 +53,7 @@ export async function start(fresh: boolean): Promise<void> {
     return viewCreate();
   }
   let me: MeResponse;
-  try { S.me = me = await api<MeResponse>('me'); } catch (e) { const x = e as ApiError; if (x.status !== 401) toast(x.message, true); return; }
+  try { S.me = me = await api<MeResponse>('me'); adoptAccountLang(me.lang); } catch (e) { const x = e as ApiError; if (x.status !== 401) toast(x.message, true); return; }
   $('#loginView').hidden = true; $('#appView').hidden = false;
   const [, g] = hashParts();
   if (fresh && !g && me.groups.length === 1 && (me.meals || []).length <= 1) { location.hash = `#/${me.groups[0].id}`; return; }

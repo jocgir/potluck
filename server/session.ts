@@ -2,6 +2,8 @@
 import { DAY, SESSION_DAYS, COOKIE, now, rid, fail, clip, sha256, readCookies, sessionCookie } from './util.ts';
 import * as shared from 'descaps-common';
 import { membership as sharedMembership } from 'descaps-common';
+import { accountLang, type Lang } from 'descaps-common';
+import { isLang, pickLang } from 'descaps-common/i18n';
 import type { Env, User, Ctx, ViewerCtx, SessionRow, AccountRow, MemberRow, GroupRow } from './types.ts';
 
 export async function currentUser(env: Env, req: Request): Promise<User | null> {
@@ -23,7 +25,7 @@ async function userOf(env: Env, token: string): Promise<User | null> {
   if (refresh) await env.DB.prepare('UPDATE sessions SET seen=? WHERE hash=?').bind(now(), hash).run();
   const acc = await env.DB.prepare('SELECT * FROM accounts WHERE id=?').bind(s.account_id).first<AccountRow>();
   if (!acc) return null;
-  return { id: acc.id, email: acc.email, hash, token, refresh };
+  return { id: acc.id, email: acc.email, lang: isLang(acc.lang) ? acc.lang : null, hash, token, refresh };
 }
 // Opens a session for an account: returns the SQL statement and the cookie to set.
 export async function newSession(env: Env, req: Request, accountId: string): Promise<{ stmt: D1PreparedStatement; cookie: string }> {
@@ -73,3 +75,12 @@ export async function needManage(env: Env, ctx: ViewerCtx, ev: { id: string }): 
   fail(403, 'mealOrganizersOnly');
 }
 export const manages = async (env: Env, ctx: ViewerCtx, ev: { id: string }): Promise<boolean> => !!ctx.m.is_admin || (await eventOwners(env, ev.id)).includes(ctx.m.id);
+// The language of a person known only by email (a login or creation code): this browser's choice first, then the
+// account's, then the browser's languages. The caller's language when the account is unknown.
+export async function emailLang(env: Env, req: Request, email: string): Promise<Lang> {
+  const a = await env.DB.prepare('SELECT id FROM accounts WHERE email=?').bind(email).first<Pick<AccountRow, 'id'>>();
+  return pickLang(req, await accountLang(env.DB, a?.id));
+}
+// The language of an email to another person: their account's choice when known, else the sender's.
+export const recipientLang = async (env: Env, accountId: string | null | undefined, fallback: Lang): Promise<Lang> =>
+  (await accountLang(env.DB, accountId)) ?? fallback;

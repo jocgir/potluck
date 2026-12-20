@@ -1,6 +1,6 @@
 // Bundles the UI (src/ui/main.ts and what it imports) into public/app.js, an ES module. The catalogs
 // (locales/ui/<lang>.json) and the fancy-name words (locales/fancy/<lang>.json) are not in it: each is a chunk of its
-// own in public/chunks/ (named by its content hash), and the page loads only its language's (and French, the fallback).
+// own in public/chunks/ (named by its content hash), and the page loads only its language's (and the fallbacks: English, then French).
 // public/app.js and public/chunks/ are generated: they are git-ignored. npm run dev and npm run deploy build them first.
 // Usage: node scripts/build-ui.mjs [--watch]
 import { rmSync } from 'node:fs';

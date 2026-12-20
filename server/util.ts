@@ -21,7 +21,7 @@ export const json = (data: unknown, status = 200, headers: Record<string, string
 });
 // Refusals of the shared group code (descaps-common) carry their own message key; the router answers them like HttpError.
 import { Refusal } from 'descaps-common';
-import type { Params } from 'descaps-common/i18n';
+import { DEFAULT_LANG, type Params } from 'descaps-common/i18n';
 import { errorText, type ErrorKey } from './messages.ts';
 export { Refusal };
 /** An error to show to the person: an HTTP status and a message key (server/messages.ts), translated by the router. */
@@ -29,7 +29,7 @@ export class HttpError extends Error {
   status: number;
   key: ErrorKey;
   params?: Params;
-  constructor(status: number, key: ErrorKey, params?: Params) { super(errorText('fr', key, params)); this.status = status; this.key = key; this.params = params; }
+  constructor(status: number, key: ErrorKey, params?: Params) { super(errorText(DEFAULT_LANG, key, params)); this.status = status; this.key = key; this.params = params; }
 }
 export function fail(status: number, key: ErrorKey, params?: Params): never { throw new HttpError(status, key, params); }
 export const clip = (s: unknown, n: number): string | null => (s == null ? null : String(s).trim().slice(0, n)) || null;

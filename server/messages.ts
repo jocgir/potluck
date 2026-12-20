@@ -1,9 +1,10 @@
 // What the server says to people: API errors and emails. The sentences are in locales/server/<lang>.json (ICU
-// MessageFormat), translated by the shared runtime of descaps-common; the language comes from the request (pickLang).
+// MessageFormat), translated by the shared runtime of descaps-common; the language comes from the request (pickLang, with the account's choice).
 // Refusals of the shared group code, default category names and the "for whom" line of a meal come from descaps-common.
 //
 // Errors are thrown by key (fail(400, 'invalidEmail')); the router answers { error: <message>, code: <key> }
-// in the language of the request. Emails are written in the language of the person who triggers them.
+// in the language of the request. Emails are written in the language of the person who gets them when their account has one,
+// else in that of the person who triggers them.
 import { createI18n, formatDate, type Lang, type Params } from 'descaps-common/i18n';
 import { h as esc, htmlMessage } from '../shared/html.ts';
 import fr from '../locales/server/fr.json' with { type: 'json' };
@@ -14,10 +15,14 @@ import de from '../locales/server/de.json' with { type: 'json' };
 import it from '../locales/server/it.json' with { type: 'json' };
 import zh from '../locales/server/zh.json' with { type: 'json' };
 import ja from '../locales/server/ja.json' with { type: 'json' };
+import ru from '../locales/server/ru.json' with { type: 'json' };
+import ko from '../locales/server/ko.json' with { type: 'json' };
+import hi from '../locales/server/hi.json' with { type: 'json' };
+import ht from '../locales/server/ht.json' with { type: 'json' };
 
 export type ServerKey = keyof typeof fr;
 /** The server's catalogs, one per language. */
-export const SERVER_CATALOGS = { fr, en, es, pt, de, it, zh, ja };
+export const SERVER_CATALOGS = { fr, en, es, pt, de, it, zh, ja, ru, ko, hi, ht };
 export const { t } = createI18n<ServerKey>(SERVER_CATALOGS);
 
 // ---------- API errors ----------

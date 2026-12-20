@@ -2,7 +2,7 @@
 
 *[Version française : LISEZMOI.md](LISEZMOI.md)*
 
-https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French, English, Spanish, Portuguese, German, Italian, Chinese and Japanese (see [Languages](#languages)).
+https://potluck.descaps.ca, and its holiday edition, https://menu-noel.descaps.ca. The app speaks French, English, Spanish, Portuguese, German, Italian, Chinese, Japanese, Russian, Korean, Hindi and Haitian Creole (see [Languages](#languages)).
 
 Anyone can create a **group** (a family, a team, neighbours) and invite members to it. A group organizes **meals** (a Christmas Eve dinner, a sugar shack outing, a team lunch), each with its title, date, place and theme. Nothing in a group is visible to another group: not its members, not its meals, not its history.
 
@@ -132,6 +132,12 @@ This is already done. For reference, here are the first-time steps:
 
 **For an update**, redo step 5 only: `npm run deploy`.
 
+**Database changes.** `schema.sql` (descaps-common) creates a new database; an existing one gets what a new descaps-common version adds from its `migrations/`, run once on the production D1 **before** deploying the version that needs it. descaps-common 1.2.0 adds `accounts.lang`:
+
+```bash
+npx wrangler d1 execute potluck --remote --file node_modules/descaps-common/migrations/0001-account-lang.sql
+```
+
 ### Our Resend key (for our groups)
 
 1. Create a free account at https://resend.com.
@@ -162,7 +168,7 @@ The return address still gets `?pl=0` when nobody is logged in. Database tables,
 
 ## Languages
 
-The app speaks French (the source and the fallback), English, Spanish, Portuguese (Brazil), German, Italian, Chinese (Simplified) and Japanese, through the one i18n runtime of descaps-common (`descaps-common/i18n`): this app keeps no language code of its own. The language comes from the `lang` cookie, else from the browser's languages, else French. The language menu (on the login page and in the header) lists every language in itself and sets the cookie with `POST /api/lang {"lang":"de"}`; on descaps.ca the cookie is valid for the whole domain, so Pigeon shares it. `<html lang>` follows the language's locale. API errors come as `{ "error": "<text in the request's language>", "code": "<key>" }`: programs should read `code`. Emails go out in the language of the request that sends them, and a new group gets its default categories in its creator's language.
+The app speaks French (the source: catalogs are written in French first), English, Spanish, Portuguese (Brazil), German, Italian, Chinese (Simplified), Japanese, Russian, Korean, Hindi and Haitian Creole, through the one i18n runtime of descaps-common (`descaps-common/i18n`): this app keeps no language code of its own. The language comes from the `lang` cookie (this browser's choice), else from the logged-in person's account (`accounts.lang`), else from the browser's languages, else English (`DEFAULT_LANG`). The language menu (on the login page and in the header) lists every language in itself and sets the cookie with `POST /api/lang {"lang":"de"}`; when someone is logged in, the choice is also kept on their account (`setAccountLang`), so it follows them to another device and to Pigeon. On descaps.ca the cookie is valid for the whole domain, so Pigeon shares it. The session lookup reads the account's language with the account, so it costs no extra query; `GET /api/me` returns it (`lang`), and a browser without a cookie switches to it. `<html lang>` follows the language's locale. API errors come as `{ "error": "<text in the request's language>", "code": "<key>" }`: programs should read `code`. An email to a person goes out in their account's language when they have one (invitations, announcements, reminders, login codes), else in the language of the request that sends it, and a new group gets its default categories in its creator's language.
 
 ### The catalogs
 
@@ -172,9 +178,9 @@ No sentence lives in the code, only a key and its values. The sentences are JSON
 - `locales/ui/<lang>.json`: the pages, including the shapes of fancy names (`fancy.*`);
 - `locales/fancy/<lang>.json`: the word lists of the fancy-name generator.
 
-Values go in braces (`{name}`), plurals through ICU (`{n, plural, one {# dish} other {# dishes}}`), never `n > 1 ?` in the code. Dates, numbers and lists go through Intl (`formatDate`, `formatList`). The catalogs hold no HTML: where a value needs markup (`<b>`), the code passes it to `htmlMessage`, which escapes the text around it. French is complete and gives the keys their type (a wrong key does not typecheck); a key missing in a language falls back to French.
+Values go in braces (`{name}`), plurals through ICU (`{n, plural, one {# dish} other {# dishes}}`), never `n > 1 ?` in the code. Dates, numbers and lists go through Intl (`formatDate`, `formatList`). The catalogs hold no HTML: where a value needs markup (`<b>`), the code passes it to `htmlMessage`, which escapes the text around it. French is complete and gives the keys their type (a wrong key does not typecheck); a key missing in a language falls back to English, then French.
 
-The UI bundle carries no catalog: each one is a chunk of its own, and the page loads French and its own language only (the fancy words, at the first 🎲 click).
+The UI bundle carries no catalog: each one is a chunk of its own, and the page loads French, English and its own language only (the fancy words, at the first 🎲 click).
 
 `npm test` checks the catalogs with `checkCatalogs` of descaps-common: every language has every French key, no more, valid ICU and the same arguments as French.
 

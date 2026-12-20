@@ -22,9 +22,6 @@ The page refreshes itself every 20 seconds.
 
 With `COOKIE_DOMAIN`, the login is valid on both addresses (and for Pigeon). A session opened on a single address before this sharing is set again for the whole domain on the next visit (the `pl_dom` cookie records that it was done). And when Pigeon asks who is logged in, Potluck looks for the session on every address in `SITES` before asking to log in.
 
-## Our "Famille" group
-
-The 2021 to 2025 Christmas Eve dinners from the Google Sheets spreadsheet are imported into the "Famille" group (`scripts/history.json` → `seed.sql`), with its 9 categories and the 2026 dinner open. Imported members have no email; an organizer adds one in **Organize** so they can log in.
 
 ## Logging in
 
@@ -67,7 +64,7 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 - **Organize → Emails**: an organizer changes the address or the key. The new setup is only saved after a test email is sent successfully.
 - Keys are encrypted in the database (AES-GCM, with the `CONFIG_KEY` secret) and never sent back to the browser.
 - A person's login code is sent with the setup of one of their groups, preferably a group that has its own key.
-- **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. The "Famille" group is marked from the start; for another of our groups:
+- **The app's key** (`RESEND_API_KEY`, address `MAIL_FROM`) is only used by groups marked `platform_mail`, that is, ours. To mark one of our groups:
   ```bash
   scripts/platform-mail.sh <group-id> on
   ```
@@ -89,9 +86,6 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 | `server/messages.ts`, `src/ui/i18n.ts` | Load the catalogs into the shared runtime (`createI18n`), and build the emails |
 | `shared/html.ts` | HTML escaping, and messages with HTML around some of their values (`htmlMessage`) |
 | `shared/api.ts` | The API types, shared by the server and the UI: the responses (the server produces them, the UI reads them) and the request bodies (the UI must name one for each call that sends a body). tsc checks that both sides agree |
-| `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
-| `scripts/history.json` | The menus copied from the Google Sheets spreadsheet |
-| `scripts/seed.mjs` | Generates `seed.sql` from `history.json` (`npm run seed`) |
 | `scripts/organizer-link.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
 | `scripts/platform-mail.sh` | Grants or removes a group's use of the app's Resend key |
 | `wrangler.toml` | The Cloudflare configuration |
@@ -100,12 +94,11 @@ Login codes and invitations are sent through [Resend](https://resend.com), **wit
 
 ```bash
 npm install
-npm run db:local
-scripts/organizer-link.sh "Julie" --local   # prints a link to enter as organizer
+npm run db:local   # the tables, and the test group (made-up people) of test/fixture.sql
 npm run dev
 ```
 
-Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails of the "Famille" group are not sent: the code shows under the field. To create a group locally without a real key, enter `simulated` as the Resend key.
+Then open http://localhost:8790. Locally (`DEV=1` and `CONFIG_KEY` in `.dev.vars`), emails are not sent: the code shows under the field (log in as `alice@example.test`, organizer of the test group). To create a group locally without a real key, enter `simulated` as the Resend key.
 
 `npm run dev` bundles the UI once at startup. To rebundle it on every change in `src/ui/`, also run `npm run build:ui -- --watch` in another terminal, then reload the page.
 
@@ -125,7 +118,7 @@ The tests (`test/api.test.mjs`) start the app on a throwaway local database, fil
 This is already done. For reference, here are the first-time steps:
 
 1. `npx wrangler d1 create potluck`, then copy the `database_id` into `wrangler.toml`.
-2. `npm run db:remote`: creates the tables and imports the "Famille" group.
+2. `npm run db:remote`: creates the tables.
 3. `npx wrangler pages project create potluck --production-branch main`
 4. Secrets:
    ```bash
@@ -135,7 +128,7 @@ This is already done. For reference, here are the first-time steps:
    ```
 5. `npm run deploy`: bundles the UI (`src/ui/` → `public/app.js`), builds `dist/` (a copy of `public/` where `index.html` loads `app.js` and `style.css` with a content hash, `?v=…`, so each deploy is seen right away), then puts it online.
 6. Custom domains: **Workers & Pages → potluck → Custom domains**: `potluck.descaps.ca` and `menu-noel.descaps.ca`.
-7. `scripts/organizer-link.sh "Julie"` makes the member "Julie" of the "Famille" group an organizer and prints their personal link. After that, everything happens in the app. For another group, pass its id as the 2nd argument.
+7. `scripts/organizer-link.sh "Alex" <group id>` makes the member "Alex" of that group an organizer and prints their personal link (to take over an imported group where nobody has an account yet). After that, everything happens in the app.
 
 **For an update**, redo step 5 only: `npm run deploy`.
 

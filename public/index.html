@@ -76,33 +76,6 @@
   <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close data-i18n="common.close"></button></div>
 </div></dialog>
 
-<dialog id="memberDlg"><form method="dialog" id="memberForm">
-  <h2 id="memberTitle"></h2>
-  <label class="f" for="pName" data-i18n="memberDialog.name"></label>
-  <input type="text" id="pName" maxlength="60" required>
-  <div id="pAvBox"><label class="f" data-i18n="memberDialog.photo"></label><div id="pAv"></div></div>
-  <label class="f" for="pEmail" data-i18n="memberDialog.email"></label>
-  <input type="email" id="pEmail" maxlength="200" data-i18n-placeholder="memberDialog.emailPlaceholder">
-  <p class="hint" id="pEmailHint"></p>
-  <label class="chk"><input type="checkbox" id="pAdmin"> <span data-i18n="memberDialog.admin"></span></label>
-  <label class="chk" id="pActiveRow"><input type="checkbox" id="pActive"> <span data-i18n="memberDialog.active"></span></label>
-  <div id="pPartnerBox" hidden>
-    <label class="f" for="pPartner" data-i18n="memberDialog.partner"></label>
-    <select id="pPartner"></select>
-    <p class="hint" data-i18n="memberDialog.partnerHint"></p>
-  </div>
-  <label class="chk" id="pSendRow"><input type="checkbox" id="pSend" checked> <span data-i18n="memberDialog.send"></span></label>
-  <div id="pDietBox" hidden>
-    <h3 style="margin:18px 0 0" data-i18n="memberDialog.diet"></h3>
-    <p class="small muted" style="margin:4px 0 0" data-i18n="memberDialog.dietHint"></p>
-    <div id="pDiet"></div>
-    <h3 style="margin:18px 0 0" data-i18n="memberDialog.parents"></h3>
-    <p class="small muted" style="margin:4px 0 0" data-i18n="memberDialog.parentsHint"></p>
-    <div class="catPick" id="pParents" style="margin-top:8px"></div>
-  </div>
-  <div class="row" style="margin-top:18px"><button class="btn" value="ok" data-i18n="common.save"></button><button class="btn ghost" value="cancel" formnovalidate data-i18n="common.cancel"></button></div>
-</form></dialog>
-
 <dialog id="linkDlg"><div class="in">
   <h2 id="linkTitle" data-i18n="linkDialog.title"></h2>
   <p id="linkText" class="muted" style="margin:8px 0 0"></p>

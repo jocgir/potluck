@@ -9,7 +9,7 @@ import { eventOf, needActFor } from './dishes.ts';
 import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
 import * as shared from 'descaps-common';
-import type { Env, Ctx, ViewerCtx, MemberRow, CountRow, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from './types.ts';
+import type { Env, Ctx, ViewerCtx, MemberRow, CountRow, EventBody, AttendanceBody, AnnounceBody, CategoriesBody, MailBody } from './types.ts';
 
 // Co-organizers: active members who log in, not children.
 export async function cleanOwners(env: Env, ctx: ViewerCtx, list: unknown): Promise<string[]> {
@@ -60,11 +60,6 @@ export async function deleteEvent(env: Env, ctx: Ctx, id: string): Promise<Respo
   ]);
   return json({ ok: true });
 }
-export async function saveFamilies(env: Env, ctx: Ctx, body: FamiliesBody): Promise<Response> {
-  await shared.saveFamilies(env.DB, ctx, body.families);
-  return json({ ok: true });
-}
-// The answers, as stored in attendance.status (data, not text: the UI shows them in each language).
 export const STATUSES: string[] = ['oui', 'non', 'peut-etre'];
 export async function setAttendance(env: Env, ctx: Ctx, eventId: string, body: AttendanceBody): Promise<Response> {
   const ev = await eventOf(env, ctx, eventId);
@@ -137,11 +132,6 @@ export async function saveCategories(env: Env, ctx: Ctx, body: CategoriesBody): 
   await env.DB.batch(stmts);
   return json({ ok: true });
 }
-export async function renameGroup(env: Env, ctx: Ctx, body: RenameBody): Promise<Response> {
-  await shared.renameGroup(env.DB, ctx, body.name);
-  return json({ ok: true });
-}
-// Organize → Emails: save the group's key and address, then send oneself a test email.
 export async function saveMail(env: Env, req: Request, ctx: Ctx, body: MailBody, lang: Lang): Promise<Response> {
   needAdmin(ctx.m);
   if (body.remove) {

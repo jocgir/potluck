@@ -69,19 +69,20 @@ test('past meal: an in-memory member is not listed until added', async () => {
 test('adding someone to a family changes upcoming meals only, never past ones', async () => {
   const fams = (await state(ADMIN, 'past')).families;
   const famA = fams.find(f => f.id === 'famA');
-  const r = await api(ADMIN, 'PUT', 'groups/G/families', { families: fams.map(f => f.id === 'famA' ? { ...famA, members: [...famA.members, 'dina'] } : f) });
+  const r = await api(ADMIN, 'POST', 'groups/G/manage/families', { families: fams.map(f => f.id === 'famA' ? { ...famA, members: [...famA.members, 'dina'] } : f) });
   assert.equal(r.status, 200);
   assert.deepEqual(present(await state(ADMIN, 'past')), ['admin', 'bob', 'carl', 'kid'], 'Dina must not appear in the past');
   assert.ok((await state(ADMIN, 'next')).guests.includes('dina'), 'Dina is invited to the upcoming meal');
 });
 
 test('a new member never appears in past meals', async () => {
-  const r = await api(ADMIN, 'POST', 'groups/G/members', { name: 'New Baby' });
+  const r = await api(ADMIN, 'POST', 'groups/G/manage/members', { name: 'New Baby' });
   assert.equal(r.status, 200);
+  const id = r.body.added;
   const fams = (await state(ADMIN, 'next')).families;
-  await api(ADMIN, 'PUT', 'groups/G/families', { families: fams.map(f => f.id === 'famA' ? { ...f, members: [...f.members, r.body.id] } : f) });
-  assert.ok(!(await state(ADMIN, 'past')).guests.includes(r.body.id));
-  assert.ok((await state(ADMIN, 'next')).guests.includes(r.body.id));
+  await api(ADMIN, 'POST', 'groups/G/manage/families', { families: fams.map(f => f.id === 'famA' ? { ...f, members: [...f.members, id] } : f) });
+  assert.ok(!(await state(ADMIN, 'past')).guests.includes(id));
+  assert.ok((await state(ADMIN, 'next')).guests.includes(id));
 });
 
 test('past meal attendees: can add an in-memory member; unchecking a cook marks them absent', async () => {
@@ -144,10 +145,10 @@ test('partners: only organizers link them; then each acts for the other, until u
 
   // Not linked yet: Dina cannot act for Pia, and cannot link herself.
   assert.equal((await dish({ member_id: 'pia' })).status, 403);
-  await api(DINA, 'PUT', 'groups/G/members/dina', { partner: 'pia' });
+  assert.equal((await api(DINA, 'POST', 'groups/G/manage/members/dina', { partner: 'pia' })).status, 403);
   assert.equal((await state(ADMIN, 'next')).members.find(p => p.id === 'dina').partner, null, 'members cannot declare a partner');
 
-  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/dina', { partner: 'pia' })).status, 200);
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/manage/members/dina', { partner: 'pia' })).status, 200);
   const s = await state(DINA, 'next');
   assert.equal(s.me.partner.id, 'pia');
   assert.equal(s.members.find(p => p.id === 'pia').partner, 'dina', 'the link goes both ways');
@@ -166,10 +167,47 @@ test('partners: only organizers link them; then each acts for the other, until u
   assert.equal((await dish({ member_id: 'eve' })).status, 403);
 
   // Linking Pia to someone else undoes her link with Dina.
-  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/pia', { partner: 'eve' })).status, 200);
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/manage/members/pia', { partner: 'eve' })).status, 200);
   assert.equal((await state(DINA, 'next')).me.partner, null);
   assert.equal((await dish({ member_id: 'pia' })).status, 403);
-  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/pia', { partner: 'pia' })).status, 400, 'not with oneself');
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/manage/members/pia', { partner: 'pia' })).status, 400, 'not with oneself');
+});
+
+test('« Manage the group » (descaps-common): managers change it, a member only sees it; the old routes are gone', async () => {
+  const BOB = 'bob@example.test';
+  // A member sees the members and sub-groups, without addresses nor Potluck's extras.
+  const seen = await api(BOB, 'GET', 'groups/G/manage');
+  assert.equal(seen.status, 200);
+  assert.equal(seen.body.admin, false);
+  assert.ok(seen.body.members.every(m => m.email === undefined && m.extra === undefined));
+  assert.equal(typeof seen.body.extra.canMail, 'boolean');
+  // …and is refused every change.
+  for (const [path, body] of [['name', { name: 'Mine' }], ['members', { name: 'Intruder' }], ['members/carl', { name: 'Carlos' }], ['members/carl/remove', {}], ['families', { families: [] }]]) {
+    const r = await api(BOB, 'POST', 'groups/G/manage/' + path, body);
+    assert.equal(r.status, 403, path);
+    assert.equal(r.body.code, 'group.adminOnly', path);
+  }
+  // A manager: Potluck's extras (dishes brought, the group's emails), a member added with their dietary needs.
+  const v = (await api(ADMIN, 'GET', 'groups/G/manage')).body;
+  assert.equal(v.admin, true);
+  assert.ok(v.extra.mail, 'the group\'s emails, for its organizers');
+  assert.equal(typeof v.members.find(m => m.id === 'bob').extra.used, 'number');
+  const r = await api(ADMIN, 'POST', 'groups/G/manage/members', { name: 'Little Léa', diet: { keys: ['a:noix'] }, send: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.mailed, false, 'no email address: no invitation');
+  assert.deepEqual(r.body.members.find(m => m.id === r.body.added).extra.diet.keys, ['a:noix']);
+  // The dietary needs of a member who logs in are theirs to enter.
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/manage/members/bob', { diet: { keys: ['a:lait'] } })).body.code, 'dietSelfOnly');
+  const removed = await api(ADMIN, 'POST', `groups/G/manage/members/${r.body.added}/remove`, {});
+  assert.equal(removed.status, 200);
+  assert.ok(!removed.body.members.some(m => m.id === r.body.added), 'no past: deleted');
+  // The routes of the old screen are gone; a member still edits their own name and needs.
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G', { name: 'X' })).status, 404);
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/members', { name: 'X' })).status, 404);
+  assert.equal((await api(ADMIN, 'PUT', 'groups/G/families', { families: [] })).status, 404);
+  assert.equal((await api(ADMIN, 'DELETE', 'groups/G/members/carl')).status, 404);
+  assert.equal((await api(BOB, 'PUT', 'groups/G/members/bob', { diet: { keys: ['a:lait'] } })).status, 200);
+  assert.equal((await api(BOB, 'PUT', 'groups/G/members/carl', { diet: { keys: ['a:lait'] } })).status, 403);
 });
 
 test('malformed requests get a 4xx, not a server error (#16)', async () => {
@@ -419,7 +457,7 @@ test('/api/account is descaps-common\'s page: 401 without a session, its view wi
 
 test('account images: added on « My account », served without a session, shown for the member instead of the avatar', async () => {
   // Carl keeps his emoji (no account image); Bob adds an image to his account.
-  assert.equal((await api(ADMIN, 'PUT', 'groups/G/members/carl', { avatar: '🦊' })).status, 200);
+  assert.equal((await api(ADMIN, 'POST', 'groups/G/manage/members/carl', { avatar: '🦊' })).status, 200);
   const bob = await as('bob@example.test');
   const r = await send('account/images', { data: WEBP }, bob);
   assert.equal(r.status, 200, JSON.stringify(r.body));

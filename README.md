@@ -10,7 +10,7 @@ Anyone can create a **group** (a family, friends, a team, neighbours) and invite
 - **I'm bringing**: suggest a dish (category, real name, fancy name, note, particulars such as vegetarian or nut-free). The app warns when it looks like a dish already suggested, shows what is already in the category and points out empty categories. The 🎲 *Inspire me* button offers three fancy names to choose from, which hint at the dish without naming it (its shape, its ingredients, its category) in the meal's theme, never repeating an idea already seen (`shared/fancy.ts`). *My classics* redoes, in one click, a dish brought to another meal of the group.
 - **Who brings what**: the dishes per person, and the list of those who have not suggested anything yet.
 - **Past meals**: the group's other meals, with a search.
-- **Organize** (organizers only): the members and their invitations, the meal (title, date, place, theme, note to guests, lock), a new meal, the group's name and the dish categories.
+- **Organize** (organizers only): the meal (title, date, place, theme, note to guests, lock), a new meal, and **« Manage the group »** (see below).
 
 The themes: Elegant, Christmas, Autumn and maple, Summer and BBQ, Spring and Easter, Halloween, Party.
 
@@ -47,10 +47,10 @@ The device then stays signed in for 6 months. For another device: **👤 Me → 
 
 ## Sub-groups, guests and attendance
 
-- **Sub-groups** (Organize → Sub-groups): parts of the group, each with its own name ("The Gagnons", "The hockey team"), for example one household in a blended family, or the friends among the relatives. A person can be in several sub-groups. The database keeps its original names (`families`, `member_families`), so Pigeon and Popote read them unchanged.
+- **Sub-groups** (Organize → Sub-groups, in « Manage the group »): parts of the group, each with its own name ("The Gagnons", "The hockey team"), for example one household in a blended family, or the friends among the relatives. A person can be in several sub-groups. The database keeps its original names (`families`, `member_families`), so Pigeon and Popote read them unchanged.
 - **A meal's guests** (Organize → This meal → Guests): the whole group (future members included), some sub-groups, or some people (start from the current list and tick or untick). For a past meal, this list is who was there (This meal → Present, ✏️ to change it, including former members and those in memoriam 🕊️); "Who brings what" shows the same people. As soon as sub-groups or members change, the list of past meals is frozen: a newcomer never appears in meals from before they arrived. A member only sees the meals where they, or one of their children, are invited or were present. Organizers see everything.
 - **Theme**: a drop-down list; you only see the chosen theme.
-- **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for everyone (✏️). A member whose account has an image (**My account → Images**: the one chosen for Potluck, else the default) shows it instead of the member's photo or emoji; the others keep theirs. Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
+- **Avatars**: in "My profile", everyone picks a photo (shrunk to 128 px in the browser, kept in the database) or an emoji; parents do it for their children, organizers for members who do not log in (Organize → Members → Edit). A member whose account has an image (**My account → Images**: the one chosen for Potluck, else the default) shows it instead of the member's photo or emoji; the others keep theirs. Otherwise, a coloured initial. Shown next to names (dishes, guests, members, profile button), not when printing.
 - **Feedback on dishes**: a legend above the menu explains the reactions; in "My dishes", the cook sees the feedback received and a tip about the quantity. "📬 Reminder: come see the menu" (Organize → This meal) sends an email inviting people to give their feedback, and to answer or suggest a dish if they have not yet.
 - **Past meals**: even when locked, everyone can edit their dishes (✏️ in "I'm bringing") to say what it really was; nobody can add or remove any.
 - **Private meal** (a checkbox in This meal): only its guests (and their parents), its organizers and the group's see it. Otherwise the whole group sees the meal, but only guests can bring a dish.
@@ -61,6 +61,16 @@ The device then stays signed in for 6 months. For another device: **👤 Me → 
 - **Responsible parents**: a member who does not log in (a child) can have parents, who manage their dishes, attendance and allergies.
 - **Same groups in Pigeon**: groups, their members, couples and sub-groups are the same in Pigeon (the gift exchange of descaps.ca), with the same rules ([descaps-common](https://github.com/jocgir/descaps-common)). They are managed in either app. A group has an **owner** (who created it): only they can drop their own organizer role, and they can't be removed from the group nor leave it. A group created in Pigeon has no meal: its organizers create the first one by opening it here.
 - **Partners**: an organizer can link two members (✏️ → Partner). Each then manages the other's dishes, attendance and allergies, whether or not they log in, and keeps their own rights.
+
+## « Manage the group »: the screen shared by the apps of descaps.ca
+
+Since descaps-common 1.7.0, the group's name, its members (add, rename, email, organizer, active, in memory, remove), couples, responsible parents and sub-groups are managed on **the same screen in Potluck, Pigeon and Popote**: descaps-common's `mountGroupManager`, drawn in Potluck's look in **Organize** (left column, for the group's organizers; the meal stays on the right). Its server is descaps-common's `manageApi`, mounted at `/api/groups/:gid/manage` (`server/manage.ts`); only organizers change anything. Potluck adds its own to it:
+
+- its sections: inviting by email those who have not come yet, the **dish categories** (drag ⠿ to sort) and the group's **emails** (Resend key);
+- in each member's row: their login status, the 🔗 personal link and the ✉️ invitation;
+- in the editor of a member who does not log in (a child, for example): their **dietary needs** and their **avatar**; when adding someone, « send them the invitation by email ».
+
+The old member dialog and its routes (renaming the group, adding, editing or removing a member as an organizer, saving the sub-groups) are gone. `PUT /api/groups/:gid/members/:id` remains for « My profile »: one's own name, dietary needs and avatar, and those of a partner or a child one is responsible for.
 
 ## Emails (optional): each group has its own Resend setup
 
@@ -126,6 +136,13 @@ The tests (`test/api.test.mjs`) start the app on a throwaway local database, fil
 `npm run typecheck` checks the TypeScript types: the API (`tsconfig.json`), the tests (`test/tsconfig.json`) and the UI (`src/ui/tsconfig.json`). The move to TypeScript is done in steps: see issue #4.
 
 ## Putting it online
+
+### Deploying descaps-common 1.7.0 (« Manage the group »)
+
+No database migration. descaps-common **v1.7.0 must be tagged first**; then refresh the lock (`npm install`, which records v1.7.0 in `package-lock.json`) and deploy (`npm run deploy`). Potluck, Pigeon and Popote can deploy in any order.
+
+### First time
+
 
 This is already done. For reference, here are the first-time steps:
 

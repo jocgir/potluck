@@ -234,14 +234,6 @@ export interface InviteResponse {
 export interface CreateCodeResponse extends CodeResponse {
   email: string;
 }
-export interface AddMemberResponse {
-  id: string;
-  mailed: boolean;
-}
-export interface RemoveMemberResponse {
-  ok: true;
-  kept: boolean;
-}
 /** Every error: an HTTP status, a message in the request's language and its key (server/messages.ts).
  *  `login` asks the browser to show the login screen (401). */
 export interface ErrorResponse {
@@ -297,17 +289,12 @@ export interface OwnersBody {
 export interface PresentsBody {
   ids?: string[];
 }
+/** PUT /groups/:gid/members/:id: a member's own name, dietary needs and avatar, or those of someone they act for.
+ *  The managers' changes go through « Manage the group » (descaps-common's manageApi). */
 export interface MemberBody {
   name?: string;
-  email?: string | null;
-  admin?: boolean;
-  active?: boolean;
-  memory?: boolean;
-  send?: boolean;
   diet?: Diet | null;
   avatar?: string | null;
-  parents?: string[];
-  partner?: string | null;
 }
 export interface EventBody {
   title?: string;
@@ -319,9 +306,6 @@ export interface EventBody {
   confidential?: boolean;
   audience?: Audience | null;
   owners?: string[];
-}
-export interface FamiliesBody {
-  families?: { id?: string | null; name?: string; members?: string[] }[];
 }
 export interface AttendanceBody {
   member_id?: string;
@@ -335,9 +319,6 @@ export interface CategoriesBody {
 }
 export interface LangBody {
   lang?: string;
-}
-export interface RenameBody {
-  name?: string;
 }
 export interface MailBody {
   remove?: boolean;

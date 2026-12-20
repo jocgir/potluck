@@ -10,7 +10,7 @@ N'importe qui peut créer un **groupe** (une famille, des amis, une équipe, des
 - **J'apporte** : proposer un plat (catégorie, vrai nom, nom pompeux, note, particularités comme végé ou sans noix). L'app avertit si ça ressemble à un plat déjà proposé, montre ce qui est déjà dans la catégorie et signale les catégories vides. Le bouton 🎲 *Inspire-moi* propose trois noms pompeux à choisir, qui évoquent le plat sans le nommer (sa forme, ses ingrédients, sa catégorie) selon le thème, sans jamais répéter une idée déjà vue (`shared/fancy.ts`). *Mes classiques* refait en un clic un plat apporté à un autre repas du groupe.
 - **Qui apporte quoi** : les plats par personne et la liste de ceux qui n'ont encore rien proposé.
 - **Repas passés** : les autres repas du groupe, avec une recherche.
-- **Organiser** (organisateurs seulement) : les membres et leurs invitations, le repas (titre, date, lieu, thème, mot aux invités, verrouillage), un nouveau repas, le nom du groupe et les catégories de plats.
+- **Organiser** (organisateurs seulement) : le repas (titre, date, lieu, thème, mot aux invités, verrouillage), un nouveau repas, et **« Gérer le groupe »** (voir plus bas).
 
 Les thèmes : Élégant, Noël, Automne et érable, Été et BBQ, Printemps et Pâques, Halloween, Fête.
 
@@ -47,10 +47,10 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 
 ## Sous-groupes, invités et présences
 
-- **Sous-groupes** (Organiser → Sous-groupes) : des parties du groupe, chacune avec son nom (« Les Gagnon », « L'équipe de hockey »), par exemple une maisonnée dans une famille recomposée, ou les amis parmi la parenté. Une personne peut faire partie de plusieurs sous-groupes. La base garde ses noms d'origine (`families`, `member_families`), pour que Pigeon et Popote les lisent sans changement.
+- **Sous-groupes** (Organiser → Sous-groupes, dans « Gérer le groupe ») : des parties du groupe, chacune avec son nom (« Les Gagnon », « L'équipe de hockey »), par exemple une maisonnée dans une famille recomposée, ou les amis parmi la parenté. Une personne peut faire partie de plusieurs sous-groupes. La base garde ses noms d'origine (`families`, `member_families`), pour que Pigeon et Popote les lisent sans changement.
 - **Invités d'un repas** (Organiser → Ce repas → Invités) : tout le groupe (futurs membres compris), certains sous-groupes, ou certaines personnes (on part de la liste en cours et on coche ou décoche). Pour un repas passé, cette liste est celle des présents (Ce repas → Présents, ✏️ pour la modifier, y compris les anciens membres et ceux en mémoire 🕊️) ; « Qui apporte quoi » montre les mêmes personnes. Dès qu'on modifie les sous-groupes ou les membres, la liste des repas passés est figée : un nouveau venu n'apparaît jamais dans les repas d'avant son arrivée. Un membre ne voit que les repas où lui, ou un de ses enfants, est invité ou était présent. Les organisateurs voient tout.
 - **Thème** : une liste déroulante ; on ne voit que le thème choisi.
-- **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour tous (✏️). Un membre dont le compte a une image (**Mon compte → Images** : celle choisie pour Potluck, sinon celle par défaut) l'affiche à la place de la photo ou de l'emoji du membre ; les autres gardent les leurs. Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
+- **Avatars** : dans « Mon profil », chacun choisit une photo (réduite à 128 px dans le navigateur, gardée dans la base) ou un emoji ; les parents le font pour leurs enfants, les organisateurs pour les membres qui ne se connectent pas (Organiser → Membres → Modifier). Un membre dont le compte a une image (**Mon compte → Images** : celle choisie pour Potluck, sinon celle par défaut) l'affiche à la place de la photo ou de l'emoji du membre ; les autres gardent les leurs. Sinon, une initiale en couleur. Affichés à côté des noms (plats, invités, membres, bouton du profil), pas à l'impression.
 - **Avis sur les plats** : une légende au-dessus du menu explique les réactions ; dans « Mes plats », le cuisinier voit les avis reçus et un conseil sur la quantité. « 📬 Rappel : venez voir le menu » (Organiser → Ce repas) envoie un courriel invitant à donner son avis, et à répondre ou proposer un plat si ce n'est pas fait.
 - **Repas passés** : même verrouillés, chacun peut modifier ses plats (✏️ dans « J'apporte ») pour préciser ce que c'était ; on ne peut ni en ajouter ni en retirer.
 - **Repas confidentiel** (case dans Ce repas) : seuls ses invités (et leurs parents), ses organisateurs et ceux du groupe le voient. Sinon, tout le groupe voit le repas, mais seuls les invités peuvent y apporter un plat.
@@ -61,6 +61,16 @@ L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi �
 - **Parents responsables** : un membre qui ne se connecte pas (un enfant) peut avoir des parents, qui gèrent ses plats, sa présence et ses allergies.
 - **Mêmes groupes dans Pigeon** : les groupes, leurs membres, couples et sous-groupes sont les mêmes dans Pigeon (la pige de cadeaux de descaps.ca), avec les mêmes règles ([descaps-common](https://github.com/jocgir/descaps-common)). On les gère dans l'une ou l'autre app. Un groupe a un **propriétaire** (celui qui l'a créé) : seul lui peut se retirer le rôle d'organisateur, et il ne peut pas être retiré du groupe ni le quitter. Un groupe créé dans Pigeon n'a pas de repas : ses organisateurs créent le premier en l'ouvrant ici.
 - **Conjoints** : un organisateur peut lier deux membres (✏️ → Conjoint·e). Chacun gère alors les plats, la présence et les allergies de l'autre, qu'il se connecte ou non, et garde ses propres droits.
+
+## « Gérer le groupe » : l'écran partagé par les apps de descaps.ca
+
+Depuis descaps-common 1.7.0, le nom du groupe, ses membres (ajouter, renommer, courriel, organisateur, actif, en mémoire, retirer), les conjoints, les parents responsables et les sous-groupes se gèrent sur **le même écran dans Potluck, Pigeon et Popote** : le `mountGroupManager` de descaps-common, dessiné à la manière de Potluck dans **Organiser** (colonne de gauche, pour les organisateurs du groupe ; le repas reste à droite). Son serveur est le `manageApi` de descaps-common, monté sur `/api/groups/:gid/manage` (`server/manage.ts`) ; seuls les organisateurs y changent quelque chose. Potluck y ajoute ce qui lui est propre :
+
+- ses sections : inviter par courriel ceux qui ne sont pas encore venus, les **catégories de plats** (glisser ⠿ pour trier) et les **courriels** du groupe (clé Resend) ;
+- dans la ligne de chaque membre : son état de connexion, le lien personnel 🔗 et l'invitation ✉️ ;
+- dans l'éditeur d'un membre qui ne se connecte pas (un enfant, par exemple) : ses **besoins alimentaires** et son **avatar** ; à l'ajout, « lui envoyer l'invitation par courriel ».
+
+L'ancienne fenêtre de membre et ses routes (renommer le groupe, ajouter, modifier ou retirer un membre en tant qu'organisateur, enregistrer les sous-groupes) ont disparu. `PUT /api/groups/:gid/members/:id` reste pour « Mon profil » : son propre nom, ses besoins alimentaires et son avatar, et ceux d'un conjoint ou d'un enfant dont on est responsable.
 
 ## Courriels (facultatif) : chaque groupe a sa propre config Resend
 
@@ -126,6 +136,13 @@ Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, rempl
 `npm run typecheck` vérifie les types TypeScript : l'API (`tsconfig.json`), les tests (`test/tsconfig.json`) et l'interface (`src/ui/tsconfig.json`). La migration vers TypeScript se fait par étapes : voir l'issue #4.
 
 ## Mettre en ligne
+
+### Déployer descaps-common 1.7.0 (« Gérer le groupe »)
+
+Aucune migration de la base. La **v1.7.0 de descaps-common doit d'abord être étiquetée** ; ensuite, rafraîchir le verrou (`npm install`, qui inscrit la v1.7.0 dans `package-lock.json`) et déployer (`npm run deploy`). Potluck, Pigeon et Popote peuvent se déployer dans n'importe quel ordre.
+
+### La première fois
+
 
 C'est déjà fait. Pour référence, voici les étapes de la première fois :
 

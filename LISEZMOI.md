@@ -22,9 +22,6 @@ La page se met à jour toute seule toutes les 20 secondes.
 
 Avec `COOKIE_DOMAIN`, la connexion vaut pour les deux adresses (et pour Pigeon). Une session ouverte sur une seule adresse avant ce partage est reposée pour tout le domaine à la visite suivante (le témoin `pl_dom` note que c'est fait). Et quand Pigeon demande qui est connecté, Potluck cherche la session sur chacune des adresses de `SITES` avant de demander de se connecter.
 
-## Notre groupe « Famille »
-
-Les réveillons 2021 à 2025 du chiffrier Google Sheets sont importés dans le groupe « Famille » (`scripts/history.json` → `seed.sql`), avec ses 9 catégories et le Réveillon 2026 ouvert. Les membres importés n'ont pas de courriel ; un organisateur leur en ajoute un dans **Organiser** pour qu'ils puissent se connecter.
 
 ## Connexion
 
@@ -67,7 +64,7 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 - **Organiser → Courriels** : un organisateur change l'adresse ou la clé. La nouvelle config n'est enregistrée qu'après l'envoi réussi d'un courriel test.
 - Les clés sont chiffrées dans la base (AES-GCM, avec le secret `CONFIG_KEY`) et ne sont jamais renvoyées au navigateur.
 - Le code de connexion d'une personne part avec la config d'un de ses groupes, en priorité un groupe qui a sa propre clé.
-- **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Le groupe « Famille » l'est d'office ; pour un autre de nos groupes :
+- **La clé de l'app** (`RESEND_API_KEY`, adresse `MAIL_FROM`) ne sert qu'aux groupes marqués `platform_mail`, c'est-à-dire les nôtres. Pour marquer un de nos groupes :
   ```bash
   scripts/platform-mail.sh <identifiant-du-groupe> on
   ```
@@ -81,17 +78,14 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 | `public/style.css` | Les styles |
 | `src/ui/*.ts` | Le code de l'interface (TypeScript), un module par vue (`menu`, `bring`, `who`, `history`, `organize`…) et par outil (`state`, `api`, `dom`, `people`, `audience`…). `main.ts` les charge et démarre l'app. `npm run build:ui` les assemble avec esbuild dans `public/app.js` (un module ES) et `public/chunks/` (un morceau par catalogue, chargé au besoin), des fichiers générés qui ne sont pas dans git |
 | `functions/api/[[path]].ts` | Le routeur de l'API (Cloudflare Pages Functions) |
-| `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables et des requêtes sont dans `server/types.ts`) |
+| `server/*.ts` | Le code de l'API, un module par domaine : connexion, groupes, membres, repas, invités, plats, courriels… (TypeScript ; les types des tables sont dans `server/types.ts`) |
 | `descaps-common` (dépendance) | Les règles des groupes, partagées avec les autres apps de descaps.ca (Pigeon) : membres, gestionnaires et propriétaire, couples, parents, familles, gel des repas passés, invités d'un repas, leurs messages dans toutes les langues, l'unique moteur de traduction des apps (`descaps-common/i18n`), avec le schéma de la base (`node_modules/descaps-common/schema.sql`). C'est le paquet npm du dépôt [descaps-common](https://github.com/jocgir/descaps-common), fixé à une étiquette de version dans `package.json` ; pour le changer, on modifie ce dépôt, on étiquette une version, puis on change l'étiquette ici |
 | `locales/ui/<langue>.json` | Tous les textes de l'interface, un catalogue par langue (ICU MessageFormat) |
 | `locales/server/<langue>.json` | Les textes propres au serveur : erreurs de l'API et courriels (les refus des règles partagées, les catégories par défaut et les listes d'invités viennent de descaps-common) |
 | `locales/fancy/<langue>.json` | Les mots du générateur de noms pompeux (`shared/fancy.ts`), par langue |
 | `server/messages.ts`, `src/ui/i18n.ts` | Chargent les catalogues dans le moteur partagé (`createI18n`) et construisent les courriels |
 | `shared/html.ts` | L'échappement HTML, et les messages dont certaines valeurs sont entourées de HTML (`htmlMessage`) |
-| `shared/api.ts` | Les types des réponses de l'API, partagés par le serveur (qui les produit) et l'interface (qui les lit) : tsc vérifie que les deux s'accordent |
-| `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
-| `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
-| `scripts/seed.mjs` | Génère `seed.sql` à partir de `history.json` (`npm run seed`) |
+| `shared/api.ts` | Les types de l'API, partagés par le serveur et l'interface : les réponses (le serveur les produit, l'interface les lit) et les corps des requêtes (l'interface doit en nommer un pour chaque appel qui envoie un corps). tsc vérifie que les deux côtés s'accordent |
 | `scripts/organizer-link.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
 | `scripts/platform-mail.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
 | `wrangler.toml` | La configuration Cloudflare |
@@ -100,12 +94,11 @@ Les codes de connexion et les invitations partent par [Resend](https://resend.co
 
 ```bash
 npm install
-npm run db:local
-scripts/organizer-link.sh "Julie" --local   # affiche un lien pour entrer comme organisateur
+npm run db:local   # les tables, et le groupe de test (personnes fictives) de test/fixture.sql
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels du groupe « Famille » ne partent pas : le code s'affiche sous le champ. Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
+Ouvrez ensuite http://localhost:8790. En local (`DEV=1` et `CONFIG_KEY` dans `.dev.vars`), les courriels ne partent pas : le code s'affiche sous le champ (entrez avec `alice@example.test`, organisatrice du groupe de test). Pour créer un groupe en local sans vraie clé, entrez `simulated` comme clé Resend.
 
 `npm run dev` assemble l'interface une fois au démarrage. Pour qu'elle se réassemble à chaque modification de `src/ui/`, lancez aussi `npm run build:ui -- --watch` dans un autre terminal, puis rechargez la page.
 
@@ -125,7 +118,7 @@ Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, rempl
 C'est déjà fait. Pour référence, voici les étapes de la première fois :
 
 1. `npx wrangler d1 create potluck`, puis copier le `database_id` dans `wrangler.toml`.
-2. `npm run db:remote` : crée les tables et importe le groupe « Famille ».
+2. `npm run db:remote` : crée les tables.
 3. `npx wrangler pages project create potluck --production-branch main`
 4. Secrets :
    ```bash
@@ -135,7 +128,7 @@ C'est déjà fait. Pour référence, voici les étapes de la première fois :
    ```
 5. `npm run deploy` : assemble l'interface (`src/ui/` → `public/app.js`), construit `dist/` (copie de `public/` où `index.html` charge `app.js` et `style.css` avec une empreinte, `?v=…`, pour que chaque déploiement soit vu tout de suite) puis le met en ligne.
 6. Domaines personnalisés : **Workers & Pages → potluck → Custom domains** : `potluck.descaps.ca` et `menu-noel.descaps.ca`.
-7. `scripts/organizer-link.sh "Julie"` nomme organisateur le membre « Julie » du groupe « Famille » et affiche son lien personnel. Ensuite, tout se fait dans l'app. Pour un autre groupe, passez son identifiant en 2ᵉ argument.
+7. `scripts/organizer-link.sh "Alex" <identifiant du groupe>` nomme organisateur le membre « Alex » de ce groupe et affiche son lien personnel (pour reprendre un groupe importé où personne n'a encore de compte). Ensuite, tout se fait dans l'app.
 
 **Pour une mise à jour**, refaites seulement l'étape 5 : `npm run deploy`.
 

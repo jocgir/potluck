@@ -1,6 +1,6 @@
 // Profile dialog, personal and device links, logout, leaving a group.
 import { $, h, toast } from './dom.ts';
-import type { DeviceLinkResponse, MeResponse } from '../../shared/api.ts';
+import type { DeviceLinkResponse, MeResponse, MemberBody, Ok } from '../../shared/api.ts';
 import { api, fail } from './api.ts';
 import { dietEditor, readDiet } from './diet.ts';
 import { actFor, cur, load, M, S } from './state.ts';
@@ -15,15 +15,15 @@ $('#meBtn').onclick = () => {
   $('#meGroup').hidden = !inGroup; $('#meLeave').hidden = !inGroup;
   if (inGroup) { $<HTMLInputElement>('#meName').value = cur().me.name; $('#meNameLabel').textContent = t('profile.nameIn', { group: cur().group.name }); $('#meDiet').innerHTML = dietEditor('mDiet', cur().me.diet);
     $('#meAv').innerHTML = avatarEditor('mAv', M(cur().me.id)); bindAvatar('mAv', M(cur().me.id));
-    $('#meKids').innerHTML = actFor().map((c, i) => `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:800">${av(M(c.id))}${h(t('profile.kidSummary', { name: c.name }))}</summary>
+    $('#meKids').innerHTML = actFor().map((c, i) => `<details class="mt-14"><summary class="pointer w800">${av(M(c.id))}${h(t('profile.kidSummary', { name: c.name }))}</summary>
       <label class="f">${h(t('profile.kidPhoto', { name: M(c.id)?.name || c.name }))}</label>${avatarEditor('kAv' + i, M(c.id))}${dietEditor('kDiet' + i, c.diet)}</details>`).join('');
     actFor().forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
   $('#meEmail').textContent = S.me?.email ? t('profile.loggedInWith', { email: S.me.email }) : t('profile.loggedInByLink');
   $<HTMLDialogElement>('#meDlg').showModal();
 };
 $('#meSave').onclick = async () => {
-  try { await api(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
-    for (const [i, c] of actFor().entries()) await api(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
+  try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
+    for (const [i, c] of actFor().entries()) await api<Ok, MemberBody>(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
     await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(t('profile.saved')); } catch (e) { fail(e); }
 };
 $('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin(); };

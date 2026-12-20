@@ -1,6 +1,6 @@
 // Navigation: start, routes, header, rendering and polling.
 import { $, h, store, toast } from './dom.ts';
-import type { LinkLoginResponse, MeResponse } from '../../shared/api.ts';
+import type { EventBody, IdResponse, LinkLoginResponse, MeResponse, TokenBody } from '../../shared/api.ts';
 import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
 import { adoptAccountLang, t } from './i18n.ts';
@@ -26,7 +26,7 @@ if (SKIN.theme) {
   document.title = SKIN.name;
   $('#loginView h1').textContent = SKIN.name;
   $('#loginView p.muted').textContent = SKIN.tagline;
-  $('#loginView svg').outerHTML = `<div style="font-size:64px;line-height:1">${SKIN.logo}</div>`;
+  $('#loginView svg').outerHTML = `<div class="fs-64 lh1">${SKIN.logo}</div>`;
 }
 export const VIEWS: View[] = ['menu', 'bring', 'who', 'past', 'organize'];
 const OLD: Record<string, string> = { nouveau: 'new', lien: 'link', appareil: 'device', apporter: 'bring', qui: 'who', passes: 'past', organiser: 'organize' };
@@ -37,7 +37,7 @@ export async function start(fresh: boolean): Promise<void> {
   const [, kind, token] = hashParts();
   if ((kind === 'link' || kind === 'device') && token) {
     try {
-      const r = await post<LinkLoginResponse>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
+      const r = await post<LinkLoginResponse, TokenBody>(kind === 'link' ? 'auth/link' : 'auth/device', { token });
       history.replaceState(null, '', location.pathname + location.search + (r.group ? `#/${r.group}` : '#/'));
       toast(kind === 'link' ? t('login.welcomeLink') : t('login.deviceLinked'));
     } catch (e) {
@@ -84,7 +84,7 @@ export async function route(): Promise<void> {
     applyTheme('neutre'); chromeHome();
     // A group without meals (created elsewhere, e.g. in Pigeon): its first meal is created here.
     if (e.status === 409) return firstMeal(g, e.message);
-    $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><p class="banner err">${h(e.message)}</p><p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
+    $('#main').innerHTML = `<div class="narrow m-auto my-0"><p class="banner err">${h(e.message)}</p><p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
     return;
   }
   if (stale() || !S.st) return;
@@ -93,18 +93,18 @@ export async function route(): Promise<void> {
   startPoll();
 }
 function firstMeal(g: string, msg: string): void {
-  $('#main').innerHTML = `<div class="narrow" style="margin:0 auto"><h1>${h(msg)}</h1>
+  $('#main').innerHTML = `<div class="narrow m-auto my-0"><h1>${h(msg)}</h1>
     <p class="muted">${t('firstMeal.lead')}</p>
-    <form class="card" id="firstMeal" style="margin-top:16px">
-      <label class="f" for="fmTitle" style="margin-top:0">${t('firstMeal.title')}</label>
+    <form class="card mt-16" id="firstMeal">
+      <label class="f mt-0" for="fmTitle">${t('firstMeal.title')}</label>
       <input type="text" id="fmTitle" required maxlength="80" placeholder="${h(t('firstMeal.placeholder', { year: new Date().getFullYear() }))}">
       <label class="f" for="fmDate">${t('common.date')}</label><input type="date" id="fmDate">
       <p class="banner err" id="fmErr" hidden></p>
-      <button class="btn" style="margin-top:14px">${t('firstMeal.create')}</button></form>
+      <button class="btn mt-14">${t('firstMeal.create')}</button></form>
     <p><a href="#/">${t('common.backToGroups')}</a></p></div>`;
   $('#firstMeal').onsubmit = async ev => {
     ev.preventDefault();
-    try { await api(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
+    try { await api<IdResponse, EventBody>(`groups/${g}/events`, { method: 'POST', body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null } }); S.gid = null; route(); }
     catch (x) { const el = $('#fmErr'); el.textContent = (x as Error).message; el.hidden = false; }
   };
 }

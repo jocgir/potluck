@@ -83,5 +83,5 @@ export function themePicker(el: HTMLElement, name: string, sel: string | null | 
   el.classList.remove('themes');
   if (SKIN.theme) { el.hidden = true; if (wrap) wrap.hidden = true; el.innerHTML = `<select name="${name}" hidden><option value="${h(sel || SKIN.theme)}" selected></option></select>`; return; }
   const cur = THEMES[sel as string] ? sel : Object.keys(THEMES)[0];
-  el.innerHTML = `<select name="${name}" style="max-width:260px">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${t.icon} ${h(t.label)}</option>`).join('')}</select>`;
+  el.innerHTML = `<select name="${name}" class="maxw-260">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${t.icon} ${h(t.label)}</option>`).join('')}</select>`;
 }

@@ -1,11 +1,12 @@
-// Members: adding, editing, removing and inviting members.
+// Members: inviting them, their personal links, their avatars, and what they edit themselves (profile). Adding,
+// editing and removing members is « Manage the group » (server/manage.ts).
 import { now, rid, json, fail } from './util.ts';
 import type { Lang } from 'descaps-common/i18n';
 import { cleanDiet } from './diet.ts';
 import { mailShell, senderOf, sendMail } from './mail.ts';
 import { mails } from './messages.ts';
 import { inviteHash } from 'descaps-common';
-import { needAdmin, actsFor, isPartner, recipientLang } from './session.ts';
+import { needAdmin, actsFor, recipientLang } from './session.ts';
 import { memberOf } from './guests.ts';
 import * as shared from 'descaps-common';
 import type { Env, Ctx, MemberRow, MemberBody } from './types.ts';
@@ -43,13 +44,6 @@ export async function makeMemberLink(env: Env, ctx: Ctx, id: string): Promise<Re
 }
 // The member rules (fields, organizers, owner, partners, parents): the shared group code.
 export const adminCount = (env: Env, ctx: Ctx): Promise<number> => shared.adminCount(env.DB, ctx.g.id);
-export async function addMember(env: Env, req: Request, ctx: Ctx, body: MemberBody, lang: Lang): Promise<Response> {
-  const m = await shared.addMember(env.DB, ctx, body);
-  let mailed = false;
-  // Without email sending set up, the organizer passes on the personal link instead.
-  if (body.send && m.email && await senderOf(env, ctx.g)) { await sendInvite(env, req, ctx, m, lang); mailed = true; }
-  return json({ id: m.id, mailed });
-}
 // Avatar: an emoji (a few characters) or a small photo already shrunk by the browser.
 export function cleanAvatar(v: unknown): string | null {
   if (v == null || v === '') return null;
@@ -71,29 +65,18 @@ export async function avatarImage(env: Env, ctx: Ctx, id: string): Promise<Respo
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Response(bytes, { headers: { 'content-type': m[1], 'cache-control': 'private, max-age=31536000, immutable' } });
 }
+/** PUT /members/:id: a member's own name, dietary needs and avatar (their profile), or the dietary needs and avatar of
+ *  someone they act for (a child they are responsible for, their partner). The managers' changes go through
+ *  « Manage the group » (server/manage.ts). */
 export async function updateMember(env: Env, ctx: Ctx, id: string, body: MemberBody): Promise<Response> {
-  const p = await memberOf(env, ctx, id);
-  if (id !== ctx.m.id && !ctx.m.is_admin) {
-    // A responsible parent (or a partner) may only set the other's dietary needs and avatar.
-    if (!(await actsFor(env, ctx.m.id, id))) needAdmin(ctx.m);
-    if (body.diet === undefined && body.avatar === undefined) fail(400, 'nothingToSave');
-    const stmts: D1PreparedStatement[] = [];
-    if (body.diet !== undefined) stmts.push(env.DB.prepare('UPDATE members SET diet=? WHERE id=?').bind(cleanDiet(body.diet), id));
-    if (body.avatar !== undefined) stmts.push(avatarStmt(env, id, body.avatar));
-    await env.DB.batch(stmts);
-    return json({ ok: true });
-  }
-  // Name, email, role, active, in memory, parents, partner: the shared rules. Then what is Potluck's own.
-  const stmts = await shared.updateMemberStmts(env.DB, ctx, id, body);
-  if (body.diet !== undefined) {
-    if (id !== ctx.m.id && (p.email || p.account_id) && !(await isPartner(env, ctx.m.id, id))) fail(403, 'dietSelfOnly');
-    stmts.push(env.DB.prepare('UPDATE members SET diet=? WHERE id=?').bind(cleanDiet(body.diet), id));
-  }
+  await memberOf(env, ctx, id);
+  const stmts: D1PreparedStatement[] = [];
+  if (id === ctx.m.id) {
+    if (body.name !== undefined) stmts.push(...await shared.updateMemberStmts(env.DB, ctx, id, { name: body.name }));
+  } else if (!(await actsFor(env, ctx.m.id, id))) fail(403, 'dietSelfOnly');
+  if (body.diet !== undefined) stmts.push(env.DB.prepare('UPDATE members SET diet=? WHERE id=?').bind(cleanDiet(body.diet), id));
   if (body.avatar !== undefined) stmts.push(avatarStmt(env, id, body.avatar));
+  if (!stmts.length) fail(400, 'nothingToSave');
   await env.DB.batch(stmts);
   return json({ ok: true });
-}
-export async function removeMember(env: Env, ctx: Ctx, id: string): Promise<Response> {
-  const r = await shared.removeMember(env.DB, ctx, id);
-  return json({ ok: true, kept: r.kept });
 }

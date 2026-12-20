@@ -145,4 +145,4 @@ export interface ViewerCtx {
 
 // ---------- request bodies ----------
 // What the UI sends, shared with it: see shared/api.ts.
-export type { EmailBody, CodeBody, TokenBody, InviteBody, NewGroupBody, CreateRequestBody, DishBody, ReactBody, OwnersBody, PresentsBody, MemberBody, EventBody, FamiliesBody, AttendanceBody, AnnounceBody, CategoriesBody, RenameBody, MailBody } from '../shared/api.ts';
+export type { EmailBody, CodeBody, TokenBody, InviteBody, NewGroupBody, CreateRequestBody, DishBody, ReactBody, OwnersBody, PresentsBody, MemberBody, EventBody, AttendanceBody, AnnounceBody, CategoriesBody, MailBody } from '../shared/api.ts';

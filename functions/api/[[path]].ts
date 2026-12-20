@@ -40,8 +40,9 @@ import { myGroups, myMeals, createRequest, createVerify, createGroup, loadState,
 import { needsEmail } from 'descaps-common';
 import { createDish, updateDish, deleteDish, react } from '../../server/dishes.ts';
 import { setOwners, setPresents, memberOf } from '../../server/guests.ts';
-import { inviteAll, sendInvite, makeMemberLink, addMember, avatarImage, updateMember, removeMember } from '../../server/members.ts';
-import { saveEvent, deleteEvent, saveFamilies, setAttendance, announce, saveCategories, renameGroup, saveMail, leaveGroup } from '../../server/events.ts';
+import { inviteAll, sendInvite, makeMemberLink, avatarImage, updateMember } from '../../server/members.ts';
+import { manage } from '../../server/manage.ts';
+import { saveEvent, deleteEvent, setAttendance, announce, saveCategories, saveMail, leaveGroup } from '../../server/events.ts';
 import type { Env } from '../../server/types.ts';
 
 // ---------- router ----------
@@ -132,8 +133,13 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (a === 'groups' && b === 'create-verify' && method === 'POST') return createVerify(env, user, body, lang);
       if (a !== 'groups' || !b) fail(404, 'unknownRoute');
 
+      // « Manage the group » (descaps-common's manageApi): the group's name, members, couples, parents, sub-groups.
+      if (c === 'manage') {
+        const res = await manage(env, req, user, b, parts.slice(3).map(p => '/' + p).join(''), method === 'GET' || method === 'HEAD' ? undefined : body, lang);
+        if (res) return res;
+        fail(404, 'unknownRoute');
+      }
       const ctx = await membership(env, user, b);
-      if (!c && method === 'PUT') return renameGroup(env, ctx, body);
       if (c === 'state' && method === 'GET') return json(await loadState(env, ctx, new URL(req.url).searchParams.get('event'), lang));
       if (c === 'history' && method === 'GET') return history(env, ctx);
       if (c === 'leave' && method === 'POST') return leaveGroup(env, ctx);
@@ -145,7 +151,6 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       }
       if (c === 'avatars' && d && method === 'GET') return avatarImage(env, ctx, d);
       if (c === 'members') {
-        if (!d && method === 'POST') return addMember(env, req, ctx, body, lang);
         if (d && e === 'link' && method === 'POST') return makeMemberLink(env, ctx, d);
         if (d === 'invite-all' && method === 'POST') return inviteAll(env, req, ctx, lang);
         if (d && e === 'invite' && method === 'POST') {
@@ -154,7 +159,6 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
           return json({ ok: true });
         }
         if (d && !e && method === 'PUT') return updateMember(env, ctx, d, body);
-        if (d && !e && method === 'DELETE') return removeMember(env, ctx, d);
       }
       if (c === 'events') {
         if (!d && method === 'POST') return saveEvent(env, ctx, null, body);
@@ -166,7 +170,6 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
         if (d && !e && method === 'DELETE') return deleteEvent(env, ctx, d);
       }
       if (c === 'categories' && method === 'PUT') return saveCategories(env, ctx, body);
-      if (c === 'families' && method === 'PUT') return saveFamilies(env, ctx, body);
       if (c === 'mail' && method === 'PUT') return saveMail(env, req, ctx, body, lang);
       fail(404, 'unknownRoute');
     };

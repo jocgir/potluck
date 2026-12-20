@@ -1,91 +1,41 @@
-// View: organize (members, mail, group, meal, families, categories).
-import type { AddMemberResponse, AnnounceBody, CategoriesBody, Diet, EventBody, FamiliesBody, IdResponse, MailBody, MeResponse, MemberBody, Ok, OwnersBody, PresentsBody, RemoveMemberResponse, RenameBody, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
+// View: organize. For the meal's organizers, « This meal » (its editor); for the group's organizers, also « Manage the
+// group »: descaps-common's shared screen (mountGroupManager, served by server/manage.ts) in Potluck's look, with
+// Potluck's own sections (dish categories, the group's emails, inviting those who have not come yet), each member's
+// personal link and invitation, and the dietary needs and avatar of a member who does not log in.
+import type { AnnounceBody, CategoriesBody, Diet, EventBody, IdResponse, MailBody, Ok, OwnersBody, PresentsBody, SentResponse, StateGroup, TokenResponse } from '../../shared/api.ts';
 import type { Audience } from 'descaps-common';
+import { mountGroupManager, type ManageMemberView, type ManageView, type SectionContext } from 'descaps-common/ui/group';
 import { $, $$, ago, h, lastSeen, store, toast } from './dom.ts';
 import { api, fail } from './api.ts';
 import { activeMembers, byName, editList, namePills, personBoxes } from './people.ts';
 import { audienceEditor, bindAudience } from './audience.ts';
 import { dietEditor, readDiet } from './diet.ts';
 import { applyTheme, SKIN, themePicker } from './themes.ts';
-import { cur, go, load, loginStatus, M, S, viaParents, type Member } from './state.ts';
-import { av, avatarEditor, bindAvatar, readAvatar } from './avatar.ts';
-import { render } from './nav.ts';
+import { cur, go, load, M, S } from './state.ts';
+import { avatarEditor, bindAvatar, readAvatar, type AvatarPerson } from './avatar.ts';
+import { chrome, render } from './nav.ts';
 import { RESEND_HELP, SENDER_EXAMPLE } from './create.ts';
 import { linkUrl, showLink } from './profile.ts';
-import { t, tHtml } from './i18n.ts';
+import { choice, t, tHtml } from './i18n.ts';
 
-/** A category or family being edited: `id` is null until saved. */
+/** A category being edited: `id` is null until saved. */
 interface CatDraft {
   id: string | null;
   name: string;
   emoji: string | null;
 }
-interface FamDraft {
-  id: string | null;
-  name: string;
-  members: string[];
-}
 type MailInfo = Partial<NonNullable<StateGroup['mail']>>;
 
-export let memberFilter = 'all';
 // ---------- view: organize ----------
 export let catDraft: CatDraft[] = [];
+let manager: Awaited<ReturnType<typeof mountGroupManager>> | null = null;
 export function viewAdmin(): void {
   const st = cur(), ev = st.event, admin = st.me.admin;
-  const members = st.members.filter(p => p.active).sort(byName);
-  const former = st.members.filter(p => !p.active).sort(byName);
-  catDraft = st.categories.map(c => ({ ...c }));
+  manager?.destroy(); manager = null;
   $('#main').innerHTML = `
     <h1>${admin ? t('organize.title') : t('organize.thisMeal')}</h1>
     <div class="${admin ? 'grid2' : 'narrow'} mt-16">
-      ${admin ? `<div class="stack">
-        <section class="card">
-          <div class="spread"><h2>${t('organize.members')}</h2><button class="btn sm" id="addMember">${t('organize.invite')}</button></div>
-          ${(() => { const n = notYet().length; return st.group.canMail && n ? `<button class="btn ghost sm mt-8" id="inviteAll">${t('organize.inviteAll', { n })}</button>` : ''; })()}
-          <p class="small muted m-0 mt-6 mb-10">${t('organize.membersHint')}${st.group.canMail ? t('organize.membersHintMail') : ''}</p>
-          ${(() => {
-            const n = (k: string) => members.filter(p => loginStatus(p) === k).length;
-            const opts = ([['all', t('organize.filters.all'), members.length], ['in', t('organize.filters.in'), n('in')], ['out', t('organize.filters.out'), n('out')], ['parents', t('organize.filters.parents'), n('parents')]] as [string, string, number][])
-              .filter(([k, , c]) => k === 'all' || k === 'in' || c);
-            if (!opts.some(o => o[0] === memberFilter)) memberFilter = 'all';
-            return `<div class="catPick mb-10" id="memberFilter">${opts.map(([k, l, c]) => `<label><input type="radio" name="memberFilter" value="${k}"${memberFilter === k ? ' checked' : ''}><span>${l} (${c})</span></label>`).join('')}</div>`;
-          })()}
-          <div class="scroll-x"><table class="t">
-            <thead><tr><th>${t('organize.name')}</th><th>${t('organize.login')}</th><th></th></tr></thead>
-            <tbody>${members.map(p => `<tr data-login="${loginStatus(p)}"${memberFilter === 'all' || loginStatus(p) === memberFilter ? '' : ' hidden'}>
-              <td>${av(p, 26)}<b>${h(p.full)}</b> ${p.admin ? `<span class="pill gold">${t('common.organizer')}</span>` : ''}
-                <div class="small muted">${p.email ? h(p.email) : p.parents.length ? h(t('organize.managedBy', { names: p.parents.map(x => M(x)?.name.split(' ')[0]).filter(Boolean).join(', ') })) : t('organize.noEmail')}</div>${p.partner && M(p.partner) ? `<div class="small muted">💞 ${h(M(p.partner)!.name.split(' ')[0])}</div>` : ''}</td>
-              <td class="small">${!p.active ? '—' : p.lastSeen && (p.linked || p.email) ? `<span title="${h(t('organize.lastLogin'))}">✅ ${lastSeen(p.lastSeen)}</span>` : p.linkPending ? t('organize.linkNotOpened') : p.invited ? t('organize.invited', { ago: ago(p.invited) }) : viaParents(p) ? `<span class="muted">${t('organize.viaParents')}</span>` : `<span class="muted">${t('organize.notInvitedYet')}</span>`}</td>
-              <td class="nowrap tr">
-                ${p.active && !viaParents(p) ? `<button class="btn ghost sm" data-link="${h(p.id)}" title="${h(t('organize.linkTitle'))}">🔗</button>` : ''}
-                ${p.email && p.active && st.group.canMail ? `<button class="btn ghost sm" data-invite="${h(p.id)}" title="${h(t('organize.inviteTitle'))}">✉️</button>` : ''}
-                <button class="btn ghost sm" data-member="${h(p.id)}" title="${t('common.edit')}">✏️</button>
-                ${p.id !== st.me.id ? `<button class="btn ghost sm" data-remove="${h(p.id)}" title="${t('common.remove')}">🗑️</button>` : ''}
-              </td></tr>`).join('')}</tbody>
-          </table></div>
-          ${former.length ? `<details class="mt-14"><summary class="pointer w800">${t('organize.formerMembers', { n: former.length })}</summary>
-            <p class="small muted m-0 mt-6 mb-8">${t('organize.formerHint')}</p>
-            <table class="t"><tbody>${former.map(p => `<tr class="o75">
-              <td><b>${h(p.full)}</b><div class="small muted">${p.used ? t('organize.dishesInHistory', { n: p.used }) : t('organize.noDish')}</div></td>
-              <td class="nowrap tr">
-                ${p.memory ? `<span class="small muted">${t('organize.inMemory')}</span> <button class="btn ghost sm" data-memory="${h(p.id)}" data-on="0" title="${h(t('organize.removeMemory'))}">↩︎</button>`
-                  : `<button class="btn ghost sm" data-reactivate="${h(p.id)}">${t('organize.reactivate')}</button>
-                     <button class="btn ghost sm" data-memory="${h(p.id)}" data-on="1" title="${h(t('organize.memoryTitle'))}">🕊️</button>
-                     ${p.used ? '' : `<button class="btn ghost sm" data-remove="${h(p.id)}" title="${t('common.delete')}">🗑️</button>`}`}
-              </td></tr>`).join('')}</tbody></table></details>` : ''}
-        </section>
-        <section class="card">
-          <h2>${t('organize.emails')}</h2>
-          ${mailCard(st.group.mail || {})}
-        </section>
-        <section class="card">
-          <h2>${t('organize.group')}</h2>
-          <form id="groupForm" class="row items-end mt-10">
-            <div class="f1 minw-200"><label class="f mt-0" for="gName">${t('organize.groupName')}</label><input type="text" id="gName" maxlength="80" value="${h(st.group.name)}" required></div>
-            <button class="btn">${t('organize.rename')}</button>
-          </form>
-        </section>
-      </div>` : ''}
+      ${admin ? `<div id="groupManager"></div>` : ''}
       <div class="stack">
         <section class="card">
           <div class="spread"><h2>${admin ? t('organize.thisMeal') : h(ev.title)}</h2>${st.me.canCreate ? `<button type="button" class="btn ghost sm" id="newEvent">${t('organize.newMeal')}</button>` : ''}</div>
@@ -116,18 +66,6 @@ export function viewAdmin(): void {
             <div class="row mt-16"><button class="btn">${t('common.save')}</button>${st.group.canMail ? `<button type="button" class="btn ghost" id="announce">${t('organize.announce')}</button>${!st.past ? `<button type="button" class="btn ghost" id="remind" title="${h(t('organize.remindTitle'))}">${t('organize.remind')}</button>` : ''}` : ''}${st.events.length > 1 ? `<button type="button" class="btn danger" id="delEvent">${t('organize.deleteMeal')}</button>` : ''}</div>
           </form>
         </section>
-        ${admin ? `<section class="card">
-          <h2>${t('organize.subgroups')}</h2>
-          <p class="small muted m-0 mt-6">${t('organize.subgroupsHint')}</p>
-          <div id="famList"></div>
-          <div class="row mt-14"><button type="button" class="btn ghost sm" id="famAdd">${t('organize.addSubgroup')}</button></div>
-        </section>
-        <section class="card">
-          <h2>${t('organize.categories')}</h2>
-          <p class="small muted m-0 mt-6">${t('organize.categoriesHint')}</p>
-          <div id="catList"></div>
-          <div class="row mt-14"><button type="button" class="btn ghost sm" id="catAdd">${t('organize.add')}</button><button type="button" class="btn sm" id="catSave">${t('organize.saveCategories')}</button></div>
-        </section>` : ''}
       </div>
     </div>`;
   themePicker($('#eThemes'), 'etheme', ev.theme);
@@ -135,7 +73,7 @@ export function viewAdmin(): void {
   $('#eThemes select').onchange = () => applyTheme(theme());
   const reload = async (id: string | null = ev.id) => { await load(id); store.set('ev:' + S.gid, cur().event.id); render(); };
   const readAud = st.past ? () => undefined : bindAudience('eAud', ev.audience);
-  // Present people (past meal) and organizers: as with families, ✏️ opens the boxes, "✓ Save" saves, ✕ cancels.
+  // Present people (past meal) and organizers: ✏️ opens the boxes, "✓ Save" saves, ✕ cancels.
   if (st.past) editList('ePres', ids => api<Ok, PresentsBody>(`groups/${S.gid}/events/${ev.id}/presents`, { method: 'PUT', body: { ids } }), t('organize.presentSaved'), () => {
     const here = cur().guests.filter(x => cur().attendance[x] !== 'non');
     $('#ePresTitle').textContent = t('organize.presentN', { n: here.length });
@@ -143,15 +81,6 @@ export function viewAdmin(): void {
   });
   editList('eOwners', owners => api<Ok, OwnersBody>(`groups/${S.gid}/events/${ev.id}/owners`, { method: 'PUT', body: { owners } }), t('organize.ownersSaved'),
     () => namePills(cur().event.owners.map(M), t('organize.noOwners')));
-  if (admin) {
-  drawCats();
-  bindMail();
-  famOpen = null; drawFams();
-  $('#famAdd').onclick = () => { famOpen = null; drawFams(); famDraft.push({ id: null, name: '', members: [] }); famOpen = famDraft.length - 1; drawFams(); $('#famList input[data-k=name]').focus(); };
-  famSave = async (msg: string) => {
-    try { await api<Ok, FamiliesBody>(`groups/${S.gid}/families`, { method: 'PUT', body: { families: famDraft } }); famOpen = null; await reload(); toast(msg); } catch (e) { fail(e); }
-  };
-  }
   const mailOut = (id: string, kind: '' | 'reminder', icon: string) => { if ($('#' + id)) $('#' + id).onclick = async () => {
     const n = st.guests.filter(id => M(id)?.canLogin && M(id)?.active && st.attendance[id] !== 'non').length;
     if (!n) return toast(t('organize.noGuestWithEmail'), true);
@@ -165,52 +94,6 @@ export function viewAdmin(): void {
   }; };
   mailOut('announce', '', '📣');
   mailOut('remind', 'reminder', '📬');
-  if (admin) {
-  $('#addMember').onclick = () => openMember(null);
-  // Filtering hides rows in place, so unsaved edits elsewhere on the page are kept.
-  $$<HTMLInputElement>('input[name=memberFilter]').forEach(i => i.onchange = () => {
-    memberFilter = i.value;
-    $$('tr[data-login]').forEach(tr => tr.hidden = memberFilter !== 'all' && tr.dataset.login !== memberFilter);
-  });
-  $$('[data-member]').forEach(b => b.onclick = () => openMember(M(b.dataset.member)));
-  $$('[data-link]').forEach(b => b.onclick = () => memberLink(M(b.dataset.link)!));
-  if ($('#inviteAll')) $('#inviteAll').onclick = async () => {
-    const list = notYet();
-    const again = list.filter(p => p.invited).length;
-    if (!confirm(t('organize.confirmInviteAll', { n: list.length, names: list.map(p => p.name).join(', ') }) + (again ? '\n\n' + t('organize.confirmInviteAllAgain', { again }) : ''))) return;
-    const b = $<HTMLButtonElement>('#inviteAll'); b.disabled = true; b.textContent = `✉️ ${t('organize.sending')} (${list.length})`;
-    try {
-      const r = await api<SentResponse>(`groups/${S.gid}/members/invite-all`, { method: 'POST' });
-      toast(r.failed.length ? t('organize.invitesSome', { n: r.sent.length, failed: r.failed.join(', ') }) : t('organize.invitesAll', { n: r.sent.length }), !!r.failed.length);
-      await reload();
-    } catch (e) { fail(e); b.disabled = false; }
-  };
-  $$<HTMLButtonElement>('[data-invite]').forEach(b => b.onclick = async () => {
-    const p = M(b.dataset.invite)!;
-    if (!confirm(t('organize.confirmInvite', { name: p.name, email: p.email || '' }))) return;
-    b.disabled = true;
-    try { await api(`groups/${S.gid}/members/${p.id}/invite`, { method: 'POST' }); toast(t('organize.inviteSent', { name: p.name })); await reload(); } catch (e) { fail(e); b.disabled = false; }
-  });
-  $$('[data-remove]').forEach(b => b.onclick = async () => {
-    const p = M(b.dataset.remove)!;
-    if (!confirm(p.used ? t('organize.confirmRemove', { name: p.name }) : t('organize.confirmDelete', { name: p.name }))) return;
-    try { const r = await api<RemoveMemberResponse>(`groups/${S.gid}/members/${p.id}`, { method: 'DELETE' }); toast(r.kept ? t('organize.removedKept', { name: p.name }) : t('organize.deleted', { name: p.name })); await reload(); } catch (e) { fail(e); }
-  });
-  $$('[data-memory]').forEach(b => b.onclick = async () => {
-    const p = M(b.dataset.memory)!, on = b.dataset.on === '1';
-    const name = p.full.replace(/ 🕊️$/, '');
-    if (!confirm(on ? t('organize.confirmMemory', { name }) : t('organize.confirmUnmemory', { name }))) return;
-    try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { name, memory: on } }); await reload(); } catch (e) { fail(e); }
-  });
-  $$('[data-reactivate]').forEach(b => b.onclick = async () => {
-    const p = M(b.dataset.reactivate)!;
-    try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body: { active: true } }); toast(t('organize.back', { name: p.name })); await reload(); } catch (e) { fail(e); }
-  });
-  $('#groupForm').onsubmit = async e => {
-    e.preventDefault();
-    try { await api<Ok, RenameBody>(`groups/${S.gid}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#gName').value } }); S.me = await api<MeResponse>('me'); await reload(); toast(t('organize.renamed')); } catch (err) { fail(err); }
-  };
-  }
   $('#eventEdit').onsubmit = async e => {
     e.preventDefault();
     try {
@@ -223,12 +106,101 @@ export function viewAdmin(): void {
     try { await api(`groups/${S.gid}/events/${ev.id}`, { method: 'DELETE' }); store.set('ev:' + S.gid, null); await reload(null); toast(t('organize.mealDeleted')); } catch (e) { fail(e); }
   };
   if ($('#newEvent')) $('#newEvent').onclick = openNewEvent;
-  if (admin) {
-  $('#catAdd').onclick = () => { catDraft.push({ id: null, name: '', emoji: '' }); drawCats(); $$('#catList input[data-k=name]').pop()!.focus(); };
-  $('#catSave').onclick = async () => {
-    try { await api<Ok, CategoriesBody>(`groups/${S.gid}/categories`, { method: 'PUT', body: { categories: catDraft } }); await reload(); toast(t('organize.categoriesSaved')); } catch (e) { fail(e); }
-  };
-  }
+  if (admin) void mountManager($('#groupManager'));
+}
+
+// ---------- « Manage the group » (descaps-common's screen, in Potluck's look) ----------
+type Extra = { canMail?: boolean; mail?: MailInfo };
+type MemberExtra = { used?: number; diet?: Diet | null; avatar?: string | null; photo?: string | null };
+const gx = (v: ManageView): Extra => (v.extra || {}) as Extra;
+const mx = (m: ManageMemberView): MemberExtra => (m.extra || {}) as MemberExtra;
+// Reached only through the parents: no email, no account, never invited nor given a link (the same rule as before).
+const viaParents = (m: ManageMemberView): boolean => !!(m.parents.length && !m.email && !m.linked && !m.lastSeen && !m.linkPending && !m.invited);
+// Those who never came: active, with an email, never logged in (the server's rule, notYetSQL).
+const notYet = (v: ManageView): ManageMemberView[] => v.members.filter(m => m.active && m.email && !m.lastSeen && !m.linked);
+const loginLine = (m: ManageMemberView): string => !m.active ? (mx(m).used ? t('organize.dishesInHistory', { n: mx(m).used! }) : t('organize.noDish'))
+  : m.lastSeen && (m.linked || m.email) ? `<span title="${h(t('organize.lastLogin'))}">✅ ${lastSeen(m.lastSeen)}</span>`
+  : m.linkPending ? t('organize.linkNotOpened') : m.invited ? t('organize.invited', { ago: ago(m.invited) })
+  : viaParents(m) ? t('organize.viaParents') : t('organize.notInvitedYet');
+// A member who does not log in: the organizers enter their dietary needs and their avatar.
+const noLogin = (m: ManageMemberView): boolean => !m.email && !m.linked;
+
+async function mountManager(el: HTMLElement): Promise<void> {
+  let first = true;
+  try {
+    manager = await mountGroupManager(el, {
+      api: `/api/groups/${S.gid}/manage`, lang: choice, title: false,
+      classes: {
+        section: 'card', heading: '', button: 'btn sm', secondary: 'btn ghost sm', small: 'btn ghost sm',
+        label: 'f', hint: 'small muted', error: 'gm-err', notice: 'banner', tag: 'pill', row: ''
+      },
+      request: <T>(method: 'GET' | 'POST', url: string, body?: unknown) => api<T, object>(url.replace(/^\/api\//, ''), { method, body: body as object | undefined }),
+      notify: (text, error) => toast(text, error),
+      // The rest of the page (names, sub-groups, the header's group name) follows each change.
+      onChange: () => { if (first) { first = false; return; } void load(cur().event.id).then(chrome, () => {}); },
+      memberExtra: (m, v) => {
+        const link = m.active && !viaParents(m), mail = !!(m.email && m.active && gx(v).canMail);
+        return `<div class="row gap-6 items-center mt-4"><span class="small muted f1">${loginLine(m)}</span>
+          ${link ? `<button type="button" class="btn ghost sm" data-pl-link="${h(m.id)}" title="${h(t('organize.linkTitle'))}" aria-label="${h(t('organize.linkTitle'))}">🔗</button>` : ''}
+          ${mail ? `<button type="button" class="btn ghost sm" data-pl-invite="${h(m.id)}" title="${h(t('organize.inviteTitle'))}" aria-label="${h(t('organize.inviteTitle'))}">✉️</button>` : ''}</div>`;
+      },
+      bindMembers: (root, ctx) => {
+        const of = (id: string | undefined) => ctx.view.members.find(m => m.id === id)!;
+        $$<HTMLButtonElement>('[data-pl-link]', root).forEach(b => b.onclick = () => memberLink(of(b.dataset.plLink), ctx));
+        $$<HTMLButtonElement>('[data-pl-invite]', root).forEach(b => b.onclick = async () => {
+          const m = of(b.dataset.plInvite);
+          if (!confirm(t('organize.confirmInvite', { name: m.name, email: m.email || '' }))) return;
+          b.disabled = true;
+          try { await api(`groups/${S.gid}/members/${m.id}/invite`, { method: 'POST' }); toast(t('organize.inviteSent', { name: m.name })); await ctx.refresh(); } catch (e) { fail(e); b.disabled = false; }
+        });
+        const box = $('#gmAv', root), m = box && of(box.dataset.id);
+        if (m) bindAvatar('gmAv', avatarOf(m));
+      },
+      editorExtra: {
+        html: (m, v) => !m ? (gx(v).canMail ? `<label class="chk"><input type="checkbox" name="send" checked> <span>${t('memberDialog.send')}</span></label>` : '')
+          : !noLogin(m) ? '' : `<div class="mt-14"><label class="f">${t('memberDialog.photo')}</label>${avatarEditor('gmAv', avatarOf(m)).replace('id="gmAv"', `id="gmAv" data-id="${h(m.id)}"`)}
+            <h3 class="mt-14 mb-0">${t('memberDialog.diet')}</h3><p class="small muted m-0 mt-4">${t('memberDialog.dietHint')}</p>${dietEditor('gmDiet', mx(m).diet)}</div>`,
+        read: (form, m) => !m ? { send: !!form.querySelector<HTMLInputElement>('[name="send"]')?.checked }
+          : form.querySelector('#gmAv') ? { diet: readDiet('gmDiet'), avatar: readAvatar('gmAv') } : {}
+      },
+      addedText: v => {
+        const r = v as ManageView & { mailed?: boolean }, m = v.members.find(x => x.id === v.added);
+        if (r.mailed && m) return t('organize.invitedMailed', { name: m.name });
+        // Without an email sent, the organizer passes on the personal link.
+        if (m) void memberLink(m, null);
+        return null;
+      },
+      sections: [
+        { id: 'invite', html: v => { const n = notYet(v).length; return gx(v).canMail && n ? `<p class="small muted m-0">${t('organize.membersHint')}${t('organize.membersHintMail')}</p><button type="button" class="btn ghost sm mt-8" id="inviteAll">${t('organize.inviteAll', { n })}</button>` : ''; },
+          bind: (box, ctx) => { $('#inviteAll', box).onclick = () => inviteAll(ctx); } },
+        { id: 'categories', html: () => `<h2>${t('organize.categories')}</h2>
+            <p class="small muted m-0 mt-6">${t('organize.categoriesHint')}</p>
+            <div id="catList"></div>
+            <div class="row mt-14"><button type="button" class="btn ghost sm" id="catAdd">${t('organize.add')}</button><button type="button" class="btn sm" id="catSave">${t('organize.saveCategories')}</button></div>`,
+          bind: () => {
+            catDraft = cur().categories.map(c => ({ ...c }));
+            drawCats();
+            $('#catAdd').onclick = () => { catDraft.push({ id: null, name: '', emoji: '' }); drawCats(); $$('#catList input[data-k=name]').pop()!.focus(); };
+            $('#catSave').onclick = async () => {
+              try { await api<Ok, CategoriesBody>(`groups/${S.gid}/categories`, { method: 'PUT', body: { categories: catDraft } }); await load(cur().event.id); catDraft = cur().categories.map(c => ({ ...c })); drawCats(); toast(t('organize.categoriesSaved')); } catch (e) { fail(e); }
+            };
+          } },
+        { id: 'mail', html: v => `<h2>${t('organize.emails')}</h2>${mailCard(gx(v).mail || {})}`, bind: (_box, ctx) => bindMail(ctx) }
+      ]
+    });
+  } catch (e) { fail(e); }
+}
+const avatarOf = (m: ManageMemberView): AvatarPerson => ({ id: m.id, name: m.name, image: m.image ?? null, avatar: mx(m).avatar ?? null, photo: mx(m).photo ?? null });
+async function inviteAll(ctx: SectionContext): Promise<void> {
+  const list = notYet(ctx.view);
+  const again = list.filter(p => p.invited).length;
+  if (!confirm(t('organize.confirmInviteAll', { n: list.length, names: list.map(p => p.name).join(', ') }) + (again ? '\n\n' + t('organize.confirmInviteAllAgain', { again }) : ''))) return;
+  const b = $<HTMLButtonElement>('#inviteAll'); b.disabled = true; b.textContent = `✉️ ${t('organize.sending')} (${list.length})`;
+  try {
+    const r = await api<SentResponse>(`groups/${S.gid}/members/invite-all`, { method: 'POST' });
+    toast(r.failed.length ? t('organize.invitesSome', { n: r.sent.length, failed: r.failed.join(', ') }) : t('organize.invitesAll', { n: r.sent.length }), !!r.failed.length);
+    await ctx.refresh();
+  } catch (e) { fail(e); b.disabled = false; }
 }
 // New meal: from organize, the meal picker or the home page. Suggests the logical next one
 // ("Christmas Eve 2026" → "Christmas Eve 2027", same theme); its author becomes its organizer.
@@ -252,45 +224,7 @@ $('#eventForm').onsubmit = async e => {
     location.hash = go('organize'); render(); toast(t('organize.mealCreated'));
   } catch (err) { fail(err); }
 };
-export let famDraft: FamDraft[] = [], famOpen: number | null = null, famSave = async (_msg: string): Promise<void> => {}, readNew: () => Audience | null = () => null;
-// Families: only their members show; ✏️ opens one family (one at a time), ✓ saves it, ✕ cancels.
-export function drawFams(): void {
-  if (famOpen === null) famDraft = cur().families.map(f => ({ ...f, members: [...f.members] }));
-  const people = activeMembers();
-  const count = (f: FamDraft) => f.members.filter(id => M(id)?.active).length;
-  $('#famList').innerHTML = famDraft.length ? famDraft.map((f, i) => famOpen === i
-    ? `<div class="bt mt-14 pt-12">
-      <div class="row gap-6"><input type="text" data-k="name" maxlength="40" value="${h(f.name)}" placeholder="${h(t('organize.subgroupPlaceholder'))}" class="f1">
-        <button type="button" class="btn sm" id="famOk">${t('organize.saveList')}</button>
-        <button type="button" class="btn ghost sm" id="famCancel" title="${t('common.cancel')}">✕</button></div>
-      <div class="catPick mt-6">${personBoxes('famP', people, new Set(f.members))}</div>
-      <div class="spread mt-6"><span class="small muted" id="famCount">${t('organize.subgroupCount', { n: count(f) })}</span>
-        ${f.id ? `<button type="button" class="link small c-acc" id="famDel">${t('organize.deleteSubgroup', { name: f.name || t('organize.subgroup') })}</button>` : ''}</div></div>`
-    : `<div class="bt mt-14 pt-12">
-      <div class="spread"><b>${h(f.name || t('organize.noName'))} <span class="small muted">(${count(f)})</span></b>
-        <button type="button" class="btn ghost sm" data-famedit="${i}" title="${h(t('organize.editSubgroup', { name: f.name || t('organize.noName') }))}">✏️</button></div>
-      <div class="mt-6">${namePills(f.members.map(M).filter(p => p?.active), t('common.nobodyYet'))}</div></div>`).join('')
-    : `<p class="muted mt-10">${t('organize.noSubgroups')}</p>`;
-  const f = famOpen === null ? undefined : famDraft[famOpen];
-  $$('#famList [data-famedit]').forEach(b => b.onclick = () => { famOpen = null; drawFams(); famOpen = +(b.dataset.famedit as string); drawFams(); });
-  if (!f) return;
-  // "Save" only when something changed (and there is a name).
-  const key = (x: Pick<FamDraft, 'name' | 'members'>) => JSON.stringify([x.name.trim(), [...x.members].sort()]);
-  const orig = cur().families.find(x => x.id && x.id === f.id);
-  const dirty = () => { $<HTMLButtonElement>('#famOk').disabled = !f.name.trim() || (orig ? key(orig) === key(f) : false); };
-  dirty();
-  $('#famList input[data-k=name]').oninput = e => { f.name = (e.target as HTMLInputElement).value; dirty(); };
-  $$<HTMLInputElement>('#famList input[name=famP]').forEach(i => i.onchange = () => {
-    f.members = i.checked ? [...new Set([...f.members, i.value])] : f.members.filter(x => x !== i.value);
-    $('#famCount').textContent = t('organize.subgroupCount', { n: count(f) }); dirty();
-  });
-  $('#famOk').onclick = () => famSave(t('organize.subgroupSaved', { name: f.name || t('organize.subgroup') }));
-  $('#famCancel').onclick = () => { famOpen = null; drawFams(); };
-  if ($('#famDel')) $('#famDel').onclick = () => {
-    if (!confirm(t('organize.confirmDeleteSubgroup', { name: f.name }))) return;
-    famDraft.splice(famOpen as number, 1); famSave(t('organize.subgroupDeleted', { name: f.name || t('organize.subgroup') }));
-  };
-}
+export let readNew: () => Audience | null = () => null;
 export function mailCard(m: MailInfo): string {
   const status = m.own ? `<p class="banner bg-sec c-sec mt-10">${tHtml('organize.mailOwn', { from: `<b>${h(m.from)}</b>` })}</p>`
     : m.platform ? `<p class="banner bg-sec c-sec mt-10">${h(t('organize.mailPlatform', { app: SKIN.name }))}</p>`
@@ -305,20 +239,22 @@ export function mailCard(m: MailInfo): string {
       <div class="row mt-14"><button class="btn">${t('organize.saveAndTest')}</button>${m.own ? `<button type="button" class="btn danger" id="mRemove">${t('common.remove')}</button>` : ''}</div>
     </form>`;
 }
-export function bindMail(): void {
+export function bindMail(ctx: SectionContext): void {
   $('#mailForm').onsubmit = async e => {
     e.preventDefault();
     const b = e.submitter as HTMLButtonElement | null; if (b) b.disabled = true;
     try {
       await api<Ok, MailBody>(`groups/${S.gid}/mail`, { method: 'PUT', body: { mailFrom: $<HTMLInputElement>('#mFrom').value, resendKey: $<HTMLInputElement>('#mKey').value } });
-      toast(t('organize.testSent')); await load(cur().event.id); render();
-    } catch (err) { fail(err); } finally { if (b) b.disabled = false; }
+      toast(t('organize.testSent')); await mailChanged(ctx);
+    } catch (err) { fail(err); } finally { if (b?.isConnected) b.disabled = false; }
   };
   if ($('#mRemove')) $('#mRemove').onclick = async () => {
-    if (!confirm(cur().group.mail?.platform ? t('organize.confirmRemoveKeyPlatform') : t('organize.confirmRemoveKey'))) return;
-    try { await api<Ok, MailBody>(`groups/${S.gid}/mail`, { method: 'PUT', body: { remove: true } }); await load(cur().event.id); render(); toast(t('organize.keyRemoved')); } catch (e) { fail(e); }
+    if (!confirm((ctx.view.extra as Extra | undefined)?.mail?.platform ? t('organize.confirmRemoveKeyPlatform') : t('organize.confirmRemoveKey'))) return;
+    try { await api<Ok, MailBody>(`groups/${S.gid}/mail`, { method: 'PUT', body: { remove: true } }); await mailChanged(ctx); toast(t('organize.keyRemoved')); } catch (e) { fail(e); }
   };
 }
+// Whether the group sends emails changes the meal's buttons (announce) too: the whole view is drawn again.
+async function mailChanged(ctx: SectionContext): Promise<void> { await load(cur().event.id); await ctx.refresh(); render(); }
 export function drawCats(): void {
   $('#catList').innerHTML = catDraft.map((c, i) => `<div class="catRow" data-i="${i}">
     <button type="button" class="grip" aria-label="${h(t('organize.move'))}" title="${h(t('organize.dragToMove'))}">⠿</button>
@@ -372,7 +308,7 @@ export function sortable(box: HTMLElement, rowSel: string, onDrop: (order: numbe
   });
 }
 /** Makes a new personal link for a member and shows it. */
-export async function memberLink(p: Member): Promise<void> {
+export async function memberLink(p: Pick<ManageMemberView, 'id' | 'name' | 'linkPending'>, ctx: SectionContext | null): Promise<void> {
   if (p.linkPending && !confirm(t('organize.confirmNewLink', { name: p.name }))) return;
   try {
     const r = await api<TokenResponse>(`groups/${S.gid}/members/${p.id}/link`, { method: 'POST' });
@@ -380,49 +316,6 @@ export async function memberLink(p: Member): Promise<void> {
     showLink(mine ? t('organize.myLink') : t('organize.linkOf', { name: p.name }),
       mine ? t('organize.myLinkText') : t('organize.linkText', { name: p.name, group: cur().group.name }),
       linkUrl('link', r.token));
-    await load(cur().event.id);
-    if (S.view === 'organize') render();
+    await (ctx ? ctx.refresh() : manager?.refresh());
   } catch (e) { fail(e); }
 }
-// The same rule as the server: active, with an email, never logged in.
-export const notYet = () => cur().members.filter(p => p.active && p.email && !p.lastSeen && !p.linked);
-export let memberEditing: Member | null | undefined = null;
-/** The member dialog: edit `p`, or invite someone new without it. */
-export function openMember(p?: Member | null): void {
-  memberEditing = p;
-  $('#memberTitle').textContent = p ? t('organize.editMember', { name: p.full }) : t('memberDialog.invite');
-  $<HTMLInputElement>('#pName').value = (p?.full || '').replace(/ 🕊️$/, ''); $<HTMLInputElement>('#pEmail').value = p?.email || '';
-  $<HTMLInputElement>('#pAdmin').checked = !!p?.admin; $<HTMLInputElement>('#pActive').checked = p ? p.active : true;
-  $('#pActiveRow').hidden = !p; $('#pSendRow').hidden = !!p || !cur().group.canMail; $<HTMLInputElement>('#pSend').checked = cur().group.canMail;
-  const dietHere = !!p && !p.email && !p.linked;
-  $('#pAvBox').hidden = !p; $('#pAv').innerHTML = p ? avatarEditor('pAvIn', p) : ''; if (p) bindAvatar('pAvIn', p);
-  $('#pDietBox').hidden = !dietHere; $('#pDiet').innerHTML = dietHere && p ? dietEditor('pDietIn', p.diet) : '';
-  $('#pPartnerBox').hidden = !p;
-  $('#pPartner').innerHTML = p ? `<option value="">${t('organize.none')}</option>` + cur().members.filter(q => q.id !== p.id && (q.active || q.id === p.partner)).sort(byName)
-    .map(q => `<option value="${h(q.id)}"${q.id === p.partner ? ' selected' : ''}>${h(q.name)}${q.partner && q.partner !== p.id ? ' ' + h(t('organize.partnerOf', { name: M(q.partner)?.name.split(' ')[0] || '?' })) : ''}</option>`).join('') : '';
-  $('#pParents').innerHTML = dietHere && p ? personBoxes('pParent', cur().members.filter(q => q.active && q.id !== p.id && (q.email || q.linked)).sort(byName), new Set(p.parents)) : '';
-  $('#pEmailHint').textContent = cur().group.canMail
-    ? t('organize.emailHintMail')
-    : t('organize.emailHintLinks');
-  $<HTMLDialogElement>('#memberDlg').showModal(); $('#pName').focus();
-}
-$('#memberForm').onsubmit = async e => {
-  if ((e.submitter as HTMLButtonElement | null)?.value !== 'ok') return;
-  e.preventDefault();
-  const p = memberEditing;
-  const body: { name: string; email: string; admin: boolean; active: boolean; send: boolean; avatar?: string; partner?: string | null; diet?: Diet; parents?: string[] } = { name: $<HTMLInputElement>('#pName').value, email: $<HTMLInputElement>('#pEmail').value.trim(), admin: $<HTMLInputElement>('#pAdmin').checked, active: $<HTMLInputElement>('#pActive').checked, send: $<HTMLInputElement>('#pSend').checked, avatar: p ? readAvatar('pAvIn') : undefined };
-  if (p) body.partner = $<HTMLSelectElement>('#pPartner').value || null;
-  if (!$('#pDietBox').hidden) { body.diet = readDiet('pDietIn'); body.parents = $$<HTMLInputElement>('input[name=pParent]:checked').map(i => i.value); }
-  try {
-    if (p) { await api<Ok, MemberBody>(`groups/${S.gid}/members/${p.id}`, { method: 'PUT', body }); toast(t('organize.saved')); }
-    else {
-      const r = await api<AddMemberResponse, MemberBody>(`groups/${S.gid}/members`, { method: 'POST', body });
-      $<HTMLDialogElement>('#memberDlg').close(); await load(cur().event.id); render();
-      if (r.mailed) toast(t('organize.invitedMailed', { name: body.name }));
-      else await memberLink(M(r.id)!);
-      return;
-    }
-    $<HTMLDialogElement>('#memberDlg').close(); await load(cur().event.id);
-    if (!cur().me.manage) location.hash = go('menu'); else render();
-  } catch (err) { fail(err); }
-};

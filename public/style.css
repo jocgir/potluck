@@ -250,6 +250,13 @@ dialog form,dialog .in{padding:22px}
 #accPage .acc-h{font-size:18px;margin:22px 0 0}
 #accPage .acc-err{color:var(--acc);font-size:14px;font-weight:700;margin:6px 0 0}
 #accPage .acc-err:empty{display:none}
+/* « Manage the group » (descaps-common's screen, src/ui/organize.ts): cards in a column, Potluck's error line */
+#groupManager .gm>.card{margin:0}
+#groupManager .gm>.card+.card{margin-top:16px}
+#groupManager .gm>.ap-status:empty{display:none}
+#groupManager .gm-err{color:var(--acc);font-size:14px;font-weight:700;margin:6px 0 0}
+#groupManager .gm-err:empty{display:none}
+#groupManager .gm-row{border-color:var(--line)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1d15;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast.err{background:var(--acc)}
 

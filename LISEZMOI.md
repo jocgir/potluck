@@ -35,7 +35,7 @@ N'importe qui peut créer un compte, ici ou dans une autre app de descaps.ca (Pi
 - **Lien personnel** : dans **Organiser → Membres**, le bouton 🔗 crée le lien d'un membre. Il ne sert qu'au premier accès : la personne qui l'ouvre se connecte ou crée son compte, et l'adresse confirmée qu'elle utilise devient le courriel du membre. Le lien ne fonctionne plus ensuite ; on peut en recréer un au besoin, ce qui annule l'ancien. Les liens faits avant ce changement, sans courriel, gardent leur accès, et l'app demande à ces personnes d'ajouter une adresse.
 - **Créer un groupe** demande un compte connecté avec une adresse confirmée (voir [Courriels](#courriels-facultatif--chaque-groupe-a-sa-propre-config-resend)).
 
-L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, et **Mon compte** peut déconnecter tous les autres appareils.
+L'appareil reste ensuite connecté 6 mois. Pour un autre appareil : **👤 Moi → Connecter un autre appareil** donne un lien valide 15 minutes, et **Mon compte** peut déconnecter tous les autres appareils. **👤 Moi → Me déconnecter** ferme la session dans toutes les apps de descaps.ca (le `signOut` de descaps-common : la session est effacée, et le témoin retiré pour tout le domaine et pour cet hôte), pour qu'un autre compte puisse se connecter. Le même menu liste les autres apps qui partagent la connexion (Pigeon, Popote, tirées de `descaps-common/apps`) : elles s'ouvrent déjà connectées, dans le même onglet. La page de connexion les liste discrètement en bas.
 
 - Les mots de passe sont hachés avec PBKDF2-SHA-256 (WebCrypto, 100 000 itérations, un sel par compte, le nombre gardé avec l'empreinte). Les codes sont gardés sous forme de HMAC avec le secret `ACCOUNTS_SECRET`, les jetons de session sous forme d'empreinte SHA-256 : rien n'est gardé en clair.
 - Un code accepte 5 essais au plus. Les envois sont limités : 30 secondes entre deux codes, 6 codes par heure par courriel et 15 par heure par adresse IP, et 90 courriels de compte par jour. Un mot de passe accepte 10 essais ratés par 15 minutes par courriel (30 par adresse IP).
@@ -93,6 +93,7 @@ Les courriels d'un groupe (invitations, annonces, rappels) partent par [Resend](
 | `seed.sql` | Le groupe « Famille » et ses menus 2021–2025 (généré) |
 | `scripts/history.json` | Les menus copiés du chiffrier Google Sheets |
 | `scripts/seed.mjs` | Génère `seed.sql` à partir de `history.json` (`npm run seed`) |
+| `src/ui/apps.ts` | Les autres apps de descaps.ca (la liste de descaps-common), dans le menu 👤 Moi et au bas de la page de connexion |
 | `scripts/organizer-link.sh` | Crée le lien personnel d'un membre et le nomme organisateur (pour prendre en main un groupe importé) |
 | `scripts/platform-mail.sh` | Permet ou retire à un groupe l'usage de la clé Resend de l'app |
 | `wrangler.toml` | La configuration Cloudflare |

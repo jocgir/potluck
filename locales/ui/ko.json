@@ -542,5 +542,6 @@
   "home.addEmailTitle": "이메일을 추가하세요",
   "home.addEmail": "예전 개인 링크로 로그인했어요. 계정에 이메일을 추가하면 어디서나 로그인할 수 있고, 그룹도 그 이메일로 연결돼요.",
   "home.addEmailButton": "내 이메일 추가",
-  "create.needsEmail": "그룹을 만들려면 계정에 확인된 이메일이 필요해요. 그 이메일이 주최자의 이메일이 돼요."
+  "create.needsEmail": "그룹을 만들려면 계정에 확인된 이메일이 필요해요. 그 이메일이 주최자의 이메일이 돼요.",
+  "apps.others": "descaps의 다른 앱"
 }

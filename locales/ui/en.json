@@ -121,8 +121,8 @@
   "profile.dietPrivate": "The group only sees the combined list of all members, never who has what.",
   "profile.stayLoggedIn": "You stay logged in for 6 months on this device.",
   "profile.otherDevice": "📱 Log in another device",
-  "profile.logout": "Log out",
-  "profile.logoutOthers": "Log out my other devices",
+  "profile.logout": "Sign out",
+  "profile.logoutOthers": "Sign out my other devices",
   "profile.leave": "Leave this group",
   "profile.loggedInByLink": "Logged in with a personal link (no email).",
   "profile.saved": "Profile saved",
@@ -542,5 +542,6 @@
   "home.addEmailTitle": "Add your email",
   "home.addEmail": "You are signed in by an old personal link. Add your email to your account: you can then sign in anywhere, and your groups will go by it.",
   "home.addEmailButton": "Add my email",
-  "create.needsEmail": "To create a group, your account needs a confirmed email: it will be the organizer's."
+  "create.needsEmail": "To create a group, your account needs a confirmed email: it will be the organizer's.",
+  "apps.others": "Other descaps apps"
 }

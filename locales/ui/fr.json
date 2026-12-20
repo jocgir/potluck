@@ -542,5 +542,6 @@
   "home.addEmailTitle": "Ajoute ton courriel",
   "home.addEmail": "Tu es connecté par un ancien lien personnel. Ajoute ton courriel à ton compte : tu pourras te connecter partout, et tes groupes passeront par lui.",
   "home.addEmailButton": "Ajouter mon courriel",
-  "create.needsEmail": "Pour créer un groupe, ton compte a besoin d'un courriel confirmé : ce sera celui de l'organisateur."
+  "create.needsEmail": "Pour créer un groupe, ton compte a besoin d'un courriel confirmé : ce sera celui de l'organisateur.",
+  "apps.others": "Autres apps de descaps"
 }

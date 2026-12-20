@@ -70,6 +70,7 @@
   </div>
   <p class="small muted" style="text-align:center;margin-top:16px" data-i18n="login.openHint"></p>
   <p style="text-align:center;margin-top:8px"><span data-i18n="login.noGroupYet"></span> <a href="#/new" id="createLink"><b data-i18n="login.createGroup"></b></a></p>
+  <footer class="apps quiet" id="loginApps"></footer>
 </div>
 
 <div id="appView" hidden>
@@ -105,7 +106,8 @@
   <div class="row"><button class="btn sm" id="accountBtn" type="button" data-i18n="profile.account"></button></div>
   <p class="small muted" style="margin:6px 0 12px" data-i18n="profile.stayLoggedIn"></p>
   <div class="row"><button class="btn sm" id="deviceBtn" type="button" data-i18n="profile.otherDevice"></button></div>
-  <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="logout" type="button" data-i18n="profile.logout"></button><button class="btn ghost sm" id="logoutAll" type="button" data-i18n="profile.logoutOthers"></button></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="logout" type="button" data-i18n="profile.logout"></button><button class="btn ghost sm" id="logoutAll" type="button" data-i18n="profile.logoutOthers"></button></div>
+  <nav class="apps" id="meApps"></nav>
   <div id="meLeave" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn danger sm" id="leave" type="button" data-i18n="profile.leave"></button></div>
   <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close data-i18n="common.close"></button></div>
 </div></dialog>

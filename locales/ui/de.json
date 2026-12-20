@@ -542,5 +542,6 @@
   "home.addEmailTitle": "Füge deine E-Mail hinzu",
   "home.addEmail": "Du bist über einen alten persönlichen Link angemeldet. Füge deine E-Mail zu deinem Konto hinzu: Dann kannst du dich überall anmelden, und deine Gruppen richten sich danach.",
   "home.addEmailButton": "Meine E-Mail hinzufügen",
-  "create.needsEmail": "Um eine Gruppe zu erstellen, braucht dein Konto eine bestätigte E-Mail: Sie wird die des Organisators."
+  "create.needsEmail": "Um eine Gruppe zu erstellen, braucht dein Konto eine bestätigte E-Mail: Sie wird die des Organisators.",
+  "apps.others": "Weitere descaps-Apps"
 }

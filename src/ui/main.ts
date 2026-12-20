@@ -22,6 +22,7 @@ import './bring.ts';
 import './who.ts';
 import './history.ts';
 import './organize.ts';
+import './apps.ts';
 
 // Sent by another app to log in: if that is already done, go straight back.
 if (returnTo) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());

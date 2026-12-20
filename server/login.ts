@@ -7,7 +7,7 @@ import { newSession, currentUser, emailLang, accounts } from './session.ts';
 import {
   accountMail, sendAccountMail, startSignIn, finishSignIn, passwordSignIn, startReset, finishReset, setPassword,
   accountEmails, startAddEmail, finishAddEmail, removeEmail, makePrimary, needsEmail, invitation, acceptInvitation,
-  closeSession, endSessions, type CodePurpose, type Lang
+  signOut, endSessions, type CodePurpose, type Lang
 } from 'descaps-common';
 import type { Env, User, DeviceLinkRow, AccountBody, InviteBody, TokenBody } from './types.ts';
 
@@ -55,11 +55,9 @@ export async function resetFinish(env: Env, body: AccountBody): Promise<Response
   await finishReset(accounts(env), { email: body.email, code: body.code, password: body.password });
   return json({ ok: true });
 }
-/** POST /auth/logout: this browser's session ends. */
-export async function logout(env: Env, req: Request): Promise<Response> {
-  await closeSession(env.DB, req);
-  return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
-}
+/** POST /auth/logout: this browser's session ends, in every app of descaps.ca (descaps-common's signOut: the session
+ *  rows go, and the cookie is removed for the whole domain and for this host), so another account can sign in. */
+export const logout = (env: Env, req: Request): Promise<Response> => signOut(env.DB, req, env.COOKIE_DOMAIN);
 /** POST /auth/logout-all: every other session of the account ends. */
 export async function logoutOthers(env: Env, user: User): Promise<Response> {
   await endSessions(env.DB, user.id, user.hash).run();

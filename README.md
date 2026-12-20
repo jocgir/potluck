@@ -35,7 +35,7 @@ Anyone can create an account, here or in another descaps.ca app (Pigeon, Popote)
 - **Personal link**: in **Organize → Members**, the 🔗 button creates a member's link. It only serves the first access: whoever opens it signs in or creates their account, and the confirmed address they use becomes the member's email. The link then no longer works; a new one can be made when needed, which cancels the old one. Older ties made by a link before this change, without an email, keep their access, and the app asks those people to add an address.
 - **Creating a group** needs a signed-in account with a confirmed address (see [Emails](#emails-optional-each-group-has-its-own-resend-setup)).
 
-The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, and **My account** can sign out every other device.
+The device then stays signed in for 6 months. For another device: **👤 Me → Connect another device** gives a link valid for 15 minutes, and **My account** can sign out every other device. **👤 Me → Sign out** ends the session in every app of descaps.ca (descaps-common's `signOut`: the session row goes, and the cookie is removed for the whole domain and for this host), so another account can sign in. The same menu lists the other apps that share sign-in (Pigeon, Popote, from `descaps-common/apps`): they open signed in, in the same tab. The sign-in page lists them quietly at its foot.
 
 - Passwords are hashed with PBKDF2-SHA-256 (WebCrypto, 100,000 iterations, a salt per account, the count kept with the hash). Codes are kept as an HMAC under the `ACCOUNTS_SECRET` secret, session tokens as their SHA-256 hash: nothing is stored in the clear.
 - A code accepts at most 5 tries. Sending is limited: 30 seconds between two codes, 6 codes per hour per email and 15 per hour per IP address, and 90 account emails a day. A password accepts 10 wrong tries per 15 minutes per email (30 per IP address).
@@ -93,6 +93,7 @@ A group's emails (invitations, announcements, reminders) are sent through [Resen
 | `seed.sql` | The "Famille" group and its 2021–2025 menus (generated) |
 | `scripts/history.json` | The menus copied from the Google Sheets spreadsheet |
 | `scripts/seed.mjs` | Generates `seed.sql` from `history.json` (`npm run seed`) |
+| `src/ui/apps.ts` | The other apps of descaps.ca (descaps-common's list), in the 👤 Me menu and at the foot of the sign-in page |
 | `scripts/organizer-link.sh` | Creates a member's personal link and makes them an organizer (to take over an imported group) |
 | `scripts/platform-mail.sh` | Grants or removes a group's use of the app's Resend key |
 | `wrangler.toml` | The Cloudflare configuration |

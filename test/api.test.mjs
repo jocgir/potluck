@@ -377,3 +377,18 @@ test('signing out ends this session only; signing out elsewhere keeps this one',
   await send('auth/logout', {}, a);
   assert.equal((await get('me', a)).status, 401);
 });
+
+test('signing out: the cookie is removed, the session is gone, and another account can sign in', async () => {
+  const a = await signUp('first@example.test', 'first account here');
+  const r = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json', cookie: a }, body: '{}' });
+  assert.equal(r.status, 200);
+  const set = r.headers.getSetCookie();
+  assert.ok(set.length >= 1 && set.every(c => /^pl_session=;/.test(c) && /Max-Age=0/.test(c) && /HttpOnly/.test(c)), set.join(' | '));
+  assert.equal((await get('me', a)).status, 401, 'the old cookie is worth nothing');
+  assert.equal((await send('auth/logout', {})).status, 200, 'signing out with no session is fine');
+  const b = (await send('auth/password', { email: 'first@example.test', password: 'first account here' })).cookie;
+  assert.equal((await get('me', b)).body.email, 'first@example.test');
+  await send('auth/logout', {}, b);
+  const other = await signUp('second@example.test');
+  assert.equal((await get('me', other)).body.email, 'second@example.test');
+});

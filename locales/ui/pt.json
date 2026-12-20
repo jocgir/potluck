@@ -542,5 +542,6 @@
   "home.addEmailTitle": "Adicione seu e-mail",
   "home.addEmail": "Você entrou por um link pessoal antigo. Adicione seu e-mail à conta: poderá entrar em qualquer lugar, e seus grupos vão usá-lo.",
   "home.addEmailButton": "Adicionar meu e-mail",
-  "create.needsEmail": "Para criar um grupo, sua conta precisa de um e-mail confirmado: será o do organizador."
+  "create.needsEmail": "Para criar um grupo, sua conta precisa de um e-mail confirmado: será o do organizador.",
+  "apps.others": "Outros apps da descaps"
 }

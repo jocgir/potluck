@@ -20,12 +20,12 @@ export const formerMembers = () => cur().members.filter(p => !p.active && !p.mem
 export function personBoxes(name: string, people: Person[], on: Set<string>, others: Person[] = [], othersTitle = ''): string {
   const box = (p: Person) => `<label><input type="checkbox" name="${name}" value="${h(p.id)}"${on.has(p.id) ? ' checked' : ''}><span>${h(p.name)}</span></label>`;
   return people.map(box).join('')
-    + (others.length ? `<p class="small muted" style="flex-basis:100%;margin:10px 0 2px">${othersTitle}</p>${others.map(box).join('')}` : '');
+    + (others.length ? `<p class="small muted basis-full m-0 mt-10 mb-2">${othersTitle}</p>${others.map(box).join('')}` : '');
 }
 // The names as sorted pills; "empty" when there is nobody.
 export function namePills(people: (Person | undefined)[], empty: string): string {
   const list = people.filter((p): p is Person => !!p).sort(byName);
-  return list.length ? list.map(p => `<span class="pill" style="margin:3px 4px 3px 0">${h(p.name)}</span>`).join('') : `<span class="small muted">${empty}</span>`;
+  return list.length ? list.map(p => `<span class="pill m-3 mr-4 ml-0">${h(p.name)}</span>`).join('') : `<span class="small muted">${empty}</span>`;
 }
 // A list of names (present, organizers): ✏️ opens the checkboxes; "✓ Save" (only when something changed)
 // saves it at once, without touching the rest of the form; ✕ cancels.

@@ -37,7 +37,13 @@ button{cursor:pointer}
 @keyframes bob{50%{transform:translateY(-5px) rotate(-4deg)}}
 @media (prefers-reduced-motion:reduce){.fx{display:none}.parade span{animation:none}}
 .bar{position:relative;max-width:1120px;margin:0 auto;padding:14px 18px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;margin-right:auto}
+#brand{margin-right:auto;min-width:0}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+/* the logo opens the other apps of descaps.ca (descaps-common/ui/apps), in the header and on the sign-in page */
+.as-menu{--as-bg:var(--card);--as-ink:var(--ink);--as-muted:var(--soft);--as-line:var(--line);--as-active:var(--tint);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.as-item{color:var(--ink)}
+.as-item svg{color:light-dark(var(--acc),color-mix(in srgb,var(--acc) 55%,#fff))}
+.loginLogo{color:var(--soft)}
 .brand .logo{width:40px;height:40px;flex:none;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:22px}
 .brand b{font:700 23px Fraunces,serif;display:block;line-height:1.1}
 .brand small{display:block;font-size:13px;opacity:.85;font-weight:700}
@@ -330,19 +336,6 @@ body.tv{overflow:hidden}
   body.printing #sheets{position:static}
   body.printing .sheet{break-after:page;background:#fff;color-scheme:light;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
-/* The other apps of descaps.ca (descaps-common/apps): in the "Me" dialog, and quietly under the sign-in page. */
-.apps{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.apps h3{margin:0 0 8px;font-size:15px}
-.apps a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;text-decoration:none;color:inherit}
-.apps a:hover{background:var(--line)}
-.apps a svg{flex:none;width:22px;height:22px;color:var(--accent,currentColor)}
-.apps a span{display:flex;flex-direction:column;line-height:1.25}
-.apps a small{color:var(--soft);font-size:13px}
-.apps.quiet{margin-top:28px;border-top:0;text-align:center;font-size:14px;color:var(--soft)}
-.apps.quiet h3{font-size:13px;font-weight:600;color:var(--soft)}
-.apps.quiet div{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
-.apps.quiet a{display:inline-flex;padding:4px 6px;color:var(--soft)}
-.apps.quiet a svg{width:16px;height:16px;color:currentColor}
 
 /* ---------- utility classes ----------
  * The layout tweaks that were inline style="…" attributes. One class per declaration; the name says it:

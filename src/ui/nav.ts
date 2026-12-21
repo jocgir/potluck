@@ -3,7 +3,8 @@ import { $, h, store, toast } from './dom.ts';
 import type { EventBody, IdResponse, InviteBody, LinkLoginResponse, MeResponse, TokenBody } from '../../shared/api.ts';
 import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
-import { adoptAccountLang, t } from './i18n.ts';
+import { adoptAccountLang, choice, t } from './i18n.ts';
+import { appSwitcher } from 'descaps-common/ui/apps';
 import { cur, go, load, M, S, T, type View } from './state.ts';
 import { av } from './avatar.ts';
 import { loginError, showLogin, pendingInvite, setPendingInvite, afterLogin, takeAfterLogin } from './login.ts';
@@ -27,7 +28,19 @@ if (SKIN.theme) {
   document.title = SKIN.name;
   $('#loginView h1').textContent = SKIN.name;
   $('#loginView p.muted').textContent = SKIN.tagline;
-  $('#loginView svg').outerHTML = `<div class="fs-64 lh1">${SKIN.logo}</div>`;
+}
+// The logo opens the other apps of descaps.ca (descaps-common/ui/apps; Potluck's home first), for everyone: on the
+// sign-in page (the pot drawn in index.html, or the season's emoji) and in the header (switcher(), below).
+// bindAppSwitchers() (main.ts) makes them work.
+const switcherOf = (logo: string, className: string): string => appSwitcher('potluck', { lang: choice, logo, home: '#/', className });
+$('#loginLogo').innerHTML = switcherOf(SKIN.theme ? `<span class="fs-64 lh1">${SKIN.logo}</span>` : $('#loginLogo').innerHTML, 'loginLogo');
+/** The header's logo and title (the app's, or the group's): drawn again only when they change, so that polling does
+ *  not close an open menu. */
+function brand(icon: string, name: string, sub: string): void {
+  const box = $('#brand'), logo = `<span class="logo">${icon}</span><span><b>${h(name)}</b><small>${h(sub)}</small></span>`;
+  if (box.dataset.logo === logo) return;
+  box.dataset.logo = logo;
+  box.innerHTML = switcherOf(logo, 'brand');
 }
 export const VIEWS: View[] = ['menu', 'bring', 'who', 'past', 'organize'];
 const OLD: Record<string, string> = { nouveau: 'new', lien: 'link', appareil: 'device', apporter: 'bring', qui: 'who', passes: 'past', organiser: 'organize' };
@@ -127,8 +140,7 @@ function firstMeal(g: string, msg: string): void {
   };
 }
 export function chromeHome(): void {
-  $('#brand').innerHTML = `<span class="logo">${SKIN.logo}</span><span><b>${SKIN.name}</b><small>${h(S.me?.email || '')}</small></span>`;
-  $<HTMLAnchorElement>('#brand').href = '#/';
+  brand(SKIN.logo, SKIN.name, S.me?.email || '');
   $('#eventSel').hidden = true; $('#groupsBtn').hidden = true;
   $('#meBtn').textContent = t('header.me'); $('#meBtn').hidden = !S.me;
   $('#tabs').className = 'tabs home'; $('#tabs').innerHTML = '';
@@ -137,8 +149,7 @@ export function chromeHome(): void {
 export function chrome(): void {
   const st = cur();
   applyTheme(st.event.theme);
-  $('#brand').innerHTML = `<span class="logo">${T().icon}</span><span><b>${h(st.group.name)}</b><small>${SKIN.name}</small></span>`;
-  $<HTMLAnchorElement>('#brand').href = go('menu');
+  brand(T().icon, st.group.name, SKIN.name);
   const sel = $<HTMLSelectElement>('#eventSel'); sel.hidden = false;
   sel.innerHTML = st.events.map(e => `<option value="${h(e.id)}"${e.id === st.event.id ? ' selected' : ''}>${h(e.title)}${e.locked ? ' 🔒' : ''}${!e.invited ? h(t('header.notInvited')) : ''}</option>`).join('')
     + (st.me.canCreate ? `<option value="__new">${h(t('header.newMeal'))}</option>` : '');

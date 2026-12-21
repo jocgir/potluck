@@ -23,7 +23,7 @@
 <div id="loginView" class="login" hidden>
   <p style="text-align:right;margin:0"><span data-lang-menu="langSel"></span></p>
   <div style="text-align:center;margin-bottom:18px">
-    <svg width="76" height="76" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#c2410c"/><path d="M12 34h40a20 18 0 0 1-40 0z" fill="#fff"/><rect x="10" y="30" width="44" height="5" rx="2.5" fill="#fde7d6"/><path d="M24 24c0-4 4-4 4-8M32 24c0-4 4-4 4-8M40 24c0-4 4-4 4-8" stroke="#fde7d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <span id="loginLogo"><svg width="76" height="76" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#c2410c"/><path d="M12 34h40a20 18 0 0 1-40 0z" fill="#fff"/><rect x="10" y="30" width="44" height="5" rx="2.5" fill="#fde7d6"/><path d="M24 24c0-4 4-4 4-8M32 24c0-4 4-4 4-8M40 24c0-4 4-4 4-8" stroke="#fde7d6" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
     <h1 style="margin-top:10px">Potluck</h1>
     <p class="muted" style="margin:6px 0 0" data-i18n="login.tagline"></p>
   </div>
@@ -33,14 +33,13 @@
   <div class="card" id="signIn"></div>
   <p class="small muted" style="text-align:center;margin-top:16px" data-i18n="login.openHint"></p>
   <p style="text-align:center;margin-top:8px"><span data-i18n="login.noGroupYet"></span> <a href="#/new" id="createLink"><b data-i18n="login.createGroup"></b></a></p>
-  <footer class="apps quiet" id="loginApps"></footer>
 </div>
 
 <div id="appView" hidden>
   <header class="top">
     <div class="fx" id="fx" aria-hidden="true"></div>
     <div class="bar">
-      <a class="brand" id="brand" href="#/"></a>
+      <span class="brandBox" id="brand"></span>
       <select class="hsel" id="eventSel" data-i18n-aria-label="header.meal" hidden></select>
       <a class="hbtn" id="groupsBtn" href="#/" data-i18n-title="header.homeTitle" data-i18n="header.home"></a>
       <button class="hbtn" id="meBtn" type="button"></button>
@@ -70,7 +69,6 @@
   <p class="small muted" style="margin:6px 0 12px" data-i18n="profile.stayLoggedIn"></p>
   <div class="row"><button class="btn sm" id="deviceBtn" type="button" data-i18n="profile.otherDevice"></button></div>
   <div class="row" style="margin-top:10px"><button class="btn sm" id="logout" type="button" data-i18n="profile.logout"></button><button class="btn ghost sm" id="logoutAll" type="button" data-i18n="profile.logoutOthers"></button></div>
-  <nav class="apps" id="meApps"></nav>
   <div id="meLeave" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><button class="btn danger sm" id="leave" type="button" data-i18n="profile.leave"></button></div>
   <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" data-close data-i18n="common.close"></button></div>
 </div></dialog>

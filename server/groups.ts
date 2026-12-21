@@ -1,5 +1,5 @@
 // Groups: my groups, creating a group, and the full state of a group for the UI.
-import { parseAud, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText, needConfirmedEmail, memberImageIds, imageUrl } from 'descaps-common';
+import { readAudience, isPast, isInvited, isGuest, inPastList, newGroupStmts, audienceText, needConfirmedEmail, memberImageIds, imageUrl } from 'descaps-common';
 import { ACCOUNT_IMAGES } from './login.ts';
 import { CODE_MINUTES, LIMITS, now, rid, json, fail, clip, theme, validDate, sha256, sixDigits } from './util.ts';
 import type { Lang } from 'descaps-common/i18n';
@@ -183,7 +183,7 @@ export async function loadState(env: Env, ctx: Ctx, eventId: string | null, lang
     families: fams.results.map(f => ({ id: f.id, name: f.name, members: Object.keys(fam).filter(id => fam[id].includes(f.id)) })),
     guests, attendance, implied, past,
     account: { email: ctx.user.email },
-    event: { ...ev, audience: manage ? parseAud(ev.audience) : undefined, forWho: audienceText(parseAud(ev.audience), fams.results, lang), owners },
+    event: { ...ev, audience: manage ? readAudience(ev.audience) : undefined, forWho: audienceText(readAudience(ev.audience), fams.results, lang), owners },
     events: events.map(e => ({ ...e, audience: undefined, invited: isInvited(e, m.id, fam), restricted: !!e.audience, mine: owned.has(e.id) })),
     categories: cats.results,
     members: members.results.map(p => ({

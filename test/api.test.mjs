@@ -116,15 +116,28 @@ test('meal organizers: saved on their own, by organizers only', async () => {
 });
 
 test('upcoming meal guests: "some people" keeps exactly that list', async () => {
-  const r = await inviteNext({ all: false, families: [], add: ['carl', 'former'], remove: [] });
+  const r = await inviteNext({ kind: 'people', ids: ['carl', 'former'] });
   assert.equal(r.status, 200);
   assert.deepEqual((await state(ADMIN, 'next')).guests.sort(), ['carl', 'former']);
-  const empty = await inviteNext({ all: false, families: [], add: [], remove: [] });
+  const empty = await inviteNext({ kind: 'people', ids: [] });
   assert.equal(empty.status, 400, 'an empty list is rejected');
 });
 
+test('guest list: organizers get it as one kind, saved as it was; pages from before still save the old shape', async () => {
+  assert.equal((await inviteNext({ kind: 'families', families: ['famA'], add: ['carl'], remove: [] })).status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).event.audience, { kind: 'families', families: ['famA'], add: ['carl'], remove: [] });
+  assert.equal((await state('dina@example.test', 'next')).event.audience, undefined, 'only organizers get the list');
+  assert.equal((await inviteNext({ kind: 'families', families: [], add: ['carl'], remove: [] })).status, 400, 'no family checked');
+  assert.equal((await inviteNext({ all: false, families: [], add: ['carl'], remove: [] })).status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).event.audience, { kind: 'people', ids: ['carl'] });
+  assert.equal((await inviteNext(null)).status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).event.audience, { kind: 'group', add: [], remove: [] });
+  assert.equal((await inviteNext({ kind: 'group', add: [], remove: [] })).status, 200);
+  assert.deepEqual((await state(ADMIN, 'next')).event.audience, { kind: 'group', add: [], remove: [] });
+});
+
 test('an in-memory member is never invited to an upcoming meal', async () => {
-  await inviteNext({ all: false, families: [], add: ['memory', 'carl'], remove: [] });
+  await inviteNext({ kind: 'people', ids: ['memory', 'carl'] });
   assert.ok(!(await state(ADMIN, 'next')).guests.includes('memory'));
 });
 
@@ -140,7 +153,7 @@ test('organizers see who has logged in: lastSeen is set only after a first login
 
 test('partners: only organizers link them; then each acts for the other, until unlinked', async () => {
   const DINA = 'dina@example.test';
-  await inviteNext({ all: false, families: [], add: ['dina', 'pia', 'eve'], remove: [] });
+  await inviteNext({ kind: 'people', ids: ['dina', 'pia', 'eve'] });
   const dish = body => api(DINA, 'POST', 'groups/G/dishes', { event_id: 'next', real_name: 'Sucre à la crème', ...body });
 
   // Not linked yet: Dina cannot act for Pia, and cannot link herself.

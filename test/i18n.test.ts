@@ -72,7 +72,7 @@ test('refusals of the shared group code carry a key and speak every language', (
 
 test('the "for whom" line of a meal (shared code)', () => {
   const fams = [{ id: 'f1', name: 'Famille Tremblay' }, { id: 'f2', name: 'Famille Gagnon' }];
-  assert.equal(audienceText(null, fams, 'fr'), null);
-  assert.equal(audienceText({ all: false, families: ['f1', 'f2'], add: ['x', 'y'], remove: [] }, fams, 'fr'), 'Famille Tremblay et Famille Gagnon + 2 personnes');
-  assert.equal(audienceText({ all: true, families: [], add: [], remove: ['z'] }, fams, 'en'), 'The whole group (except 1)');
+  assert.equal(audienceText({ kind: 'group', add: [], remove: [] }, fams, 'fr'), null);
+  assert.equal(audienceText({ kind: 'families', families: ['f1', 'f2'], add: ['x', 'y'], remove: [] }, fams, 'fr'), 'Famille Tremblay et Famille Gagnon + 2 personnes');
+  assert.equal(audienceText({ kind: 'group', add: [], remove: ['z'] }, fams, 'en'), 'The whole group (except 1)');
 });

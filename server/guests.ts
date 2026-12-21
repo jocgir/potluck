@@ -1,5 +1,5 @@
 // Meal guests: guest lists, past-meal attendees and organizers, and which meals one may see.
-import { normalizeAudience, fixedList, today, isPast, isInvited, inPastList, dependsOnFamilies, type FamilyMap } from 'descaps-common';
+import { normalizeAudience, storeAudience, fixedList, today, isPast, isInvited, inPastList, dependsOnFamilies, type FamilyMap } from 'descaps-common';
 import { now, json, fail } from './util.ts';
 import { ownedIds, needManage } from './session.ts';
 import { eventOf } from './dishes.ts';
@@ -7,11 +7,11 @@ import { cleanOwners } from './events.ts';
 import * as shared from 'descaps-common';
 import type { Env, Ctx, ViewerCtx, EventRow, MemberRow, AttendanceRow, OwnersBody, PresentsBody } from './types.ts';
 
-// The rules (parseAud, isInvited, isGuest, inPastList, audienceText…) live in descaps-common.
+// The rules (readAudience, isInvited, isGuest, inPastList, audienceText…) live in descaps-common.
 export function cleanAudience(a: unknown): string | null {
   const r = normalizeAudience(a);
   if (r === 'empty') fail(400, 'audienceEmpty');
-  return r && JSON.stringify(r);
+  return storeAudience(r);
 }
 // Families and freezing past meals: the shared group code.
 export const familyMap = (env: Env, groupId: string): Promise<FamilyMap> => shared.familyMap(env.DB, groupId);
@@ -37,7 +37,7 @@ export async function setPresents(env: Env, ctx: Ctx, eventId: string, body: Pre
   const on = new Set(ids), t = now();
   const cooks = (await env.DB.prepare('SELECT DISTINCT member_id FROM dishes WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results.map(r => r.member_id);
   const said = (await env.DB.prepare('SELECT member_id, status FROM attendance WHERE event_id=?').bind(ev.id).all<Pick<AttendanceRow, 'member_id' | 'status'>>()).results;
-  const stmts = [env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(JSON.stringify(fixedList(ids)), ev.id)];
+  const stmts = [env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(storeAudience(fixedList(ids)), ev.id)];
   for (const r of said) if (!on.has(r.member_id) || r.status !== 'oui')
     stmts.push(env.DB.prepare('DELETE FROM attendance WHERE event_id=? AND member_id=?').bind(ev.id, r.member_id));
   for (const id of cooks) if (!on.has(id))

@@ -162,7 +162,7 @@ export interface FamilyInfo {
 }
 /** The selected meal. Its audience is sent to those who manage it only. */
 export interface StateEvent extends Omit<EventFields, 'audience'> {
-  audience?: Audience | null;
+  audience?: Audience;
   forWho: string | null;
   owners: string[];
 }
@@ -304,7 +304,7 @@ export interface EventBody {
   note?: string | null;
   locked?: boolean;
   confidential?: boolean;
-  audience?: Audience | null;
+  audience?: Audience;
   owners?: string[];
 }
 export interface AttendanceBody {

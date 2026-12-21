@@ -209,7 +209,7 @@ export function openNewEvent(): void {
   $<HTMLInputElement>('#nTitle').value = m ? `${m[1]}${+m[2] + 1}${m[3]}` : '';
   $<HTMLInputElement>('#nDate').value = ev.date && m ? ev.date.replace(/^\d{4}/, String(+ev.date.slice(0, 4) + 1)) : '';
   themePicker($('#nThemes'), 'ntheme', ev.theme);
-  const aud = cur().me.manage ? ev.audience : null;
+  const aud = cur().me.manage ? ev.audience : undefined;
   $('#nAud').innerHTML = audienceEditor('nA', aud);
   readNew = bindAudience('nA', aud);
   $<HTMLInputElement>('#nConf').checked = false;
@@ -224,7 +224,7 @@ $('#eventForm').onsubmit = async e => {
     location.hash = go('organize'); render(); toast(t('organize.mealCreated'));
   } catch (err) { fail(err); }
 };
-export let readNew: () => Audience | null = () => null;
+export let readNew: () => Audience | undefined = () => undefined;
 export function mailCard(m: MailInfo): string {
   const status = m.own ? `<p class="banner bg-sec c-sec mt-10">${tHtml('organize.mailOwn', { from: `<b>${h(m.from)}</b>` })}</p>`
     : m.platform ? `<p class="banner bg-sec c-sec mt-10">${h(t('organize.mailPlatform', { app: SKIN.name }))}</p>`

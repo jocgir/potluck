@@ -448,6 +448,5 @@
   "home.addEmailTitle": "Aggiungi la tua email",
   "home.addEmail": "Hai effettuato l'accesso con un vecchio link personale. Aggiungi la tua email all'account: potrai accedere ovunque e i tuoi gruppi passeranno da lì.",
   "home.addEmailButton": "Aggiungi la mia email",
-  "create.needsEmail": "Per creare un gruppo, il tuo account ha bisogno di un'email confermata: sarà quella dell'organizzatore.",
-  "apps.others": "Altre app di descaps"
+  "create.needsEmail": "Per creare un gruppo, il tuo account ha bisogno di un'email confermata: sarà quella dell'organizzatore."
 }

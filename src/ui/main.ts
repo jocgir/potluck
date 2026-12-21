@@ -23,13 +23,16 @@ import './bring.ts';
 import './who.ts';
 import './history.ts';
 import './organize.ts';
-import './apps.ts';
 import { startPwa } from 'descaps-common/ui/pwa';
+import { bindAppSwitchers } from 'descaps-common/ui/apps';
 import { choice } from './i18n.ts';
 
 // Installable: the service worker (dist/sw.js), the « new version » bar, the manifest in the page's language (a
 // language change reloads the page, so this choice holds).
 startPwa({ lang: choice, name: 'Potluck', classes: { button: 'btn sm', secondary: 'btn ghost sm' } });
+
+// The logo, on the sign-in page and in the header, opens the other apps of descaps.ca (nav.ts draws it).
+bindAppSwitchers();
 
 // Sent by another app to log in: if that is already done, go straight back.
 if (returnTo) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());

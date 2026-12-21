@@ -448,6 +448,5 @@
   "home.addEmailTitle": "Add your email",
   "home.addEmail": "You are signed in by an old personal link. Add your email to your account: you can then sign in anywhere, and your groups will go by it.",
   "home.addEmailButton": "Add my email",
-  "create.needsEmail": "To create a group, your account needs a confirmed email: it will be the organizer's.",
-  "apps.others": "Other descaps apps"
+  "create.needsEmail": "To create a group, your account needs a confirmed email: it will be the organizer's."
 }

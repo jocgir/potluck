@@ -448,6 +448,5 @@
   "home.addEmailTitle": "添加你的电子邮件",
   "home.addEmail": "你是通过旧的专属链接登录的。请把电子邮件添加到账户：之后你可以在任何地方登录，你的群组也将通过它识别你。",
   "home.addEmailButton": "添加我的电子邮件",
-  "create.needsEmail": "要创建群组，你的账户需要一个已确认的电子邮件：它将作为组织者的邮件。",
-  "apps.others": "descaps 的其他应用"
+  "create.needsEmail": "要创建群组，你的账户需要一个已确认的电子邮件：它将作为组织者的邮件。"
 }

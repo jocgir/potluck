@@ -38,6 +38,8 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.fx{display:none}.parade span{animation:none}}
 .bar{position:relative;max-width:1120px;margin:0 auto;padding:14px 18px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #brand{margin-right:auto;min-width:0}
+/* on a phone: the logo, the language and the account on the first row, as in every app, then the meal and Home */
+@media (max-width:560px){#brand{order:-3;flex:1 1 120px}.bar .lp,.bar [data-lang-menu]{order:-2}#acct{order:-1}}
 .brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
 /* the logo opens the other apps of descaps.ca (descaps-common/ui/apps), in the header and on the sign-in page */
 .as-menu{--as-bg:var(--card);--as-ink:var(--ink);--as-muted:var(--soft);--as-line:var(--line);--as-active:var(--tint);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
@@ -62,7 +64,6 @@ button{cursor:pointer}
 /* avatars: photo, emoji or initial */
 .av{display:inline-grid;place-items:center;border-radius:50%;vertical-align:middle;flex:none;object-fit:cover;margin-right:6px;line-height:1;overflow:hidden;background:rgba(127,127,127,.18)}
 .av.ini{color:#fff;font-weight:800;font-family:inherit}
-.hbtn .av{margin-right:6px}
 .avEd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .avEd .avPrev .av{margin:0}
 .avEd input.avEmoji{width:110px}

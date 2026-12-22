@@ -5,8 +5,8 @@ import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
 import { adoptAccountLang, choice, t } from './i18n.ts';
 import { appSwitcher } from 'descaps-common/ui/apps';
+import { accountMenu } from 'descaps-common/ui/account-menu';
 import { cur, go, load, M, S, T, type View } from './state.ts';
-import { av } from './avatar.ts';
 import { loginError, showLogin, pendingInvite, setPendingInvite, afterLogin, takeAfterLogin } from './login.ts';
 import { viewHome } from './home.ts';
 import { viewCreate } from './create.ts';
@@ -37,10 +37,21 @@ $('#loginLogo').innerHTML = switcherOf(SKIN.theme ? `<span class="fs-64 lh1">${S
 /** The header's logo and title (the app's, or the group's): drawn again only when they change, so that polling does
  *  not close an open menu. */
 function brand(icon: string, name: string, sub: string): void {
-  const box = $('#brand'), logo = `<span class="logo">${icon}</span><span><b>${h(name)}</b><small>${h(sub)}</small></span>`;
+  const box = $('#brand'), logo = `<span class="logo">${icon}</span><span><b>${h(name)}</b>${sub ? `<small>${h(sub)}</small>` : ''}</span>`;
   if (box.dataset.logo === logo) return;
   box.dataset.logo = logo;
   box.innerHTML = switcherOf(logo, 'brand');
+}
+/** The account's button, last in the header (descaps-common/ui/account-menu, the same in every app): the account's
+ *  image, else the photo of the member in this group; My account, My profile, Sign out (profile.ts handles them).
+ *  Drawn again only when it changes, so that polling does not close an open menu. */
+export function drawAccount(): void {
+  const box = $('#acct'), me = S.st ? M(S.st.me.id) : null;
+  const image = S.me?.image || me?.image || (me?.photo ? `/api/groups/${S.gid}/avatars/${encodeURIComponent(me.id)}?v=${encodeURIComponent(me.photo)}` : null);
+  const key = S.me ? JSON.stringify([image, S.me.email, choice]) : '';
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.innerHTML = S.me ? accountMenu({ lang: choice, image, email: S.me.email, account: { action: 'account' }, items: [{ label: t('profile.title'), action: 'profile' }] }) : '';
 }
 export const VIEWS: View[] = ['menu', 'bring', 'who', 'past', 'organize'];
 const OLD: Record<string, string> = { nouveau: 'new', lien: 'link', appareil: 'device', apporter: 'bring', qui: 'who', passes: 'past', organiser: 'organize' };
@@ -140,9 +151,9 @@ function firstMeal(g: string, msg: string): void {
   };
 }
 export function chromeHome(): void {
-  brand(SKIN.logo, SKIN.name, S.me?.email || '');
+  brand(SKIN.logo, SKIN.name, '');
   $('#eventSel').hidden = true; $('#groupsBtn').hidden = true;
-  $('#meBtn').textContent = t('header.me'); $('#meBtn').hidden = !S.me;
+  drawAccount();
   $('#tabs').className = 'tabs home'; $('#tabs').innerHTML = '';
   document.title = SKIN.name;
 }
@@ -154,7 +165,7 @@ export function chrome(): void {
   sel.innerHTML = st.events.map(e => `<option value="${h(e.id)}"${e.id === st.event.id ? ' selected' : ''}>${h(e.title)}${e.locked ? ' 🔒' : ''}${!e.invited ? h(t('header.notInvited')) : ''}</option>`).join('')
     + (st.me.canCreate ? `<option value="__new">${h(t('header.newMeal'))}</option>` : '');
   $('#groupsBtn').hidden = false;
-  $('#meBtn').innerHTML = (M(st.me.id) ? av(M(st.me.id), 24) : '👤 ') + h(M(st.me.id)?.name || st.me.name); $('#meBtn').hidden = false;
+  drawAccount();
   $('#tabs').className = 'tabs';
   const tab = (k: 'menu' | 'bring' | 'who' | 'past' | 'organize' | 'thisMeal') => t(`header.tabs.${k}`);
   $('#tabs').innerHTML = ([['menu', tab('menu')], ['bring', tab('bring')], ['who', tab('who')], ['past', tab('past')], ...(st.me.admin ? [['organize', tab('organize')]] : st.me.manage ? [['organize', tab('thisMeal')]] : [])] as [View, string][])

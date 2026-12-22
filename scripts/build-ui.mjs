@@ -10,7 +10,7 @@ const options = {
   entryPoints: [new URL('../src/ui/main.ts', import.meta.url).pathname],
   outdir: new URL('../public/', import.meta.url).pathname,
   entryNames: 'app',
-  chunkNames: 'chunks/[name]-[hash]',
+  chunkNames: 'chunks/[name].[hash]',
   bundle: true,
   splitting: true,
   format: 'esm',

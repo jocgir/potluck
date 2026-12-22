@@ -26,10 +26,16 @@ test('the French parameters of earlier versions still work (Pigeon and links alr
   assert.equal(a.origin + a.pathname, 'https://menu-noel.descaps.ca/api/auth/share');
   assert.equal(a.searchParams.get('return'), back);
   assert.equal(a.searchParams.get('silent'), '1');
-  assert.equal(await go(`https://menu-noel.descaps.ca/api/auth/partage?retour=${encodeURIComponent(back)}&essaye=potluck.descaps.ca&silencieux=1`), back + '?pl=0');
+  assert.equal(
+    await go(`https://menu-noel.descaps.ca/api/auth/partage?retour=${encodeURIComponent(back)}&essaye=potluck.descaps.ca&silencieux=1`),
+    back + '?pl=0',
+  );
 });
 
 test('without other addresses (local, pages.dev): straight to this login page', async () => {
-  const r = await shareSession({ DEV: '1' } as Env, new Request(`http://localhost:8790/api/auth/share?return=${encodeURIComponent('http://localhost:8788/')}`));
+  const r = await shareSession(
+    { DEV: '1' } as Env,
+    new Request(`http://localhost:8790/api/auth/share?return=${encodeURIComponent('http://localhost:8788/')}`),
+  );
   assert.equal(r.headers.get('location'), '/?return=' + encodeURIComponent('http://localhost:8788/'));
 });

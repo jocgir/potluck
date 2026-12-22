@@ -142,7 +142,10 @@ Ouvrez ensuite http://localhost:8790. En local (`DEV=1`, `CONFIG_KEY` et `ACCOUN
 ```bash
 npm test
 npm run typecheck
+npm run lint
 ```
+
+`npm run lint` vérifie le style du code et les erreurs courantes avec [Biome](https://biomejs.dev) (`biome.json`) ; `npm run format` corrige ce qui peut l'être.
 
 Les tests (`test/api.test.mjs`) lancent l'app sur une base locale jetable, remplie avec le `schema.sql` de descaps-common et des données fictives (`test/fixture.sql`), puis l'utilisent comme un navigateur : invités, présents d'un repas passé, sous-groupes qui ne changent pas le passé, repas confidentiels, organisateurs, comptes partagés (inscription par code ou mot de passe par les routes du formulaire partagé, mot de passe oublié, adresses ajoutées, liens personnels, anciens liens sans courriel, création de groupe), « Mon compte » sur `/api/account` (401 sans session, sa vue, une image servie sans session) et les images de compte des membres (affichées à la place de l'avatar, les autres gardant le leur). Ils roulent aussi sur GitHub à chaque PR.
 

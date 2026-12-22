@@ -18,7 +18,7 @@ const options = {
   loader: { '.json': 'text' },
   target: 'es2022',
   charset: 'utf8',
-  logLevel: 'warning'
+  logLevel: 'warning',
 };
 
 export async function buildUi() {

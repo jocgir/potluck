@@ -16,16 +16,43 @@ let server;
 before(async () => {
   for (const file of ['node_modules/descaps-common/schema.sql', 'test/fixture.sql'])
     wrangler('d1', 'execute', 'potluck', '--local', '--persist-to', DIR, '--file', file);
-  server = spawn('npx', ['wrangler', 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', DIR,
-    '--binding', 'DEV=1', '--binding', 'CONFIG_KEY=test', '--binding', 'ACCOUNTS_SECRET=test', '--binding', 'BREACH_CHECK=0', '--show-interactive-dev-session=false'], { stdio: 'ignore', detached: true });
+  server = spawn(
+    'npx',
+    [
+      'wrangler',
+      'pages',
+      'dev',
+      'public',
+      '--ip',
+      '127.0.0.1',
+      '--port',
+      String(PORT),
+      '--persist-to',
+      DIR,
+      '--binding',
+      'DEV=1',
+      '--binding',
+      'CONFIG_KEY=test',
+      '--binding',
+      'ACCOUNTS_SECRET=test',
+      '--binding',
+      'BREACH_CHECK=0',
+      '--show-interactive-dev-session=false',
+    ],
+    { stdio: 'ignore', detached: true },
+  );
   for (let i = 0; i < 120; i++) {
-    try { if ((await fetch(BASE + '/')).ok) return; } catch {}
+    try {
+      if ((await fetch(BASE + '/')).ok) return;
+    } catch {}
     await new Promise(r => setTimeout(r, 250));
   }
   throw new Error('Test server did not start');
 });
 after(() => {
-  try { process.kill(-server.pid); } catch {}
+  try {
+    process.kill(-server.pid);
+  } catch {}
   rmSync(DIR, { recursive: true, force: true });
 });
 
@@ -33,7 +60,12 @@ after(() => {
 const cookies = {};
 async function as(email) {
   if (cookies[email]) return cookies[email];
-  const post = (path, body, cookie) => fetch(BASE + '/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const post = (path, body, cookie) =>
+    fetch(BASE + '/api/' + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
   const { devCode } = await (await post('auth/request', { email })).json();
   assert.ok(devCode, `no login code for ${email}`);
   const r = await post('auth/verify', { email, code: devCode });
@@ -41,7 +73,11 @@ async function as(email) {
   return (cookies[email] = r.headers.get('set-cookie').split(';')[0]);
 }
 async function api(email, method, path, body) {
-  const r = await fetch(BASE + '/api/' + path, { method, headers: { 'content-type': 'application/json', cookie: await as(email) }, body: body && JSON.stringify(body) });
+  const r = await fetch(BASE + '/api/' + path, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: await as(email) },
+    body: body && JSON.stringify(body),
+  });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 const ADMIN = 'alice@example.test';
@@ -51,7 +87,14 @@ const present = s => s.guests.filter(id => s.attendance[id] !== 'non').sort();
 // Save the upcoming meal with another guest list (everything else unchanged).
 async function inviteNext(audience) {
   const ev = (await state(ADMIN, 'next')).event;
-  return api(ADMIN, 'PUT', 'groups/G/events/next', { title: ev.title, date: ev.date, theme: ev.theme, place: ev.place, note: ev.note, audience });
+  return api(ADMIN, 'PUT', 'groups/G/events/next', {
+    title: ev.title,
+    date: ev.date,
+    theme: ev.theme,
+    place: ev.place,
+    note: ev.note,
+    audience,
+  });
 }
 
 test('past meal: its list says who was there, plus anyone who brought a dish', async () => {
@@ -69,7 +112,9 @@ test('past meal: an in-memory member is not listed until added', async () => {
 test('adding someone to a family changes upcoming meals only, never past ones', async () => {
   const fams = (await state(ADMIN, 'past')).families;
   const famA = fams.find(f => f.id === 'famA');
-  const r = await api(ADMIN, 'POST', 'groups/G/manage/families', { families: fams.map(f => f.id === 'famA' ? { ...famA, members: [...famA.members, 'dina'] } : f) });
+  const r = await api(ADMIN, 'POST', 'groups/G/manage/families', {
+    families: fams.map(f => (f.id === 'famA' ? { ...famA, members: [...famA.members, 'dina'] } : f)),
+  });
   assert.equal(r.status, 200);
   assert.deepEqual(present(await state(ADMIN, 'past')), ['admin', 'bob', 'carl', 'kid'], 'Dina must not appear in the past');
   assert.ok((await state(ADMIN, 'next')).guests.includes('dina'), 'Dina is invited to the upcoming meal');
@@ -80,7 +125,9 @@ test('a new member never appears in past meals', async () => {
   assert.equal(r.status, 200);
   const id = r.body.added;
   const fams = (await state(ADMIN, 'next')).families;
-  await api(ADMIN, 'POST', 'groups/G/manage/families', { families: fams.map(f => f.id === 'famA' ? { ...f, members: [...f.members, id] } : f) });
+  await api(ADMIN, 'POST', 'groups/G/manage/families', {
+    families: fams.map(f => (f.id === 'famA' ? { ...f, members: [...f.members, id] } : f)),
+  });
   assert.ok(!(await state(ADMIN, 'past')).guests.includes(id));
   assert.ok((await state(ADMIN, 'next')).guests.includes(id));
 });
@@ -91,7 +138,10 @@ test('past meal attendees: can add an in-memory member; unchecking a cook marks 
   const s = await state(ADMIN, 'past');
   assert.deepEqual(present(s), ['admin', 'bob', 'former', 'kid', 'memory']);
   assert.equal(s.attendance.carl, 'non', 'Carl brought a dish: he stays, marked absent');
-  assert.ok(s.dishes.some(d => d.member_id === 'carl'), 'his dish stays on the menu');
+  assert.ok(
+    s.dishes.some(d => d.member_id === 'carl'),
+    'his dish stays on the menu',
+  );
 });
 
 test('attendees: past meals only, organizers only, never empty', async () => {
@@ -148,7 +198,11 @@ test('organizers see who has logged in: lastSeen is set only after a first login
   assert.ok(byId('bob').lastSeen, 'Bob logged in');
   assert.equal(byId('eve').lastSeen ?? null, null, 'Ève never logged in');
   assert.equal(byId('eve').email, 'eve@example.test', 'organizers see her email, to invite her');
-  assert.equal((await state('bob@example.test', 'next')).members.find(p => p.id === 'eve').lastSeen, undefined, 'only organizers see login status');
+  assert.equal(
+    (await state('bob@example.test', 'next')).members.find(p => p.id === 'eve').lastSeen,
+    undefined,
+    'only organizers see login status',
+  );
 });
 
 test('partners: only organizers link them; then each acts for the other, until unlinked', async () => {
@@ -195,7 +249,13 @@ test('« Manage the group » (descaps-common): managers change it, a member only
   assert.ok(seen.body.members.every(m => m.email === undefined && m.extra === undefined));
   assert.equal(typeof seen.body.extra.canMail, 'boolean');
   // …and is refused every change.
-  for (const [path, body] of [['name', { name: 'Mine' }], ['members', { name: 'Intruder' }], ['members/carl', { name: 'Carlos' }], ['members/carl/remove', {}], ['families', { families: [] }]]) {
+  for (const [path, body] of [
+    ['name', { name: 'Mine' }],
+    ['members', { name: 'Intruder' }],
+    ['members/carl', { name: 'Carlos' }],
+    ['members/carl/remove', {}],
+    ['families', { families: [] }],
+  ]) {
     const r = await api(BOB, 'POST', 'groups/G/manage/' + path, body);
     assert.equal(r.status, 403, path);
     assert.equal(r.body.code, 'group.adminOnly', path);
@@ -203,7 +263,7 @@ test('« Manage the group » (descaps-common): managers change it, a member only
   // A manager: Potluck's extras (dishes brought, the group's emails), a member added with their dietary needs.
   const v = (await api(ADMIN, 'GET', 'groups/G/manage')).body;
   assert.equal(v.admin, true);
-  assert.ok(v.extra.mail, 'the group\'s emails, for its organizers');
+  assert.ok(v.extra.mail, "the group's emails, for its organizers");
   assert.equal(typeof v.members.find(m => m.id === 'bob').extra.used, 'number');
   const r = await api(ADMIN, 'POST', 'groups/G/manage/members', { name: 'Little Léa', diet: { keys: ['a:noix'] }, send: true });
   assert.equal(r.status, 200);
@@ -244,7 +304,7 @@ test('another app of the domain sends people here to log in, and gets them back'
   assert.equal(r.headers.get('location'), '/?return=' + back);
   assert.equal((await go('return=' + encodeURIComponent('https://evil.com/'), await as(ADMIN))).status, 400);
   // A stale cookie before the good one (the old cookie of this site only) does not log anyone out.
-  const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=stale; ' + await as(ADMIN) } });
+  const me = await fetch(BASE + '/api/me', { headers: { cookie: 'pl_session=stale; ' + (await as(ADMIN)) } });
   assert.equal(me.status, 200);
 });
 
@@ -256,29 +316,49 @@ test('the French route of earlier versions still works (Pigeon in production cal
 });
 
 test('errors come in the language of the request, with a stable code', async () => {
-  const ask = (headers) => fetch(BASE + '/api/auth/start', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ email: 'nope' }) }).then(r => r.json());
-  assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), { error: 'This email address does not look valid', code: 'account.emailInvalid' });
-  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), { error: 'Cette adresse courriel ne semble pas valide', code: 'account.emailInvalid' });
-  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=ja' }), { error: 'このメールアドレスは有効ではないようです', code: 'account.emailInvalid' });
+  const ask = headers =>
+    fetch(BASE + '/api/auth/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify({ email: 'nope' }),
+    }).then(r => r.json());
+  assert.deepEqual(await ask({ 'accept-language': 'en-US,en;q=0.9' }), {
+    error: 'This email address does not look valid',
+    code: 'account.emailInvalid',
+  });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=fr' }), {
+    error: 'Cette adresse courriel ne semble pas valide',
+    code: 'account.emailInvalid',
+  });
+  assert.deepEqual(await ask({ 'accept-language': 'en', cookie: 'lang=ja' }), {
+    error: 'このメールアドレスは有効ではないようです',
+    code: 'account.emailInvalid',
+  });
   const me = await fetch(BASE + '/api/me', { headers: { 'accept-language': 'en' } });
   assert.deepEqual(await me.json(), { error: 'Please log in', code: 'loginRequired', login: true });
 });
 
 test('choosing the language sets the lang cookie, for any of the twelve languages', async () => {
-  const choose = lang => fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang }) });
+  const choose = lang =>
+    fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang }) });
   for (const lang of ['en', 'de', 'zh', 'ko', 'ht']) {
     const r = await choose(lang);
     assert.equal(r.status, 200);
     assert.match(r.headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`));
   }
-  for (const lang of ['fr-FR', 'en-GB', 'pt-PT']) assert.match((await choose(lang)).headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`), 'a regional choice');
+  for (const lang of ['fr-FR', 'en-GB', 'pt-PT'])
+    assert.match((await choose(lang)).headers.get('set-cookie'), new RegExp(`^lang=${lang}; Path=/`), 'a regional choice');
   assert.equal((await choose('sv')).status, 400);
   assert.equal((await choose('fr-BE')).status, 400, 'a region not offered');
 });
 
 test('a meal is announced on the English route and on the French one', async () => {
   const send = (seg, kind) => api(ADMIN, 'POST', `groups/G/events/next/${seg}`, { kind });
-  for (const [seg, kind] of [['announce', ''], ['announce', 'reminder'], ['annoncer', 'rappel']]) {
+  for (const [seg, kind] of [
+    ['announce', ''],
+    ['announce', 'reminder'],
+    ['annoncer', 'rappel'],
+  ]) {
     const r = await send(seg, kind);
     assert.equal(r.status, 200, seg);
     assert.ok(Array.isArray(r.body.sent), seg);
@@ -294,10 +374,13 @@ test('a group created in another app has no meal yet: its organizers create the 
   assert.equal((await api(ADMIN, 'POST', 'groups/Z/events', { title: 'First meal', date: '2030-01-01' })).status, 200);
   assert.equal((await api(ADMIN, 'GET', 'groups/Z/state')).body.event.title, 'First meal');
 });
-test('a logged-in person\'s language is kept on their account and follows them to another browser', async () => {
+test("a logged-in person's language is kept on their account and follows them to another browser", async () => {
   const cookie = await as('dina@example.test');
-  const call = (path, { lang, ...init } = {}) => fetch(BASE + '/api/' + path, { ...init,
-    headers: { 'content-type': 'application/json', 'accept-language': 'de', cookie: lang ? `${cookie}; lang=${lang}` : cookie } }).then(r => r.json());
+  const call = (path, { lang, ...init } = {}) =>
+    fetch(BASE + '/api/' + path, {
+      ...init,
+      headers: { 'content-type': 'application/json', 'accept-language': 'de', cookie: lang ? `${cookie}; lang=${lang}` : cookie },
+    }).then(r => r.json());
   const refusal = lang => call('groups/NOPE/state', { lang }).then(r => r.error);
   // No choice yet: the account has none, and the browser's language (German) is used.
   assert.equal((await call('me')).lang, null);
@@ -310,11 +393,19 @@ test('a logged-in person\'s language is kept on their account and follows them t
   // …but a browser's own cookie still wins over the account.
   assert.match(await refusal('en'), /You are not/i);
   // Not logged in: only the cookie is set; the account keeps its choice.
-  const anon = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'ko' }) });
+  const anon = await fetch(BASE + '/api/lang', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ lang: 'ko' }),
+  });
   assert.equal(anon.status, 200);
   assert.equal((await call('me')).lang, 'ht');
   // A regional choice (French of France): the cookie keeps the region, the account the language, and the API answers in French.
-  const r = await fetch(BASE + '/api/lang', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ lang: 'fr-FR' }) });
+  const r = await fetch(BASE + '/api/lang', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie },
+    body: JSON.stringify({ lang: 'fr-FR' }),
+  });
   assert.deepEqual(await r.json(), { ok: true, lang: 'fr-FR' });
   assert.match(r.headers.get('set-cookie'), /^lang=fr-FR; Path=\//);
   assert.equal((await call('me')).lang, 'fr');
@@ -326,7 +417,11 @@ test('a logged-in person\'s language is kept on their account and follows them t
 // (15 an hour), which the earlier tests use up.
 let ipN = 0;
 const send = async (path, body, cookie, method = 'POST') => {
-  const r = await fetch(BASE + '/api/' + path, { method, headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.0.0.${++ipN % 250}`, ...(cookie ? { cookie } : {}) }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+  const r = await fetch(BASE + '/api/' + path, {
+    method,
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': `10.0.0.${++ipN % 250}`, ...(cookie ? { cookie } : {}) },
+    body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+  });
   return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get('set-cookie')?.split(';')[0] ?? null };
 };
 const get = (path, cookie) => send(path, null, cookie, 'GET');
@@ -360,8 +455,16 @@ test('a password: chosen at sign-up, then the only way in; a reset only sets a n
   assert.equal((await get('me', ok.cookie)).body.password, true);
   const r = await send('auth/reset', { email: 'pw@example.test' });
   assert.ok(r.body.devCode);
-  assert.deepEqual((await send('auth/reset', { email: 'nobody@example.test' })).body, { ok: true }, 'the same answer for an unknown address');
-  assert.equal((await send('auth/code', { email: 'pw@example.test', code: r.body.devCode })).body.code, 'account.usePassword', 'a reset code never signs in');
+  assert.deepEqual(
+    (await send('auth/reset', { email: 'nobody@example.test' })).body,
+    { ok: true },
+    'the same answer for an unknown address',
+  );
+  assert.equal(
+    (await send('auth/code', { email: 'pw@example.test', code: r.body.devCode })).body.code,
+    'account.usePassword',
+    'a reset code never signs in',
+  );
   const done = await send('auth/reset-finish', { email: 'pw@example.test', code: r.body.devCode, password: 'quiet harbor lantern' });
   assert.equal(done.status, 200);
   assert.equal(done.cookie, null, 'no session is opened');
@@ -377,8 +480,14 @@ test('an added address counts once confirmed: then its groups appear', async () 
   assert.deepEqual(before.body.pending, ['eve@example.test']);
   assert.deepEqual((await get('me', cookie)).body.groups, [], 'not before its code');
   const ok = await send('account/emails/confirm', { email: 'eve@example.test', code: add.body.devCode }, cookie);
-  assert.deepEqual(ok.body.emails, [{ email: 'eve.other@example.test', primary: true }, { email: 'eve@example.test', primary: false }]);
-  assert.deepEqual((await get('me', cookie)).body.groups.map(g => g.id), ['G']);
+  assert.deepEqual(ok.body.emails, [
+    { email: 'eve.other@example.test', primary: true },
+    { email: 'eve@example.test', primary: false },
+  ]);
+  assert.deepEqual(
+    (await get('me', cookie)).body.groups.map(g => g.id),
+    ['G'],
+  );
   const other = await signUp('someone@example.test');
   assert.equal((await send('account/emails', { email: 'eve@example.test' }, other)).body.code, 'account.emailTaken');
 });
@@ -394,7 +503,10 @@ test('an old link-only account keeps its group, and is asked for an address', as
 });
 
 test('a personal link invites: sign up, then the member gets your address; the link works once', async () => {
-  const lou = await (async () => { const s = await send('auth/start', { email: 'lou@example.test' }); return (await send('auth/code', { email: 'lou@example.test', code: s.body.devCode })).cookie; })();
+  const lou = await (async () => {
+    const s = await send('auth/start', { email: 'lou@example.test' });
+    return (await send('auth/code', { email: 'lou@example.test', code: s.body.devCode })).cookie;
+  })();
   const link = await send('groups/L/members/newbie/link', {}, lou);
   assert.ok(link.body.token);
   const inv = await get('auth/invite?token=' + link.body.token);
@@ -402,7 +514,10 @@ test('a personal link invites: sign up, then the member gets your address; the l
   assert.equal((await send('auth/link', { token: link.body.token })).status, 401, 'a link no longer signs anyone in');
   const nora = await signUp('nora@example.test');
   assert.deepEqual((await send('auth/link', { token: link.body.token }, nora)).body, { group: 'L' });
-  assert.deepEqual((await get('me', nora)).body.groups.map(g => g.id), ['L']);
+  assert.deepEqual(
+    (await get('me', nora)).body.groups.map(g => g.id),
+    ['L'],
+  );
   const st = (await get('groups/L/state', lou)).body;
   assert.equal(st.members.find(m => m.id === 'newbie').email, 'nora@example.test');
   assert.equal((await send('auth/link', { token: link.body.token }, nora)).body.code, 'account.inviteUsed');
@@ -438,7 +553,11 @@ test('signing out ends this session only; signing out elsewhere keeps this one',
 
 test('signing out: the cookie is removed, the session is gone, and another account can sign in', async () => {
   const a = await signUp('first@example.test', 'first account here');
-  const r = await fetch(BASE + '/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json', cookie: a }, body: '{}' });
+  const r = await fetch(BASE + '/api/auth/logout', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: a },
+    body: '{}',
+  });
   assert.equal(r.status, 200);
   const set = r.headers.getSetCookie();
   assert.ok(set.length >= 1 && set.every(c => /^pl_session=;/.test(c) && /Max-Age=0/.test(c) && /HttpOnly/.test(c)), set.join(' | '));
@@ -453,9 +572,11 @@ test('signing out: the cookie is removed, the session is gone, and another accou
 
 // ---------- « My account » (descaps-common's accountApi, mounted on /api/account) ----------
 // A tiny « WebP »: the server checks the type from the bytes (RIFF…WEBP) and the size.
-const WEBP = 'data:image/webp;base64,' + Buffer.concat([Buffer.from('RIFF'), Buffer.from([20, 0, 0, 0]), Buffer.from('WEBPVP8 '), Buffer.alloc(12)]).toString('base64');
+const WEBP =
+  'data:image/webp;base64,' +
+  Buffer.concat([Buffer.from('RIFF'), Buffer.from([20, 0, 0, 0]), Buffer.from('WEBPVP8 '), Buffer.alloc(12)]).toString('base64');
 
-test('/api/account is descaps-common\'s page: 401 without a session, its view with one', async () => {
+test("/api/account is descaps-common's page: 401 without a session, its view with one", async () => {
   const none = await get('account');
   assert.equal(none.status, 401);
   assert.equal(none.body.code, 'account.signInRequired');
@@ -463,7 +584,10 @@ test('/api/account is descaps-common\'s page: 401 without a session, its view wi
   const cookie = await signUp('page@example.test');
   const v = await get('account', cookie);
   assert.equal(v.status, 200);
-  assert.deepEqual([v.body.app, v.body.emails, v.body.password, v.body.images, v.body.passwordMin], ['potluck', [{ email: 'page@example.test', primary: true }], false, [], 12]);
+  assert.deepEqual(
+    [v.body.app, v.body.emails, v.body.password, v.body.images, v.body.passwordMin],
+    ['potluck', [{ email: 'page@example.test', primary: true }], false, [], 12],
+  );
   assert.equal((await send('account/password', { password: 'short' }, cookie)).body.code, 'account.passwordTooShort');
   assert.equal((await send('account/nothing-here', {}, cookie)).status, 404, 'not one of its routes');
 });

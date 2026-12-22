@@ -10,17 +10,34 @@ export const $ = <E extends Element = HTMLElement>(s: string, el: ParentNode = d
 export const $$ = <E extends Element = HTMLElement>(s: string, el: ParentNode = document): E[] => [...el.querySelectorAll<E>(s)];
 /** localStorage, as JSON, under the 'pl:' prefix. */
 export const store = {
-  get: <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem('pl:' + k) as string) ?? d; } catch { return d; } },
-  set: (k: string, v: unknown): void => localStorage.setItem('pl:' + k, JSON.stringify(v))
+  get: <T>(k: string, d: T): T => {
+    try {
+      return JSON.parse(localStorage.getItem('pl:' + k) as string) ?? d;
+    } catch {
+      return d;
+    }
+  },
+  set: (k: string, v: unknown): void => localStorage.setItem('pl:' + k, JSON.stringify(v)),
 };
 export let toastT: ReturnType<typeof setTimeout> | undefined;
 export function toast(msg: string, err?: boolean): void {
-  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-  t.textContent = msg; t.classList.toggle('err', !!err); t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 5000 : 2600);
+  let t = $('.toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    document.body.append(t);
+  }
+  t.textContent = msg;
+  t.classList.toggle('err', !!err);
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => (t.hidden = true), err ? 5000 : 2600);
 }
-export const fmtDate = (d: string | null | undefined): string => d ? formatDate(choice, d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
-export const shortDate = (d: string | null | undefined): string => d ? formatDate(choice, d, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const fmtDate = (d: string | null | undefined): string =>
+  d ? formatDate(choice, d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+export const shortDate = (d: string | null | undefined): string =>
+  d ? formatDate(choice, d, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 /** "today", "yesterday", "3 days ago", then the date. */
 export const ago = (iso: string | null | undefined): string => {

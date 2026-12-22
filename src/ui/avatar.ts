@@ -19,9 +19,10 @@ export function av(p: AvatarPerson | null | undefined, s = 22): string {
   if (!p) return '';
   const st = `width:${s}px;height:${s}px`;
   if (p.image) return `<img class="av" style="${st}" src="${h(p.image)}" alt="" loading="lazy">`;
-  if (p.photo) return `<img class="av" style="${st}" src="/api/groups/${S.gid}/avatars/${encodeURIComponent(p.id as string)}?v=${encodeURIComponent(p.photo)}" alt="" loading="lazy">`;
-  if (p.avatar) return `<span class="av" style="${st};font-size:${Math.round(s * .7)}px" aria-hidden="true">${h(p.avatar)}</span>`;
-  return `<span class="av ini" style="${st};font-size:${Math.round(s * .46)}px;background:${colorOf(p.name)}" aria-hidden="true">${h((p.full || p.name || '?').trim()[0].toUpperCase())}</span>`;
+  if (p.photo)
+    return `<img class="av" style="${st}" src="/api/groups/${S.gid}/avatars/${encodeURIComponent(p.id as string)}?v=${encodeURIComponent(p.photo)}" alt="" loading="lazy">`;
+  if (p.avatar) return `<span class="av" style="${st};font-size:${Math.round(s * 0.7)}px" aria-hidden="true">${h(p.avatar)}</span>`;
+  return `<span class="av ini" style="${st};font-size:${Math.round(s * 0.46)}px;background:${colorOf(p.name)}" aria-hidden="true">${h((p.full || p.name || '?').trim()[0].toUpperCase())}</span>`;
 }
 // Picking a photo (shrunk to 128 px in the browser) or an emoji. readAvatar(): undefined if nothing changed.
 export const AV_EMOJIS = ['🎅', '🤶', '🧝', '🦌', '⛄', '🎄', '🦊', '🐻', '🐱', '🐶', '🦄', '🐧', '🌟', '🧑‍🍳', '🍰', '🍷'];
@@ -35,21 +36,42 @@ export function avatarEditor(id: string, p: AvatarPerson | null | undefined): st
     ${p?.image ? `<p class="hint">${h(t('avatar.accountImage', { page: t('account.title') }))}</p>` : ''}</div>`;
 }
 export function bindAvatar(id: string, p: AvatarPerson | null | undefined): void {
-  const box = $('#' + id); if (!box) return;
+  const box = $('#' + id);
+  if (!box) return;
   const emoji = $<HTMLInputElement>('.avEmoji', box);
-  const show = (v: string) => { box.dataset.val = v; $('.avPrev', box).innerHTML = v.startsWith('data:') ? `<img class="av w-52 h-52 m-0" src="${v}" alt="">` : av({ ...p, image: null, photo: null, avatar: v }, 52); };
+  const show = (v: string) => {
+    box.dataset.val = v;
+    $('.avPrev', box).innerHTML = v.startsWith('data:')
+      ? `<img class="av w-52 h-52 m-0" src="${v}" alt="">`
+      : av({ ...p, image: null, photo: null, avatar: v }, 52);
+  };
   $<HTMLInputElement>('input[type=file]', box).onchange = async e => {
-    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
     try {
-      const img = await createImageBitmap(f), n = Math.min(img.width, img.height), c = document.createElement('canvas');
+      const img = await createImageBitmap(f),
+        n = Math.min(img.width, img.height),
+        c = document.createElement('canvas');
       c.width = c.height = 128;
       c.getContext('2d')!.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 128, 128);
-      emoji.value = ''; show(c.toDataURL('image/jpeg', .82));
-    } catch { toast(t('avatar.unreadable'), true); }
+      emoji.value = '';
+      show(c.toDataURL('image/jpeg', 0.82));
+    } catch {
+      toast(t('avatar.unreadable'), true);
+    }
   };
   emoji.oninput = () => show(emoji.value.trim());
-  $('.avClear', box).onclick = () => { emoji.value = ''; show(''); };
-  $$('[data-av]', box).forEach(b => b.onclick = () => { emoji.value = b.dataset.av as string; show(b.dataset.av as string); });
+  $('.avClear', box).onclick = () => {
+    emoji.value = '';
+    show('');
+  };
+  $$('[data-av]', box).forEach(
+    b =>
+      (b.onclick = () => {
+        emoji.value = b.dataset.av as string;
+        show(b.dataset.av as string);
+      }),
+  );
 }
 /** The chosen photo (data: URL) or emoji, '' to remove it, undefined if nothing changed. */
 export const readAvatar = (id: string): string | undefined => $('#' + id)?.dataset.val;

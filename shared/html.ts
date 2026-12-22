@@ -2,7 +2,11 @@
 import type { Params } from 'descaps-common/i18n';
 
 /** Escapes text for HTML (element content and quoted attributes). */
-export const h = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+export const h = (s: unknown): string =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    c => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c],
+  );
 
 /**
  * A translated message as HTML: its text is escaped, except the values given in `html`, which are already HTML

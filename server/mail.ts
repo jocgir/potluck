@@ -19,7 +19,8 @@ export interface Sender {
 // Same app, two addresses: menu-noel.descaps.ca is called "Menu de Noël" (in English, "Christmas Menu").
 export const appName = (req: Request, lang: Lang): string => mails(lang).appName(new URL(req.url).hostname.startsWith('menu-noel.'));
 /** The key a local test uses instead of a Resend key (DEV=1): nothing is sent. "simule" is its earlier name. */
-export const isSimulatedKey = (env: Env, key: unknown): boolean => env.DEV === '1' && ['simulated', 'simule'].includes(String(key || '').trim());
+export const isSimulatedKey = (env: Env, key: unknown): boolean =>
+  env.DEV === '1' && ['simulated', 'simule'].includes(String(key || '').trim());
 export function mailShell(title: string, inner: string, lang: Lang): string {
   return `<!DOCTYPE html><html lang="${locale(lang)}"><body style="margin:0;background:#f6efe6;font-family:Arial,Helvetica,sans-serif;color:#2a1a12">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
@@ -62,31 +63,49 @@ export function checkResendKey(raw: unknown): string {
 export async function senderOf(env: Env, g: GroupRow): Promise<Sender | null> {
   if (g.mail_key) return { key: await decrypt(env, g.mail_key), from: g.mail_from, own: true, group: g.id };
   if (g.platform_mail && env.RESEND_API_KEY)
-    return { key: env.RESEND_API_KEY, from: (env.MAIL_FROM || 'Potluck <potluck@descaps.ca>').replace(/^[^<]*</, `"${g.name.replace(/["\\<>]/g, '')}" <`), group: g.id };
+    return {
+      key: env.RESEND_API_KEY,
+      from: (env.MAIL_FROM || 'Potluck <potluck@descaps.ca>').replace(/^[^<]*</, `"${g.name.replace(/["\\<>]/g, '')}" <`),
+      group: g.id,
+    };
   if (g.platform_mail && env.DEV === '1') return { simulated: true, group: g.id };
   return null;
 }
 // The sender's display name ("Famille X <repas@…>" → "Famille X"). The email's banner shows that name:
 // a sender that does not match the content gets the email classed as junk (Outlook).
-export const senderName = (sender: Sender | null, fallback: string): string => ((sender && sender.from || '').match(/^\s*"?([^"<]*?)"?\s*</) || [])[1] || fallback;
+export const senderName = (sender: Sender | null, fallback: string): string =>
+  ((sender?.from || '').match(/^\s*"?([^"<]*?)"?\s*</) || [])[1] || fallback;
 // replyTo: replies go to a real person (e.g. the organizer who invites), since the sender address receives nothing.
-export async function sendMail(env: Env, sender: Sender | null, to: string, subject: string, html: string, text: string, replyTo?: string): Promise<{ simulated?: boolean }> {
+export async function sendMail(
+  env: Env,
+  sender: Sender | null,
+  to: string,
+  subject: string,
+  html: string,
+  text: string,
+  replyTo?: string,
+): Promise<{ simulated?: boolean }> {
   if (!sender) fail(400, 'noMailConfigured');
   if (sender.simulated || isSimulatedKey(env, sender.key)) {
-    console.log(`[simulated email] from ${sender.from || 'Potluck'} to ${to}${replyTo ? ` (reply to ${replyTo})` : ''}: ${subject}\n${text}`); return { simulated: true };
+    console.log(
+      `[simulated email] from ${sender.from || 'Potluck'} to ${to}${replyTo ? ` (reply to ${replyTo})` : ''}: ${subject}\n${text}`,
+    );
+    return { simulated: true };
   }
   // Safety net: the app's key stays under Resend's free tier.
   if (!sender.own) await throttle(env, 'day:app', LIMITS.perDay, DAY, 'tooManyMailsToday');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${sender.key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: sender.from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) })
+    body: JSON.stringify({ from: sender.from, to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   if (!r.ok) {
     const detail = await r.text();
     console.log('Resend', r.status, detail);
     let msg = '';
-    try { msg = (JSON.parse(detail) as { message?: string }).message || ''; } catch {}
+    try {
+      msg = (JSON.parse(detail) as { message?: string }).message || '';
+    } catch {}
     if (sender.own) fail(422, msg ? 'resendRefusedDetail' : 'resendRefused', { detail: msg });
     fail(422, 'mailFailed');
   }
@@ -100,6 +119,8 @@ export async function throttle(env: Env, key: string, limit: number, windowMs: n
     if (row.n >= limit) fail(429, msg);
     await env.DB.prepare('UPDATE throttle SET n=n+1 WHERE key=?').bind(key).run();
   } else {
-    await env.DB.prepare('INSERT INTO throttle (key,n,start) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET n=1, start=excluded.start').bind(key, t).run();
+    await env.DB.prepare('INSERT INTO throttle (key,n,start) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET n=1, start=excluded.start')
+      .bind(key, t)
+      .run();
   }
 }

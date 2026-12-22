@@ -6,10 +6,21 @@ import { mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMa
 import { mails } from './messages.ts';
 import { needAdmin, isChild, canCreate, needManage, manages, recipientLang } from './session.ts';
 import { eventOf, needActFor } from './dishes.ts';
-import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
+import { cleanAudience, familyMap, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
 import * as shared from 'descaps-common';
-import type { Env, Ctx, ViewerCtx, MemberRow, CountRow, EventBody, AttendanceBody, AnnounceBody, CategoriesBody, MailBody } from './types.ts';
+import type {
+  Env,
+  Ctx,
+  ViewerCtx,
+  MemberRow,
+  CountRow,
+  EventBody,
+  AttendanceBody,
+  AnnounceBody,
+  CategoriesBody,
+  MailBody,
+} from './types.ts';
 
 // Co-organizers: active members who log in, not children.
 export async function cleanOwners(env: Env, ctx: ViewerCtx, list: unknown): Promise<string[]> {
@@ -28,22 +39,39 @@ export async function saveEvent(env: Env, ctx: Ctx, id: string | null, body: Eve
   const owners = body.owners === undefined ? undefined : await cleanOwners(env, ctx, body.owners);
   const title = clip(body.title, 80);
   if (!title) fail(400, 'mealTitleRequired');
-  const f = [title, theme(body.theme), validDate(body.date), clip(body.place, 120), clip(body.note, 1000), body.locked ? 1 : 0, body.confidential ? 1 : 0];
+  const f = [
+    title,
+    theme(body.theme),
+    validDate(body.date),
+    clip(body.place, 120),
+    clip(body.note, 1000),
+    body.locked ? 1 : 0,
+    body.confidential ? 1 : 0,
+  ];
   const aud = body.audience === undefined ? undefined : cleanAudience(body.audience);
   if (id) {
     await eventOf(env, ctx, id);
-    await env.DB.prepare('UPDATE events SET title=?, theme=?, date=?, place=?, note=?, locked=?, confidential=? WHERE id=?').bind(...f, id).run();
+    await env.DB.prepare('UPDATE events SET title=?, theme=?, date=?, place=?, note=?, locked=?, confidential=? WHERE id=?')
+      .bind(...f, id)
+      .run();
     if (aud !== undefined) await env.DB.prepare('UPDATE events SET audience=? WHERE id=?').bind(aud, id).run();
-    if (owners) await env.DB.batch([env.DB.prepare('DELETE FROM event_owners WHERE event_id=?').bind(id),
-      ...owners.map(o => env.DB.prepare('INSERT INTO event_owners (event_id,member_id) VALUES (?,?)').bind(id, o))]);
+    if (owners)
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM event_owners WHERE event_id=?').bind(id),
+        ...owners.map(o => env.DB.prepare('INSERT INTO event_owners (event_id,member_id) VALUES (?,?)').bind(id, o)),
+      ]);
     return json({ id });
   }
   const n = (await env.DB.prepare('SELECT COUNT(*) n FROM events WHERE group_id=?').bind(ctx.g.id).first<CountRow>())!.n;
   if (n >= 300) fail(400, 'tooManyMeals');
   const nid = rid(9);
   await env.DB.batch([
-    env.DB.prepare('INSERT INTO events (id,group_id,title,theme,date,place,note,locked,confidential,created,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(nid, ctx.g.id, ...f, now(), aud ?? null),
-    ...[...new Set([ctx.m.id, ...(owners || [])])].map(o => env.DB.prepare('INSERT INTO event_owners (event_id,member_id) VALUES (?,?)').bind(nid, o))
+    env.DB.prepare(
+      'INSERT INTO events (id,group_id,title,theme,date,place,note,locked,confidential,created,audience) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    ).bind(nid, ctx.g.id, ...f, now(), aud ?? null),
+    ...[...new Set([ctx.m.id, ...(owners || [])])].map(o =>
+      env.DB.prepare('INSERT INTO event_owners (event_id,member_id) VALUES (?,?)').bind(nid, o),
+    ),
   ]);
   return json({ id: nid });
 }
@@ -56,7 +84,7 @@ export async function deleteEvent(env: Env, ctx: Ctx, id: string): Promise<Respo
     env.DB.prepare('DELETE FROM dishes WHERE event_id=?').bind(id),
     env.DB.prepare('DELETE FROM attendance WHERE event_id=?').bind(id),
     env.DB.prepare('DELETE FROM event_owners WHERE event_id=?').bind(id),
-    env.DB.prepare('DELETE FROM events WHERE id=?').bind(id)
+    env.DB.prepare('DELETE FROM events WHERE id=?').bind(id),
   ]);
   return json({ ok: true });
 }
@@ -67,12 +95,16 @@ export async function setAttendance(env: Env, ctx: Ctx, eventId: string, body: A
   await needActFor(env, ctx, p.id, ev);
   const cooked = await env.DB.prepare('SELECT 1 FROM dishes WHERE event_id=? AND member_id=? LIMIT 1').bind(ev.id, p.id).first();
   // Past meal: an organizer may record the attendance of any member.
-  if (!cooked && !(isPast(ev) && (await manages(env, ctx, ev))) && !isGuest(ev, p, await familyMap(env, ctx.g.id))) fail(400, 'notInvited', { name: p.name });
+  if (!cooked && !(isPast(ev) && (await manages(env, ctx, ev))) && !isGuest(ev, p, await familyMap(env, ctx.g.id)))
+    fail(400, 'notInvited', { name: p.name });
   if (body.status === null) await env.DB.prepare('DELETE FROM attendance WHERE event_id=? AND member_id=?').bind(ev.id, p.id).run();
   else {
     if (!STATUSES.includes(body.status as string)) fail(400, 'unknownAnswer'); // untrusted value
-    await env.DB.prepare('INSERT INTO attendance (event_id,member_id,status,updated) VALUES (?,?,?,?) ON CONFLICT(event_id,member_id) DO UPDATE SET status=excluded.status, updated=excluded.updated')
-      .bind(ev.id, p.id, body.status, now()).run();
+    await env.DB.prepare(
+      'INSERT INTO attendance (event_id,member_id,status,updated) VALUES (?,?,?,?) ON CONFLICT(event_id,member_id) DO UPDATE SET status=excluded.status, updated=excluded.updated',
+    )
+      .bind(ev.id, p.id, body.status, now())
+      .run();
   }
   return json({ ok: true });
 }
@@ -86,25 +118,45 @@ export async function announce(env: Env, req: Request, ctx: Ctx, eventId: string
   const sender = await senderOf(env, ctx.g);
   if (!sender) return fail(400, 'noMailConfigured');
   const fam = await familyMap(env, ctx.g.id);
-  const no = new Set((await env.DB.prepare("SELECT member_id FROM attendance WHERE event_id=? AND status='non'").bind(ev.id).all<{ member_id: string }>()).results.map(r => r.member_id));
-  const list = (await env.DB.prepare('SELECT * FROM members WHERE group_id=? AND active=1 AND email IS NOT NULL ORDER BY name COLLATE NOCASE').bind(ctx.g.id).all<MemberRow & { email: string }>()).results
-    .filter(p => isInvited(ev, p.id, fam) && !no.has(p.id)).slice(0, 60);
+  const no = new Set(
+    (
+      await env.DB.prepare("SELECT member_id FROM attendance WHERE event_id=? AND status='non'").bind(ev.id).all<{ member_id: string }>()
+    ).results.map(r => r.member_id),
+  );
+  const list = (
+    await env.DB.prepare('SELECT * FROM members WHERE group_id=? AND active=1 AND email IS NOT NULL ORDER BY name COLLATE NOCASE')
+      .bind(ctx.g.id)
+      .all<MemberRow & { email: string }>()
+  ).results
+    .filter(p => isInvited(ev, p.id, fam) && !no.has(p.id))
+    .slice(0, 60);
   const url = `${new URL(req.url).origin}/#/${ctx.g.id}/menu/${ev.id}`;
   const dishes = (await env.DB.prepare('SELECT member_id FROM dishes WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results;
-  const said = new Set((await env.DB.prepare('SELECT member_id FROM attendance WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results.map(r => r.member_id));
-  const sent: string[] = [], failed: string[] = [];
+  const said = new Set(
+    (await env.DB.prepare('SELECT member_id FROM attendance WHERE event_id=?').bind(ev.id).all<{ member_id: string }>()).results.map(
+      r => r.member_id,
+    ),
+  );
+  const sent: string[] = [],
+    failed: string[] = [];
   for (const [i, p] of list.entries()) {
     if (i) await new Promise(r => setTimeout(r, 600));
     // Each guest gets it in their own language when their account has one, else in the organizer's.
-    const to = await recipientLang(env, p.account_id, lang), L = mails(to), when = L.when({ date: ev.date, place: ev.place });
-    const first = p.name.split(' ')[0], mine = dishes.filter(x => x.member_id === p.id).length;
+    const to = await recipientLang(env, p.account_id, lang),
+      L = mails(to),
+      when = L.when({ date: ev.date, place: ev.place });
+    const first = p.name.split(' ')[0],
+      mine = dishes.filter(x => x.member_id === p.id).length;
     const common = { first, title: ev.title, when, dishes: dishes.length, url, email: p.email, canReply: !!ctx.m.email };
-    const m = reminder ? L.reminder({ ...common, answered: said.has(p.id), mine })
+    const m = reminder
+      ? L.reminder({ ...common, answered: said.has(p.id), mine })
       : L.announce({ ...common, inviter: ctx.m.name.split(' ')[0], note: ev.note });
     try {
       await sendMail(env, sender, p.email, m.subject, mailShell(ctx.g.name, m.html, to), m.text, ctx.m.email || undefined);
       sent.push(p.name);
-    } catch { failed.push(p.name); }
+    } catch {
+      failed.push(p.name);
+    }
   }
   return json({ sent, failed });
 }
@@ -112,16 +164,21 @@ export async function saveCategories(env: Env, ctx: Ctx, body: CategoriesBody): 
   needAdmin(ctx.m);
   const list = (Array.isArray(body.categories) ? body.categories : []).slice(0, 40);
   if (!list.length) fail(400, 'categoryRequired');
-  const current = (await env.DB.prepare('SELECT id FROM categories WHERE group_id=?').bind(ctx.g.id).all<{ id: string }>()).results.map(c => c.id);
-  const keep = new Set<string>(), stmts: D1PreparedStatement[] = [];
+  const current = (await env.DB.prepare('SELECT id FROM categories WHERE group_id=?').bind(ctx.g.id).all<{ id: string }>()).results.map(
+    c => c.id,
+  );
+  const keep = new Set<string>(),
+    stmts: D1PreparedStatement[] = [];
   list.forEach((c, i) => {
     const name = clip(c.name, 40);
     if (!name) fail(400, 'categoryNameRequired');
     const id = c.id && current.includes(c.id) ? c.id : rid(6);
     keep.add(id);
-    stmts.push(env.DB.prepare(
-      'INSERT INTO categories (id,group_id,name,emoji,pos) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, emoji=excluded.emoji, pos=excluded.pos'
-    ).bind(id, ctx.g.id, name, clip(c.emoji, 16), i));
+    stmts.push(
+      env.DB.prepare(
+        'INSERT INTO categories (id,group_id,name,emoji,pos) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, emoji=excluded.emoji, pos=excluded.pos',
+      ).bind(id, ctx.g.id, name, clip(c.emoji, 16), i),
+    );
   });
   for (const id of current) {
     if (keep.has(id)) continue;
@@ -158,7 +215,10 @@ export async function leaveGroup(env: Env, ctx: Ctx): Promise<Response> {
 }
 export async function removeMemberSelf(env: Env, ctx: Ctx): Promise<Response> {
   const used = (await env.DB.prepare('SELECT COUNT(*) n FROM dishes WHERE member_id=?').bind(ctx.m.id).first<CountRow>())!.n;
-  if (used) await env.DB.prepare('UPDATE members SET active=0, email=NULL, is_admin=0, account_id=NULL, link_hash=NULL WHERE id=?').bind(ctx.m.id).run();
+  if (used)
+    await env.DB.prepare('UPDATE members SET active=0, email=NULL, is_admin=0, account_id=NULL, link_hash=NULL WHERE id=?')
+      .bind(ctx.m.id)
+      .run();
   else await env.DB.prepare('DELETE FROM members WHERE id=?').bind(ctx.m.id).run();
   return json({ ok: true });
 }

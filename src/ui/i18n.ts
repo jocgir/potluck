@@ -4,7 +4,18 @@
 // The texts are locales/ui/<lang>.json, in ICU MessageFormat. The bundle carries none of them: the current language's
 // catalog (and the fallbacks: English, then French, the source) are separate chunks, loaded here before any other module runs.
 import type { LangBody } from '../../shared/api.ts';
-import { createI18n, formatList, langCookie, langOf, locale as localeOf, pageChoice, SOURCE_LANG, type Lang, type LangChoice, type Params } from 'descaps-common/i18n';
+import {
+  createI18n,
+  formatList,
+  langCookie,
+  langOf,
+  locale as localeOf,
+  pageChoice,
+  SOURCE_LANG,
+  type Lang,
+  type LangChoice,
+  type Params,
+} from 'descaps-common/i18n';
 import { bindLangPickers, langPicker } from 'descaps-common/ui';
 import { htmlMessage } from '../../shared/html.ts';
 import type fr from '../../locales/ui/fr.json';
@@ -39,9 +50,16 @@ export const has = (key: string): key is UiKey => i18n.has(key);
  * (fr for fr-FR) on the account; then the page reloads in it. */
 export async function setLang(l: LangChoice): Promise<void> {
   try {
-    const r = await fetch('/api/lang', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l } satisfies LangBody) });
+    const r = await fetch('/api/lang', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ lang: l } satisfies LangBody),
+    });
     if (!r.ok) throw new Error(String(r.status));
-  } catch { document.cookie = langCookie(l); }
+  } catch {
+    document.cookie = langCookie(l);
+  }
   // What must survive the reload (an open account dialog, src/ui/account.ts) is kept now.
   window.dispatchEvent(new Event('pl:langreload'));
   location.reload();

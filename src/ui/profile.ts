@@ -42,7 +42,7 @@ async function logout(): Promise<void> {
   S.me = null;
   S.st = null;
   S.gid = null;
-  showLogin();
+  void showLogin();
 }
 // The header's account menu (nav.ts): My account, My profile, Sign out.
 $('#acct').addEventListener('click', e => {

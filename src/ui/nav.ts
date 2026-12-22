@@ -135,7 +135,7 @@ export async function start(fresh: boolean): Promise<void> {
     location.hash = `#/${me.groups[0].id}`;
     return;
   }
-  route();
+  void route();
 }
 window.addEventListener('hashchange', route);
 // Each navigation gets a number; when an older one's network answer arrives late, it is ignored
@@ -214,7 +214,7 @@ function firstMeal(g: string, msg: string): void {
         body: { title: $<HTMLInputElement>('#fmTitle').value, date: $<HTMLInputElement>('#fmDate').value || null },
       });
       S.gid = null;
-      route();
+      void route();
     } catch (x) {
       const el = $('#fmErr');
       el.textContent = (x as Error).message;
@@ -338,5 +338,5 @@ export async function poll(): Promise<void> {
   } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) poll();
+  if (!document.hidden) void poll();
 });

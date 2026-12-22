@@ -1,5 +1,5 @@
 // Skin (menu-noel) and meal themes: colours, falling decorations, theme picker.
-import { $, cap, h, pick, store } from './dom.ts';
+import { $, h, pick, store } from './dom.ts';
 import { has, t, type UiKey } from './i18n.ts';
 
 /** A meal theme: its colours (style.css, body[data-theme]), decorations and fancy-name templates. */

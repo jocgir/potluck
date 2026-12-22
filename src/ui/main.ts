@@ -1,4 +1,3 @@
-'use strict';
 // Entry point: loads every module (in the order of the old single file), then starts the app.
 import './i18n.ts';
 import { $ } from './dom.ts';

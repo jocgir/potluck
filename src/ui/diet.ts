@@ -2,7 +2,7 @@
 import type { Diet, DietSection } from '../../shared/api.ts';
 import { $, $$, h } from './dom.ts';
 import { TAGS } from './dishes.ts';
-import { cur, S } from './state.ts';
+import { cur } from './state.ts';
 import { t, locale, type UiKey } from './i18n.ts';
 import { openProfile } from './profile.ts';
 

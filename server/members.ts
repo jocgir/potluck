@@ -25,7 +25,7 @@ export async function inviteAll(env: Env, req: Request, ctx: Ctx, lang: Lang): P
     try {
       await sendInvite(env, req, ctx, p, lang);
       sent.push(p.name);
-    } catch (e) {
+    } catch {
       failed.push(p.name);
     }
   }

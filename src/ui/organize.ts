@@ -520,7 +520,7 @@ export function sortable(box: HTMLElement, rowSel: string, onDrop: (order: numbe
       e.key === 'ArrowUp' ? box.insertBefore(row, sib) : box.insertBefore(sib, row);
       const at = rows().indexOf(row);
       done();
-      rows()[at]?.querySelector<HTMLElement>('.grip')!.focus();
+      rows()[at]?.querySelector<HTMLElement>('.grip')?.focus();
     };
     g.onpointerdown = e => {
       e.preventDefault(); // listen on the window: moving the row in the page would lose the pointer capture

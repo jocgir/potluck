@@ -6,7 +6,7 @@ import { mailShell, encrypt, decrypt, mailFrom, checkResendKey, senderOf, sendMa
 import { mails } from './messages.ts';
 import { needAdmin, isChild, canCreate, needManage, manages, recipientLang } from './session.ts';
 import { eventOf, needActFor } from './dishes.ts';
-import { cleanAudience, familyMap, freezePast, memberOf } from './guests.ts';
+import { cleanAudience, familyMap, memberOf } from './guests.ts';
 import { adminCount } from './members.ts';
 import * as shared from 'descaps-common';
 import type {

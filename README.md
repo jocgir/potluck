@@ -142,7 +142,10 @@ Then open http://localhost:8790. Locally (`DEV=1`, `CONFIG_KEY` and `ACCOUNTS_SE
 ```bash
 npm test
 npm run typecheck
+npm run lint
 ```
+
+`npm run lint` checks the code's style and common mistakes with [Biome](https://biomejs.dev) (`biome.json`); `npm run format` fixes what it can.
 
 The tests (`test/api.test.mjs`) start the app on a throwaway local database, filled with descaps-common's `schema.sql` and made-up data (`test/fixture.sql`), then use it the way a browser does: guests, who was at a past meal, sub-groups that do not change the past, private meals, organizers, shared accounts (sign-up by code or password through the shared form's routes, reset, added addresses, personal links, old link-only ties, group creation), « My account » on `/api/account` (401 without a session, its view, an image served without a session) and members' account images (shown instead of the avatar, the others keeping theirs). They also run on GitHub for every PR.
 

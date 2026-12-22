@@ -120,7 +120,6 @@ export function viewWho(): void {
     .sort((a, b) => Number(b.me) - Number(a.me) || byName(a, b));
   // The guests of this meal, without those who answered "absent".
   const guests = st.guests.map(id => M(id)).filter((p): p is Member => !!p);
-  const absent = guests.filter(p => st.attendance[p.id] === 'non');
   const expected = guests.filter(p => st.attendance[p.id] !== 'non');
   const waiting = expected.filter(p => !by.has(p.id));
   $('#main').innerHTML = `

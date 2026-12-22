@@ -12,7 +12,7 @@ export let histQuery = '',
 export async function viewPast(): Promise<void> {
   $('#main').innerHTML = `<h1>${t('past.title')}</h1><p class="muted">${t('common.loading')}</p>`;
   if (S.hist === null) await loadHistory();
-  else loadHistory();
+  else void loadHistory();
   if (S.view !== 'past') return;
   const st = cur();
   const events = st.events.filter(e => e.id !== st.event.id);

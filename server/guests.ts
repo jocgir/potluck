@@ -1,15 +1,5 @@
 // Meal guests: guest lists, past-meal attendees and organizers, and which meals one may see.
-import {
-  normalizeAudience,
-  storeAudience,
-  fixedList,
-  today,
-  isPast,
-  isInvited,
-  inPastList,
-  dependsOnFamilies,
-  type FamilyMap,
-} from 'descaps-common';
+import { normalizeAudience, storeAudience, fixedList, isPast, isInvited, type FamilyMap } from 'descaps-common';
 import { now, json, fail } from './util.ts';
 import { ownedIds, needManage } from './session.ts';
 import { eventOf } from './dishes.ts';

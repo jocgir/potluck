@@ -23,7 +23,7 @@ export async function api<T = Ok, B extends object = never>(path: string, opts: 
   const r = await fetch('/api/' + path, init);
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && (data as ErrorResponse).login) {
-    showLogin();
+    void showLogin();
     throw apiError((data as ErrorResponse).error, 401);
   }
   if (!r.ok) throw apiError((data as ErrorResponse).error || t('common.error'), r.status);

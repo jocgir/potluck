@@ -10,7 +10,7 @@
     "build": "node scripts/build.mjs",
     "build:ui": "node scripts/build-ui.mjs",
     "deploy": "npm run build && wrangler pages deploy dist --project-name potluck --branch main --commit-dirty=true",
-    "lint": "biome ci .",
+    "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write ."
   },
   "devDependencies": {

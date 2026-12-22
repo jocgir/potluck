@@ -74,7 +74,7 @@ export async function senderOf(env: Env, g: GroupRow): Promise<Sender | null> {
 // The sender's display name ("Famille X <repas@…>" → "Famille X"). The email's banner shows that name:
 // a sender that does not match the content gets the email classed as junk (Outlook).
 export const senderName = (sender: Sender | null, fallback: string): string =>
-  (((sender && sender.from) || '').match(/^\s*"?([^"<]*?)"?\s*</) || [])[1] || fallback;
+  ((sender?.from || '').match(/^\s*"?([^"<]*?)"?\s*</) || [])[1] || fallback;
 // replyTo: replies go to a real person (e.g. the organizer who invites), since the sender address receives nothing.
 export async function sendMail(
   env: Env,

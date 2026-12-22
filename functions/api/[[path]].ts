@@ -94,6 +94,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     const user = await currentUser(env, req);
     lang = pickLang(req, user?.lang);
     // Untrusted JSON: each handler declares the fields it reads (server/types.ts) and checks them.
+    // biome-ignore lint/suspicious/noExplicitAny: each handler declares and checks its own fields
     let body: any = {};
     if (method !== 'GET' && method !== 'HEAD') {
       // Protects against other sites' forms: only JSON is accepted.

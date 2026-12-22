@@ -38,7 +38,10 @@ export function lockedCard(): void {
     `<h2>${h(cur().event.title)}</h2><p class="banner mt-12">${t('bring.locked')}${cur().past ? t('bring.lockedPast') : ''}</p>`;
 }
 export function renderForm(): void {
-  if (locked() && !S.edit) return lockedCard();
+  if (locked() && !S.edit) {
+    lockedCard();
+    return;
+  }
   const st = cur(),
     d = S.edit ? st.dishes.find(x => x.id === S.edit) : null;
   const v: Prefill = d || S.prefill || {};
@@ -299,7 +302,7 @@ export function renderBringSide(): void {
   );
   $$('[data-redo]', el).forEach(b => (b.onclick = () => redo(classics.find(x => x.id === b.dataset.redo))));
   if (S.hist === null)
-    loadHistory().then(() => {
+    void loadHistory().then(() => {
       if (S.view === 'bring') renderBringSide();
     });
 }

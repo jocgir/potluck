@@ -7,7 +7,7 @@ export interface Person {
   name: string;
 }
 import { fail } from './api.ts';
-import { cur, load, S } from './state.ts';
+import { cur, load } from './state.ts';
 import { locale } from './i18n.ts';
 
 // ---------- families and guests ----------

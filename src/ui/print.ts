@@ -1,7 +1,7 @@
 // Printing and TV mode: the whole menu fitted to N pages, and dish labels.
 import { $$, fmtDate, h, store, toast } from './dom.ts';
 import { cookName, dishTitle, groupByCat, tagIcons, TAGS } from './dishes.ts';
-import { cur, M, S, T } from './state.ts';
+import { cur, M, T } from './state.ts';
 import { av } from './avatar.ts';
 import type { Category, Dish } from '../../shared/api.ts';
 import { t, locale } from './i18n.ts';
@@ -136,7 +136,10 @@ export function printLabels(size: LabelSize, fold: boolean): void {
     >
   )[size] || [2, 3, 30];
   const list = groupByCat(cur().dishes).flatMap(g => g.list.map((d): [Category | null, Dish] => [g.c, d]));
-  if (!list.length) return toast(t('print.noDishToLabel'), true);
+  if (!list.length) {
+    toast(t('print.noDishToLabel'), true);
+    return;
+  }
   const face = (c: Category | null, d: Dish) => {
     const real =
       d.real_name && d.fancy && d.fancy.trim().toLowerCase() !== d.real_name.trim().toLowerCase()
@@ -236,7 +239,7 @@ export function printNow(host: HTMLElement, css: HTMLStyleElement): void {
       if (after) setTimeout(done, 500);
     };
     // fonts loaded and layout settled before opening the print window
-    Promise.race([d.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 3000))]).then(() =>
+    void Promise.race([d.fonts?.ready || Promise.resolve(), new Promise(r => setTimeout(r, 3000))]).then(() =>
       w.requestAnimationFrame(() => w.requestAnimationFrame(go)),
     );
   };

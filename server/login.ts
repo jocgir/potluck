@@ -5,8 +5,16 @@ import { SESSION_DAYS, rid, json, fail, sha256, safeReturn, redirect, sessionCoo
 import { appName, mailShell } from './mail.ts';
 import { newSession, currentUser, emailLang, accounts } from './session.ts';
 import {
-  accountMail, sendAccountMail, invitation, acceptInvitation, signOut, endSessions, accountApi, signInApi,
-  type CodePurpose, type Lang
+  accountMail,
+  sendAccountMail,
+  invitation,
+  acceptInvitation,
+  signOut,
+  endSessions,
+  accountApi,
+  signInApi,
+  type CodePurpose,
+  type Lang,
 } from 'descaps-common';
 import type { Env, User, DeviceLinkRow, InviteBody, TokenBody } from './types.ts';
 
@@ -33,13 +41,16 @@ async function mailCode(env: Env, req: Request, to: string, code: string, purpos
  *  is Potluck's own (newSession: its cookie, SESSION_DAYS), shared with the domain by the router. */
 export function signIn(env: Env, req: Request, step: string, body: Record<string, unknown>, lang: Lang): Promise<Response | null> {
   return signInApi(accounts(env), req, {
-    path: '/' + (step === 'reset-finish' ? 'reset/finish' : step), body, domain: env.COOKIE_DOMAIN, ip: ip(req),
+    path: '/' + (step === 'reset-finish' ? 'reset/finish' : step),
+    body,
+    domain: env.COOKIE_DOMAIN,
+    ip: ip(req),
     sendCode: async (purpose, to, code, known) => mailCode(env, req, to, code, purpose, known ? await emailLang(env, req, to) : lang),
     startSession: async accountId => {
       const sess = await newSession(env, req, accountId);
       await sess.stmt.run();
       return [sess.cookie];
-    }
+    },
   });
 }
 /** POST /auth/logout: this browser's session ends, in every app of descaps.ca (descaps-common's signOut: the session
@@ -59,11 +70,23 @@ export const ACCOUNT_IMAGES = '/api/account/images';
 /** /api/account/…: « My account » (addresses, password, language, images, signing out of every device), descaps-common's
  *  accountApi. `path` is what follows /account ('' for the view); null when it is not one of its routes. A code for
  *  an added address is emailed in Potluck's look, in the request's language. */
-export function accountPage(env: Env, req: Request, path: string, body: Record<string, unknown> | undefined, user: User | null, lang: Lang): Promise<Response | null> {
+export function accountPage(
+  env: Env,
+  req: Request,
+  path: string,
+  body: Record<string, unknown> | undefined,
+  user: User | null,
+  lang: Lang,
+): Promise<Response | null> {
   return accountApi(accounts(env), req, {
-    app: 'potluck', path, body, domain: env.COOKIE_DOMAIN, imageBase: ACCOUNT_IMAGES, ip: ip(req),
+    app: 'potluck',
+    path,
+    body,
+    domain: env.COOKIE_DOMAIN,
+    imageBase: ACCOUNT_IMAGES,
+    ip: ip(req),
     account: user,
-    sendCode: (purpose, to, code) => mailCode(env, req, to, code, purpose, lang)
+    sendCode: (purpose, to, code) => mailCode(env, req, to, code, purpose, lang),
   });
 }
 
@@ -90,7 +113,11 @@ export async function makeDeviceLink(env: Env, user: User): Promise<Response> {
   const token = rid(18);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM device_links WHERE account_id=? OR expires<?').bind(user.id, Date.now()),
-    env.DB.prepare('INSERT INTO device_links (hash,account_id,expires) VALUES (?,?,?)').bind(await sha256(DEVICE_LINK_SALT + token), user.id, Date.now() + 15 * 60000)
+    env.DB.prepare('INSERT INTO device_links (hash,account_id,expires) VALUES (?,?,?)').bind(
+      await sha256(DEVICE_LINK_SALT + token),
+      user.id,
+      Date.now() + 15 * 60000,
+    ),
   ]);
   return json({ token, minutes: 15 });
 }
@@ -108,23 +135,33 @@ export async function useDeviceLink(env: Env, req: Request, body: TokenBody): Pr
  *  Not signed in: back with ?pl=0 when silent, otherwise the sign-in page, which comes back here afterwards.
  *  The French route and parameters of earlier versions (/api/auth/partage?retour=…&silencieux=1&essaye=…) still work. */
 export async function shareSession(env: Env, req: Request): Promise<Response> {
-  const q = new URL(req.url).searchParams, param = (en: string, fr: string) => q.get(en) ?? q.get(fr);
+  const q = new URL(req.url).searchParams,
+    param = (en: string, fr: string) => q.get(en) ?? q.get(fr);
   const back = safeReturn(param('return', 'retour'), req, env.COOKIE_DOMAIN, !!env.DEV) || fail(400, 'returnRefused');
   const silent = !!param('silent', 'silencieux');
   const user = await currentUser(env, req);
   if (user) return redirect(back, sessionCookie(user.token, SESSION_DAYS * 86400));
   // No session here: it may be on another address of the app (menu-noel…), from before it was shared.
   // Look on each one, then come back to the first to sign in.
-  const here = new URL(req.url).hostname, tried = [...(param('tried', 'essaye') || '').split(',').filter(Boolean), here];
-  const sites = (env.SITES || '').split(',').map(s => s.trim()).filter(Boolean);
+  const here = new URL(req.url).hostname,
+    tried = [...(param('tried', 'essaye') || '').split(',').filter(Boolean), here];
+  const sites = (env.SITES || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
   const next = sites.find(s => !tried.includes(s));
   if (next && cookieDomain(req, env.COOKIE_DOMAIN)) {
     const u = new URL(`https://${next}/api/auth/share`);
-    u.searchParams.set('return', back); u.searchParams.set('tried', tried.join(','));
+    u.searchParams.set('return', back);
+    u.searchParams.set('tried', tried.join(','));
     if (silent) u.searchParams.set('silent', '1');
     return redirect(u.href);
   }
-  if (silent) { const u = new URL(back); u.searchParams.set('pl', '0'); return redirect(u.href); }
+  if (silent) {
+    const u = new URL(back);
+    u.searchParams.set('pl', '0');
+    return redirect(u.href);
+  }
   const first = tried[0] !== here && sites.includes(tried[0]) ? `https://${tried[0]}` : '';
   return redirect(first + '/?return=' + encodeURIComponent(back));
 }

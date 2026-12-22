@@ -12,7 +12,7 @@ export function dishFields(body: DishBody) {
     fancy: clip(body.fancy, 400),
     note: clip(body.note, 400),
     url: cleanUrl(body.url),
-    tags: (Array.isArray(body.tags) ? body.tags : []).filter(t => TAGS.includes(t)).join(',') || null
+    tags: (Array.isArray(body.tags) ? body.tags : []).filter(t => TAGS.includes(t)).join(',') || null,
   };
   if (!d.real_name && !d.fancy) fail(400, 'dishNameRequired');
   return d;
@@ -21,12 +21,14 @@ export async function eventOf(env: Env, ctx: ViewerCtx, id: string | undefined, 
   if (!id) return fail(404, 'mealNotFound'); // D1 rejects an undefined binding
   const ev = await env.DB.prepare('SELECT * FROM events WHERE id=? AND group_id=?').bind(id, ctx.g.id).first<EventRow>();
   if (!ev) return fail(404, 'mealNotFound');
-  if (!ctx.m.is_admin && ev.confidential && !(await visibleEvents(env, ctx, [ev], await familyMap(env, ctx.g.id))).length) fail(404, 'mealNotFound');
+  if (!ctx.m.is_admin && ev.confidential && !(await visibleEvents(env, ctx, [ev], await familyMap(env, ctx.g.id))).length)
+    fail(404, 'mealNotFound');
   if (forEdit && ev.locked && !(await manages(env, ctx, ev))) fail(403, 'mealLocked');
   return ev;
 }
 export async function checkCategory(env: Env, ctx: ViewerCtx, id: string | null): Promise<void> {
-  if (id && !(await env.DB.prepare('SELECT id FROM categories WHERE id=? AND group_id=?').bind(id, ctx.g.id).first())) fail(400, 'unknownCategory');
+  if (id && !(await env.DB.prepare('SELECT id FROM categories WHERE id=? AND group_id=?').bind(id, ctx.g.id).first()))
+    fail(400, 'unknownCategory');
 }
 // Acting for a member: oneself, an organizer, their partner, or a parent responsible for that child.
 export async function needActFor(env: Env, ctx: ViewerCtx, memberId: string, ev?: { id: string }): Promise<void> {
@@ -39,13 +41,18 @@ export async function createDish(env: Env, ctx: Ctx, body: DishBody): Promise<Re
   const d = dishFields(body);
   await checkCategory(env, ctx, d.category_id);
   let member = ctx.m.id;
-  if (body.member_id && body.member_id !== ctx.m.id) { member = (await memberOf(env, ctx, body.member_id)).id; await needActFor(env, ctx, member, ev); }
+  if (body.member_id && body.member_id !== ctx.m.id) {
+    member = (await memberOf(env, ctx, body.member_id)).id;
+    await needActFor(env, ctx, member, ev);
+  }
   if (!(await manages(env, ctx, ev)) && !isGuest(ev, await memberOf(env, ctx, member), await familyMap(env, ctx.g.id)))
     fail(403, 'mealGuestsOnly');
   const id = rid(9);
   await env.DB.prepare(
-    'INSERT INTO dishes (id,group_id,event_id,member_id,category_id,real_name,fancy,note,tags,url,created,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
-  ).bind(id, ctx.g.id, ev.id, member, d.category_id, d.real_name, d.fancy, d.note, d.tags, d.url, now(), ctx.m.id).run();
+    'INSERT INTO dishes (id,group_id,event_id,member_id,category_id,real_name,fancy,note,tags,url,created,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+  )
+    .bind(id, ctx.g.id, ev.id, member, d.category_id, d.real_name, d.fancy, d.note, d.tags, d.url, now(), ctx.m.id)
+    .run();
   return json({ id });
 }
 // A past meal stays editable dish by dish (to say what it really was), even when locked,
@@ -62,16 +69,22 @@ export async function updateDish(env: Env, ctx: Ctx, id: string, body: DishBody)
   const d = dishFields(body);
   await checkCategory(env, ctx, d.category_id);
   let member = old.member_id;
-  if (body.member_id && body.member_id !== old.member_id) { member = (await memberOf(env, ctx, body.member_id)).id; await needActFor(env, ctx, member, old.ev); }
-  await env.DB.prepare('UPDATE dishes SET category_id=?, real_name=?, fancy=?, note=?, tags=?, url=?, member_id=?, updated=?, updated_by=? WHERE id=?')
-    .bind(d.category_id, d.real_name, d.fancy, d.note, d.tags, d.url, member, now(), ctx.m.id, id).run();
+  if (body.member_id && body.member_id !== old.member_id) {
+    member = (await memberOf(env, ctx, body.member_id)).id;
+    await needActFor(env, ctx, member, old.ev);
+  }
+  await env.DB.prepare(
+    'UPDATE dishes SET category_id=?, real_name=?, fancy=?, note=?, tags=?, url=?, member_id=?, updated=?, updated_by=? WHERE id=?',
+  )
+    .bind(d.category_id, d.real_name, d.fancy, d.note, d.tags, d.url, member, now(), ctx.m.id, id)
+    .run();
   return json({ ok: true });
 }
 export async function deleteDish(env: Env, ctx: Ctx, id: string): Promise<Response> {
   await editableDish(env, ctx, id);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM reactions WHERE dish_id=?').bind(id),
-    env.DB.prepare('DELETE FROM dishes WHERE id=?').bind(id)
+    env.DB.prepare('DELETE FROM dishes WHERE id=?').bind(id),
   ]);
   return json({ ok: true });
 }
@@ -83,8 +96,12 @@ export async function react(env: Env, ctx: Ctx, id: string, body: ReactBody): Pr
   if (!r.meta.changes) {
     const other = EMOJIS.filter(e => DOUBTS.includes(e) !== DOUBTS.includes(emoji) || (DOUBTS.includes(e) && e !== emoji));
     await env.DB.batch([
-      env.DB.prepare(`DELETE FROM reactions WHERE dish_id=? AND member_id=? AND emoji IN (${other.map(() => '?').join(',')})`).bind(id, ctx.m.id, ...other),
-      env.DB.prepare('INSERT INTO reactions (dish_id,member_id,emoji) VALUES (?,?,?)').bind(id, ctx.m.id, emoji)
+      env.DB.prepare(`DELETE FROM reactions WHERE dish_id=? AND member_id=? AND emoji IN (${other.map(() => '?').join(',')})`).bind(
+        id,
+        ctx.m.id,
+        ...other,
+      ),
+      env.DB.prepare('INSERT INTO reactions (dish_id,member_id,emoji) VALUES (?,?,?)').bind(id, ctx.m.id, emoji),
     ]);
   }
   return json({ ok: true });

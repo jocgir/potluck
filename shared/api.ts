@@ -196,7 +196,10 @@ export interface StateResponse {
 
 // ---------- other responses ----------
 
-export type HistoryDish = Pick<DishFields, 'id' | 'event_id' | 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'note' | 'tags' | 'url'>;
+export type HistoryDish = Pick<
+  DishFields,
+  'id' | 'event_id' | 'member_id' | 'category_id' | 'real_name' | 'fancy' | 'note' | 'tags' | 'url'
+>;
 export interface HistoryResponse {
   dishes: HistoryDish[];
 }

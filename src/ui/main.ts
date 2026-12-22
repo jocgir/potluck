@@ -37,10 +37,20 @@ bindAppSwitchers();
 bindAccountMenus();
 
 // Sent by another app to log in: if that is already done, go straight back.
-if (returnTo) fetch('/api/me').then(r => r.ok ? goBack() : showLogin(), () => showLogin());
+if (returnTo)
+  fetch('/api/me').then(
+    r => (r.ok ? goBack() : showLogin()),
+    () => showLogin(),
+  );
 // After a language change made in the account dialog, it opens again.
-else start(true).then(reopenAccount).catch(() => showLogin());
+else
+  start(true)
+    .then(reopenAccount)
+    .catch(() => showLogin());
 
 // A "Close" button (data-close) closes its dialog; the shared link selects itself when clicked.
-document.addEventListener('click', e => { const b = (e.target as Element).closest('[data-close]'); if (b) b.closest('dialog')?.close(); });
+document.addEventListener('click', e => {
+  const b = (e.target as Element).closest('[data-close]');
+  if (b) b.closest('dialog')?.close();
+});
 $<HTMLInputElement>('#linkUrl').onclick = e => (e.target as HTMLInputElement).select();

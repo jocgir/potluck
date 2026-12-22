@@ -30,7 +30,18 @@
 //
 // The code lives in server/ (one module per area) and shared/ (rules shared with the UI). This file only routes requests.
 
-import { SESSION_DAYS, COOKIE, json, Refusal, HttpError, fail, readCookies, sessionCookie, cookieDomain, shareCookie } from '../../server/util.ts';
+import {
+  SESSION_DAYS,
+  COOKIE,
+  json,
+  Refusal,
+  HttpError,
+  fail,
+  readCookies,
+  sessionCookie,
+  cookieDomain,
+  shareCookie,
+} from '../../server/util.ts';
 import { errorText } from '../../server/messages.ts';
 import { DEFAULT_LANG, isLangChoice, langCookie, langOf, pickLang, type Lang } from 'descaps-common/i18n';
 import { setAccountLang } from 'descaps-common';
@@ -67,7 +78,13 @@ export async function onRequest(ctx: EventContext<Env, 'path', unknown>): Promis
   return out;
 }
 // The French route segments of earlier versions still work: links already sent and Pigeon use them.
-const ALIASES: Record<string, string> = { partage: 'share', 'inviter-tous': 'invite-all', annoncer: 'announce', request: 'start', verify: 'code' };
+const ALIASES: Record<string, string> = {
+  partage: 'share',
+  'inviter-tous': 'invite-all',
+  annoncer: 'announce',
+  request: 'start',
+  verify: 'code',
+};
 async function handle({ request: req, env, params }: EventContext<Env, 'path', unknown>): Promise<Response> {
   const parts = ([] as string[]).concat(params.path || []).map(p => ALIASES[p] || p);
   const method = req.method;
@@ -100,7 +117,17 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
     // « My account » (descaps-common's accountApi): it answers without a session for its images and « Sign out of all
     // my devices », and refuses the rest itself (401) when nobody is signed in.
     if (a === 'account') {
-      const res = await login.accountPage(env, req, parts.slice(1).map(p => '/' + p).join(''), method === 'GET' || method === 'HEAD' ? undefined : body, user, lang);
+      const res = await login.accountPage(
+        env,
+        req,
+        parts
+          .slice(1)
+          .map(p => '/' + p)
+          .join(''),
+        method === 'GET' || method === 'HEAD' ? undefined : body,
+        user,
+        lang,
+      );
       if (res) {
         if (user?.refresh) res.headers.append('set-cookie', sessionCookie(user.token, SESSION_DAYS * 86400));
         return res;
@@ -113,7 +140,9 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       // A regional choice (fr-FR) is kept in the cookie; the account keeps its language (fr).
       if (!isLangChoice(body.lang)) fail(400, 'unknownLang');
       if (user) await setAccountLang(env.DB, user.id, langOf(body.lang));
-      return json({ ok: true, lang: body.lang }, 200, { 'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN) ?? undefined) });
+      return json({ ok: true, lang: body.lang }, 200, {
+        'set-cookie': langCookie(body.lang, cookieDomain(req, env.COOKIE_DOMAIN) ?? undefined),
+      });
     }
 
     if (!user) return json({ error: errorText(lang, 'loginRequired'), code: 'loginRequired', login: true }, 401);
@@ -125,7 +154,15 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (a === 'me' && method === 'GET') {
         const groups = await myGroups(env, user);
         const image = (await appImageIds(env.DB, [user.id], 'potluck'))[user.id];
-        return json({ email: user.email, image: image ? imageUrl(login.ACCOUNT_IMAGES, image) : null, lang: user.lang, password: user.password, needsEmail: await needsEmail(env.DB, user.id), groups, meals: await myMeals(env, groups) });
+        return json({
+          email: user.email,
+          image: image ? imageUrl(login.ACCOUNT_IMAGES, image) : null,
+          lang: user.lang,
+          password: user.password,
+          needsEmail: await needsEmail(env.DB, user.id),
+          groups,
+          meals: await myMeals(env, groups),
+        });
       }
       // Creating a group: signed in, with a confirmed address. `auth/create-group` (a group and an account without any
       // email) is gone.
@@ -136,7 +173,18 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
 
       // « Manage the group » (descaps-common's manageApi): the group's name, members, couples, parents, sub-groups.
       if (c === 'manage') {
-        const res = await manage(env, req, user, b, parts.slice(3).map(p => '/' + p).join(''), method === 'GET' || method === 'HEAD' ? undefined : body, lang);
+        const res = await manage(
+          env,
+          req,
+          user,
+          b,
+          parts
+            .slice(3)
+            .map(p => '/' + p)
+            .join(''),
+          method === 'GET' || method === 'HEAD' ? undefined : body,
+          lang,
+        );
         if (res) return res;
         fail(404, 'unknownRoute');
       }
@@ -180,7 +228,8 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
   } catch (err) {
     if (err instanceof HttpError) return json({ error: errorText(lang, err.key, err.params), code: err.key }, err.status);
     // A 401 refusal (« My account » without a session) also asks the browser for the login screen.
-    if (err instanceof Refusal) return json({ error: err.text(lang), code: err.key, ...(err.status === 401 ? { login: true } : {}) }, err.status);
+    if (err instanceof Refusal)
+      return json({ error: err.text(lang), code: err.key, ...(err.status === 401 ? { login: true } : {}) }, err.status);
     console.log((err as Error | null)?.stack || err);
     return json({ error: errorText(lang, 'serverError'), code: 'serverError' }, 500);
   }

@@ -482,6 +482,7 @@ test('account images: added on « My account », served without a session, shown
   assert.equal(img.status, 200, 'no session needed');
   assert.equal(img.headers.get('content-type'), 'image/webp');
   assert.equal((await fetch(BASE + '/api/account/images/nope')).status, 404);
+  assert.equal((await api('bob@example.test', 'GET', 'me')).body.image, url, 'the header shows it');
   const members = (await state(ADMIN, 'next')).members;
   const m = id => members.find(p => p.id === id);
   assert.deepEqual([m('bob').image, m('bob').avatar, m('bob').photo], [url, null, null]);

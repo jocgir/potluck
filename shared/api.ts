@@ -84,6 +84,8 @@ export interface MyMeal extends EventSummary {
 }
 export interface MeResponse {
   email: string | null;
+  /** The account's image for Potluck (« My account »): its URL, shown in the header. */
+  image: string | null;
   /** The language the person chose, kept on their account (null: none yet). */
   lang: Lang | null;
   /** The account signs in with a password. */

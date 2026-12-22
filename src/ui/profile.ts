@@ -11,7 +11,8 @@ import { render } from './nav.ts';
 import { t } from './i18n.ts';
 
 // ---------- profile ----------
-$('#meBtn').onclick = () => {
+/** « My profile »: my name, photo and diet in this group, and this account's devices. */
+export function openProfile(): void {
   const inGroup = !!S.st;
   $('#meGroup').hidden = !inGroup; $('#meLeave').hidden = !inGroup;
   if (inGroup) { $<HTMLInputElement>('#meName').value = cur().me.name; $('#meNameLabel').textContent = t('profile.nameIn', { group: cur().group.name }); $('#meDiet').innerHTML = dietEditor('mDiet', cur().me.diet);
@@ -21,14 +22,26 @@ $('#meBtn').onclick = () => {
     actFor().forEach((c, i) => bindAvatar('kAv' + i, M(c.id))); }
   $('#meEmail').textContent = S.me?.email ? t('profile.loggedInWith', { email: S.me.email }) : t('profile.loggedInByLink');
   $<HTMLDialogElement>('#meDlg').showModal();
-};
+}
+async function logout(): Promise<void> {
+  await api('auth/logout', { method: 'POST' }).catch(() => {});
+  $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin();
+}
+// The header's account menu (nav.ts): My account, My profile, Sign out.
+$('#acct').addEventListener('click', e => {
+  const b = (e.target as Element).closest<HTMLElement>('[role=menuitem]');
+  if (!b) return;
+  if (b.dataset.accountAction === 'account') void openAccount();
+  else if (b.dataset.accountAction === 'profile') openProfile();
+  else if ('signout' in b.dataset) void logout();
+});
 $('#meSave').onclick = async () => {
   try { await api<Ok, MemberBody>(`groups/${S.gid}/members/${cur().me.id}`, { method: 'PUT', body: { name: $<HTMLInputElement>('#meName').value, diet: readDiet('mDiet'), avatar: readAvatar('mAv') } });
     for (const [i, c] of actFor().entries()) await api<Ok, MemberBody>(`groups/${S.gid}/members/${c.id}`, { method: 'PUT', body: { diet: readDiet('kDiet' + i), avatar: readAvatar('kAv' + i) } });
     await load(cur().event.id); render(); $<HTMLDialogElement>('#meDlg').close(); toast(t('profile.saved')); } catch (e) { fail(e); }
 };
 $('#accountBtn').onclick = () => { $<HTMLDialogElement>('#meDlg').close(); void openAccount(); };
-$('#logout').onclick = async () => { await api('auth/logout', { method: 'POST' }).catch(() => {}); $<HTMLDialogElement>('#meDlg').close(); S.me = null; S.st = null; S.gid = null; showLogin(); };
+$('#logout').onclick = logout;
 /** Shows a link to copy or share (a member's personal link, or one for another device). */
 export function showLink(title: string, text: string, url: string): void {
   $('#linkTitle').textContent = title; $('#linkText').textContent = text; $<HTMLInputElement>('#linkUrl').value = url;

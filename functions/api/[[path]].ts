@@ -37,7 +37,7 @@ import { setAccountLang } from 'descaps-common';
 import { currentUser, membership, needAdmin } from '../../server/session.ts';
 import * as login from '../../server/login.ts';
 import { myGroups, myMeals, createRequest, createVerify, createGroup, loadState, history } from '../../server/groups.ts';
-import { needsEmail } from 'descaps-common';
+import { appImageIds, imageUrl, needsEmail } from 'descaps-common';
 import { createDish, updateDish, deleteDish, react } from '../../server/dishes.ts';
 import { setOwners, setPresents, memberOf } from '../../server/guests.ts';
 import { inviteAll, sendInvite, makeMemberLink, avatarImage, updateMember } from '../../server/members.ts';
@@ -124,7 +124,8 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
       if (a === 'auth' && b === 'link' && method === 'POST') return login.useMemberLink(env, user, body);
       if (a === 'me' && method === 'GET') {
         const groups = await myGroups(env, user);
-        return json({ email: user.email, lang: user.lang, password: user.password, needsEmail: await needsEmail(env.DB, user.id), groups, meals: await myMeals(env, groups) });
+        const image = (await appImageIds(env.DB, [user.id], 'potluck'))[user.id];
+        return json({ email: user.email, image: image ? imageUrl(login.ACCOUNT_IMAGES, image) : null, lang: user.lang, password: user.password, needsEmail: await needsEmail(env.DB, user.id), groups, meals: await myMeals(env, groups) });
       }
       // Creating a group: signed in, with a confirmed address. `auth/create-group` (a group and an account without any
       // email) is gone.

@@ -8,6 +8,7 @@ import { api, fail } from './api.ts';
 import { S } from './state.ts';
 import { choice } from './i18n.ts';
 import { showLogin } from './login.ts';
+import { drawAccount } from './nav.ts';
 
 // After a language change (its own language menu), the page reloads in the new language: it opens the dialog again.
 const REOPEN = 'reopenAccount';
@@ -29,7 +30,7 @@ export async function openAccount(): Promise<void> {
       request: <T>(method: 'GET' | 'POST', url: string, body?: unknown) => api<T, object>(url.replace(/^\/api\//, ''), { method, body: body as object | undefined }),
       notify: (text, error) => toast(text, error),
       // The primary address, the password and « needs an address » are also in the session's view.
-      onChange: () => { void api<MeResponse>('me').then(me => { S.me = me; }, () => {}); },
+      onChange: () => { void api<MeResponse>('me').then(me => { S.me = me; drawAccount(); }, () => {}); },
       onSignedOut: () => { dlg.close(); S.me = null; S.st = null; S.gid = null; location.hash = '#/'; void showLogin(); }
     });
   } catch (e) { fail(e); return; }

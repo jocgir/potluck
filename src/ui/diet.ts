@@ -4,6 +4,7 @@ import { $, $$, h } from './dom.ts';
 import { TAGS } from './dishes.ts';
 import { cur, S } from './state.ts';
 import { t, locale, type UiKey } from './i18n.ts';
+import { openProfile } from './profile.ts';
 
 // The keys are stored in the database: they stay French (the labels come from the catalogs).
 const ICONS: [DietSection, [string, string][]][] = [
@@ -51,4 +52,4 @@ export function needsCard(where: 'menu' | 'bring'): string {
     <p class="small m-0 mt-10">${ask}</p>
   </section>`;
 }
-document.addEventListener('click', e => { const a = (e.target as Element).closest('[data-mydiet]'); if (a) { e.preventDefault(); $('#meBtn').click(); } });
+document.addEventListener('click', e => { const a = (e.target as Element).closest('[data-mydiet]'); if (a) { e.preventDefault(); openProfile(); } });

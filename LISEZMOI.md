@@ -265,3 +265,7 @@ Le paquet de l'interface ne contient aucun catalogue : chacun est un morceau à 
 2. Copier `locales/server/fr.json`, `locales/ui/fr.json` et `locales/fancy/fr.json` en `<langue>.json` et les traduire, en tutoyant.
 3. Importer le catalogue serveur dans `server/messages.ts`.
 4. `npm test` dit ce qui manque.
+
+## Déploiement automatique
+
+Chaque fusion dans `main` est déployée par GitHub Actions (la tâche `deploy` de `.github/workflows/tests.yml`) une fois les tests réussis. `npm run deploy` fonctionne toujours à la main. Le dépôt a besoin de ces secrets Actions : `CLOUDFLARE_API_TOKEN` (permissions : Cloudflare Pages Edit) et `CLOUDFLARE_ACCOUNT_ID`.

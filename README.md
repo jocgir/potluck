@@ -265,3 +265,7 @@ The UI bundle carries no catalog: each one is a chunk of its own, and the page l
 2. Copy `locales/server/fr.json`, `locales/ui/fr.json` and `locales/fancy/fr.json` to `<lang>.json` and translate them, informally (like the French "tu").
 3. Import the server catalog in `server/messages.ts`.
 4. `npm test` says what is missing.
+
+## Automatic deploy
+
+Every merge to `main` is deployed by GitHub Actions (the `deploy` job of `.github/workflows/tests.yml`) once the tests pass. `npm run deploy` still works by hand. The repository needs these Actions secrets: `CLOUDFLARE_API_TOKEN` (permissions: Cloudflare Pages Edit) and `CLOUDFLARE_ACCOUNT_ID`.

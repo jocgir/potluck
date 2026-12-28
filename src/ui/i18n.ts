@@ -16,7 +16,7 @@ import {
   type LangChoice,
   type Params,
 } from 'descaps-common/i18n';
-import { bindLangPickers, langPicker } from 'descaps-common/ui';
+import { langPicker } from 'descaps-common/ui';
 import { htmlMessage } from '../../shared/html.ts';
 import type fr from '../../locales/ui/fr.json';
 
@@ -82,7 +82,6 @@ export function translatePage(root: ParentNode = document): void {
 }
 // The page's own texts are filled before any other module reads or changes them.
 translatePage();
-bindLangPickers(l => setLang(l));
 /**
  * Once logged in (GET /api/me): when this browser has no language cookie, the account's choice wins over the browser's
  * languages. If it changes the page's language, it is set as this browser's choice too, and the page reloads in it.

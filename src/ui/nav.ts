@@ -5,7 +5,7 @@ import { api, fail, post, type ApiError } from './api.ts';
 import { applyTheme, SKIN } from './themes.ts';
 import { adoptAccountLang, choice, t } from './i18n.ts';
 import { appSwitcher } from 'descaps-common/ui/apps';
-import { accountMenu } from 'descaps-common/ui/account-menu';
+import { headerEnd } from 'descaps-common/ui/header-end';
 import { cur, go, load, M, S, T, type View } from './state.ts';
 import { loginError, showLogin, pendingInvite, setPendingInvite, afterLogin, takeAfterLogin } from './login.ts';
 import { viewHome } from './home.ts';
@@ -43,7 +43,8 @@ function brand(icon: string, name: string, sub: string): void {
   box.dataset.logo = logo;
   box.innerHTML = switcherOf(logo, 'brand');
 }
-/** The account's button, last in the header (descaps-common/ui/account-menu, the same in every app): the account's
+/** The header's end (descaps-common/ui/header-end, the same in every app): signed out, the language menu; signed in, the
+ *  account's button, « My account » holding the language: the account's
  *  image, else the photo of the member in this group; My account, My profile, Sign out (profile.ts handles them).
  *  Drawn again only when it changes, so that polling does not close an open menu. */
 export function drawAccount(): void {
@@ -56,15 +57,16 @@ export function drawAccount(): void {
   const key = S.me ? JSON.stringify([image, S.me.email, choice]) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key;
-  box.innerHTML = S.me
-    ? accountMenu({
-        lang: choice,
-        image,
-        email: S.me.email,
-        account: { action: 'account' },
-        items: [{ label: t('profile.title'), action: 'profile' }],
-      })
-    : '';
+  box.innerHTML = headerEnd({
+    lang: choice,
+    account: S.me && {
+      image,
+      email: S.me.email,
+      account: { action: 'account' },
+      items: [{ label: t('profile.title'), action: 'profile' }],
+    },
+    picker: { label: t('lang.label'), name: 'header', className: 'hsel langSel' },
+  });
 }
 export const VIEWS: View[] = ['menu', 'bring', 'who', 'past', 'organize'];
 const OLD: Record<string, string> = {

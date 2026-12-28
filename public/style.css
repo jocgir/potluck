@@ -227,18 +227,21 @@ button {
   margin-right: auto;
   min-width: 0;
 }
-/* on a phone: the logo, the language and the account on the first row, as in every app, then the meal and Home */
+/* on a phone: the logo and the account (or the language) on the first row, as in every app, then the meal and Home */
 @media (max-width: 560px) {
   #brand {
     order: -3;
     flex: 1 1 120px;
   }
-  .bar .lp,
-  .bar [data-lang-menu] {
-    order: -2;
-  }
   #acct {
     order: -1;
+  }
+  /* the next items start a line of their own */
+  .bar::before {
+    content: "";
+    flex-basis: 100%;
+    height: 0;
+    margin-top: -10px;
   }
 }
 .brand {

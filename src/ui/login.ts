@@ -90,6 +90,7 @@ export async function showLogin(): Promise<void> {
   form = null;
   form = await mountSignIn(el, {
     api: '/api/auth',
+    account: '/api/account', // where a passkey offered after a code is added
     routes: { resetFinish: 'reset-finish' },
     lang: choice,
     title: false,

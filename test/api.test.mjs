@@ -615,3 +615,19 @@ test('account images: added on « My account », served without a session, shown
   await send('account/images/remove', { id: r.body.images[0].id }, bob);
   assert.equal((await state(ADMIN, 'next')).members.find(p => p.id === 'bob').image, null);
 });
+
+test('passkeys: the app’s router lets their routes through, signing in without a session and adding only with one', async () => {
+  // Passkeys work on localhost, not on an IP address.
+  const post = (path, body = {}) =>
+    fetch(BASE.replace('127.0.0.1', 'localhost') + '/api/' + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const start = await post('auth/passkey-start');
+  assert.equal(start.status, 200);
+  const asked = await start.json();
+  assert.deepEqual([asked.rpId, asked.allowCredentials, asked.userVerification], ['localhost', [], 'required']);
+  assert.equal((await post('auth/passkey', { response: {} })).status, 400);
+  assert.equal((await post('account/passkeys/options')).status, 401);
+});

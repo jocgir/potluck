@@ -37,6 +37,7 @@ async function mailCode(env: Env, req: Request, to: string, code: string, purpos
  *  - password { email, password }
  *  - reset { email }: a code to choose a new password, if the address has an account with one (the same answer either way)
  *  - reset-finish { email, code, password }: the new password; nobody is signed in by it, every session ends
+ *  - passkey-start {} then passkey { response }: signs in with a passkey, without an address
  *  Codes are emailed in Potluck's look: in the account's language for a known address, else the request's. The session
  *  is Potluck's own (newSession: its cookie, SESSION_DAYS), shared with the domain by the router. */
 export function signIn(env: Env, req: Request, step: string, body: Record<string, unknown>, lang: Lang): Promise<Response | null> {
@@ -87,6 +88,10 @@ export function accountPage(
     ip: ip(req),
     account: user,
     sendCode: (purpose, to, code) => mailCode(env, req, to, code, purpose, lang),
+    sendNotice: (to, mail) => {
+      const app = appName(req, lang);
+      return sendAccountMail(accounts(env), to, { ...mail, html: mailShell(app, mail.html, lang) }, app);
+    },
   });
 }
 

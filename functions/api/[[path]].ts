@@ -105,7 +105,7 @@ async function handle({ request: req, env, params }: EventContext<Env, 'path', u
 
     if (a === 'auth') {
       // Signing in and up: descaps-common's signInApi (the shared form's server).
-      if (['start', 'code', 'password', 'reset', 'reset-finish'].includes(b) && !c) {
+      if (['start', 'code', 'password', 'reset', 'reset-finish', 'passkey-start', 'passkey'].includes(b) && !c) {
         const res = await login.signIn(env, req, b, body, lang);
         if (res) return res;
       }
